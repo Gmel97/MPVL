@@ -1,0 +1,681 @@
+import { Vector3 } from 'three'
+import {
+  Box,
+  BookOpen,
+  RotateCcw,
+  ChevronDown,
+  Scan,
+  Expand,
+  Plus,
+  Minus,
+  Maximize,
+  Orbit,
+  Move,
+  Mouse,
+  CircleAlert,
+  Rotate3d,
+  ScanLine,
+  Bed,
+  Boxes,
+  RotateCw,
+  Monitor,
+  Eye,
+  PanelTop,
+  ScanFace,
+  Crosshair,
+  Sun,
+  Cone,
+  MapPin,
+  Layers,
+  Droplets,
+  PenTool,
+  Target,
+  Ruler,
+  X,
+  SlidersHorizontal,
+  Grid2x2,
+  Focus,
+  LocateFixed,
+  Trash2,
+} from 'lucide'
+import {
+  items,
+  initial,
+  pairs,
+  aperture,
+  measure,
+  reference,
+  align,
+  clamp,
+  rad,
+} from './geometry.js'
+import { renderer } from './render.js'
+const icons = {
+  cut: Layers,
+  box: Box,
+  book: BookOpen,
+  reset: RotateCcw,
+  down: ChevronDown,
+  focus: Scan,
+  expand: Expand,
+  plus: Plus,
+  minus: Minus,
+  wide: Maximize,
+  orbit: Orbit,
+  move: Move,
+  mouse: Mouse,
+  info: CircleAlert,
+  Machine: Rotate3d,
+  Field: ScanLine,
+  Couch: Bed,
+  Equipment: Boxes,
+  rotation: RotateCw,
+  imaging: Monitor,
+  eye: Eye,
+  mv: PanelTop,
+  kv: ScanFace,
+  laser: Crosshair,
+  light: Sun,
+  beam: Cone,
+  markers: MapPin,
+  slabs: Layers,
+  water: Droplets,
+  chamber: PenTool,
+  bb: Target,
+  ruler: Ruler,
+  close: X,
+  slider: SlidersHorizontal,
+  mlc: Grid2x2,
+  iso: Focus,
+  locate: LocateFixed,
+  remove: Trash2,
+}
+const $ = (s) => document.querySelector(s),
+  all = (s) => [...document.querySelectorAll(s)]
+const icon = (k) => '<b data-icon="' + k + '"></b>'
+function decorate() {
+  for (let el of all('b[data-icon]:empty')) {
+    let [tag, attrs, children] = icons[el.dataset.icon]
+    el.innerHTML =
+      '<svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      children
+        .map(
+          ([name, a]) =>
+            '<' +
+            name +
+            ' ' +
+            Object.entries(a)
+              .map(([k, v]) => k + '="' + v + '"')
+              .join(' ') +
+            '/>',
+        )
+        .join('') +
+      '</svg>'
+  }
+}
+const scene = $('#scene'),
+  render = renderer(scene),
+  panel = $('#panel'),
+  dialog = $('dialog')
+let s = initial(),
+  tab = 'Machine',
+  cam = {},
+  request = 0,
+  timer = 0,
+  m = 0,
+  k = 0,
+  then = 0,
+  fast = false
+const num = (v) => +v.toFixed(2),
+  fmt = (v) => v.toFixed(1)
+function fit(view = 'Perspective') {
+  let aspect = scene.clientWidth / scene.clientHeight
+  let [az, el, dist, z] = {
+    Perspective: [-48, 18, 635, 7],
+    Front: [0, 5, 640, 0],
+    Side: [-90, 4, 608, 0],
+    Overhead: [0, 89.99, 655, 0],
+    Isocenter: [-35, 25, 145, 0],
+    Head: [-25, -19, 125, 0],
+  }[view] || [-48, 18, 635, 7]
+  cam = {
+    az: az * rad,
+    el: el * rad,
+    dist: dist * Math.max(1, 1.19 / aspect),
+    target: new Vector3(0, view === 'Perspective' ? -9 : view === 'Head' ? 65 : 0, z),
+  }
+  $('#view').value = view
+  invalidate()
+}
+function invalidate(quick = false) {
+  fast = quick
+  clearTimeout(timer)
+  if (quick) timer = setTimeout(() => invalidate(), 130)
+  if (!request) request = requestAnimationFrame(draw)
+}
+function draw(t) {
+  if ($('#view').value === 'Head') {
+    cam.target.set(65 * Math.sin(s.g * rad), 65 * Math.cos(s.g * rad), 0)
+    cam.az = Math.atan2(-0.41 * Math.cos(s.g * rad) - 0.33 * Math.sin(s.g * rad), 0.85)
+    cam.el = Math.asin(0.41 * Math.sin(s.g * rad) - 0.33 * Math.cos(s.g * rad))
+  }
+  request = 0
+  const delta = Math.min(0.18, (t - then) / 470)
+  then = t
+  m += clamp(+s.mv - m, -delta, delta)
+  k += clamp(+s.kv - k, -delta, delta)
+  let moving = m !== +s.mv || k !== +s.kv
+  let camera = render(s, cam, m, k, fast || moving)
+  axis(camera)
+  if (moving) invalidate()
+}
+function axis(camera) {
+  let ctx = $('#axis').getContext('2d')
+  ctx.clearRect(0, 0, 210, 210)
+  ctx.save()
+  ctx.translate(105, 105)
+  const dirs = [
+    [1, 0, 0, 'X', '#ff797c'],
+    [0, 0, -1, 'Y', '#61e2a8'],
+    [0, 1, 0, 'Z', '#75b5ff'],
+  ]
+  for (let [x, y, z, name, c] of dirs) {
+    let v = new Vector3(x, y, z).transformDirection(camera.matrixWorldInverse),
+      a = v.x * 64,
+      b = -v.y * 64
+    ctx.beginPath()
+    ctx.moveTo(-a * 0.6, -b * 0.6)
+    ctx.lineTo(0, 0)
+    ctx.lineWidth = 4
+    ctx.strokeStyle = c + '66'
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(0, 0)
+    ctx.lineTo(a, b)
+    ctx.strokeStyle = c
+    ctx.stroke()
+    ctx.fillStyle = c
+    ctx.beginPath()
+    ctx.arc(a, b, 18, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#112130'
+    ctx.font = 'bold 23px Inter, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.fillText(name, a, b + 8)
+  }
+  ctx.restore()
+}
+function field(canvas, edit = false) {
+  let ctx = canvas.getContext('2d'),
+    w = canvas.width,
+    t = w / 46
+  ctx.save()
+  ctx.fillStyle = '#0a1320'
+  ctx.fillRect(0, 0, w, w)
+  ctx.translate(w / 2, w / 2)
+  ctx.scale(t, -t)
+  if (!edit) ctx.rotate(s.c * rad)
+  if (!edit && s.c % 90 !== 0) ctx.scale(0.76, 0.76)
+  const rect = (x, y, a, b, c) => {
+    ctx.fillStyle = c
+    ctx.fillRect(x, y, a, b)
+  }
+  if (edit) {
+    pairs.forEach(([y, z], i) => {
+      let [l, r] = s.leaves[i],
+        on = i === s.pair
+      rect(-20, y, l + 20, z - y - 0.04, on ? '#21978b' : '#355564')
+      rect(r, y, 20 - r, z - y - 0.04, on ? '#21978b' : '#46556b')
+      if (on) rect(-20, y, 40, z - y, '#5eeeda44')
+    })
+  }
+  for (let [l, r, a, b] of aperture(s)) rect(l, a, r - l, b - a, '#f4c96799')
+  for (let i = -20; i <= 20; i += edit ? 1 : 5) {
+    let color = i === 0 ? '#b3d5e8aa' : i % 5 ? '#7499ba1a' : '#7499ba40'
+    rect(i, -20, 1.5 / t, 40, color)
+    rect(-20, i, 40, 1.5 / t, color)
+  }
+  ctx.strokeStyle = '#ffda83'
+  ctx.lineWidth = edit ? 0.105 : 0.31
+  ctx.strokeRect(s.x1, s.y1, s.x2 - s.x1, s.y2 - s.y1)
+  ctx.fillStyle = '#f9fbff'
+  ctx.beginPath()
+  ctx.arc(0, 0, edit ? 0.14 : 0.46, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.scale(1, -1)
+  ctx.font = '600 ' + (edit ? 1.05 : 3.1) + 'px Inter, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.fillStyle = '#adbfce'
+  for (let [text, x, y] of [
+    ['Y', 0, -20.2],
+    ['X', 21, 1],
+  ])
+    ctx.fillText(text, x, y)
+  if (edit)
+    for (let i = -20; i <= 20; i += 5) {
+      ctx.fillText(i, i, 21.6)
+      ctx.fillText(i, -21.5, -i + 0.3)
+    }
+  ctx.restore()
+}
+function sync(quick = false) {
+  let { distance, name } = measure(s)
+  $('#odi').innerHTML = Number.isFinite(distance) ? fmt(distance) + ' <em>cm</em>' : '—'
+  $('#odiRow').title = name
+    ? 'Optical distance to ' + name
+    : 'Central axis misses all setup surfaces'
+  $('#dims').innerHTML = num(s.x2 - s.x1) + ' × ' + num(s.y2 - s.y1) + ' <em>cm</em>'
+  field($('#field'))
+  if ($('#editor')) field($('#editor'), true)
+  for (let el of all('[data-key]')) {
+    let key = el.dataset.key,
+      v = get(key)
+    if (el.type === 'range') {
+      el.value = v
+      el.style.setProperty('--val', ((v - el.min) / (el.max - el.min)) * 100 + '%')
+    } else if (el.type === 'number' && document.activeElement !== el)
+      el.value = key === 'pair' ? v : fmt(v)
+    else if (el.getAttribute('role') === 'switch') el.setAttribute('aria-checked', v)
+  }
+  if ($('#offset')) {
+    let p = reference(s, s.active)
+    $('#offset').textContent = [p.x, -p.z, p.y].map(fmt).join(' / ') + ' cm'
+  }
+  for (let info of all('.rowInfo'))
+    info.textContent = 'Y from ' + pairs[s.pair].join(' to ') + ' cm'
+  invalidate(quick)
+}
+function get(key) {
+  if (key === 'pair') return s.pair + 1
+  if (key === 'A' || key === 'B') return s.leaves[s.pair][+(key === 'B')]
+  if (key.startsWith('o.')) return s.objects[s.active][key.slice(2)]
+  return s[key]
+}
+function change(key, v) {
+  v = Math.round(v * 10) / 10
+  if (key === 'pair') s.pair = Math.round(v) - 1
+  else if (key === 'A' || key === 'B') {
+    let a = s.leaves[s.pair]
+    if (key === 'A') a[0] = Math.min(a[1], v)
+    else a[1] = Math.max(a[0], v)
+  } else if (key.startsWith('o.')) s.objects[s.active][key.slice(2)] = v
+  else if (/^[xy][12]$/.test(key))
+    s[key] = key[1] === '1' ? Math.min(v, s[key[0] + '2']) : Math.max(v, s[key[0] + '1'])
+  else s[key] = v
+}
+function slider(key, label, min, max, unit = 'cm', ticks = false) {
+  let attrs =
+    ' data-key="' +
+    key +
+    '" aria-label="' +
+    label +
+    '" min="' +
+    min +
+    '" max="' +
+    max +
+    '" step="' +
+    (key === 'pair' ? 1 : 0.1) +
+    '"'
+  return (
+    '<div class="control"><div class="line">' +
+    label +
+    '<div class="numbers"><input type="number"' +
+    attrs +
+    '><em>' +
+    unit +
+    '</em></div></div><input type="range"' +
+    attrs +
+    '>' +
+    (ticks
+      ? '<div class="ticks">' +
+        [0, 90, 180, 270, 360].map((n) => '<span>' + n + '°</span>').join('') +
+        '</div>'
+      : '') +
+    '</div>'
+  )
+}
+const sw = (key, label) =>
+  '<button class="switch" role="switch" data-key="' + key + '">' + icon(key) + label + '</button>'
+const section = (key, title, body) =>
+  '<section><h2>' + icon(key) + title + '</h2>' + body + '</section>'
+const btn = (act, title, cls = '') =>
+  '<button class="' + cls + '" data-act="' + act + '">' + title + '</button>'
+const row = (...buttons) => '<div class="row">' + buttons.join('') + '</div>'
+function leafControls() {
+  return (
+    slider('pair', 'Leaf pair', 1, 60, '/ 60') +
+    '<p class="rowInfo"></p>' +
+    slider('A', 'Bank A tip', -20, 20) +
+    slider('B', 'Bank B tip', -20, 20) +
+    row(btn('open', 'Retract all'), btn('round', 'Circle'), btn('close', 'Close all'))
+  )
+}
+function show() {
+  $('nav').innerHTML = ['Machine', 'Field', 'Couch', 'Equipment']
+    .map((t) => btn(t, icon(t) + t, tab === t ? 'on' : ''))
+    .join('')
+  if (tab === 'Machine')
+    panel.innerHTML =
+      section(
+        'rotation',
+        'Rotation',
+        slider('g', 'Gantry', 0, 360, '°', true) + slider('c', 'Collimator', 0, 360, '°', true),
+      ) +
+      section('imaging', 'Imaging', sw('mv', 'MV EPID') + sw('kv', 'kV source & detector')) +
+      section(
+        'eye',
+        'Visualization',
+        sw('laser', 'Room lasers') +
+          sw('light', 'Light field') +
+          sw('beam', 'Beam path') +
+          sw('markers', 'Source & isocenter'),
+      )
+  if (tab === 'Field')
+    panel.innerHTML =
+      section(
+        'slider',
+        'Jaw positions',
+        sw('cut', 'Head cutaway') +
+          row(...[5, 10, 20, 40].map((n) => btn('jaw' + n, n + ' × ' + n))) +
+          ['x1', 'x2', 'y1', 'y2'].map((k) => slider(k, k.toUpperCase(), -20, 20)).join('') +
+          '<p>Signed edges at isocenter in cm.</p>',
+      ) +
+      section(
+        'mlc',
+        'Multileaf collimator',
+        btn('edit', icon('expand') + 'Open leaf editor', 'action') + leafControls(),
+      )
+  if (tab === 'Couch')
+    panel.innerHTML =
+      section(
+        'move',
+        'Couch position',
+        slider('x', 'Lateral · X', -30, 30) +
+          slider('y', 'Longitudinal · Y', -100, 100) +
+          slider('z', 'Vertical · Z', -60, 30) +
+          slider('rot', 'Rotation', -90, 90, '°') +
+          row(btn('home', 'Home couch'), btn('surface', 'Top to iso')) +
+          '<p>Z is the tabletop height relative to isocenter. Positive Y moves toward the gantry at 0°.</p>',
+      ) +
+      section(
+        'locate',
+        'Alignment',
+        '<p>' +
+          (s.active
+            ? items[s.active][0] + ' · X / Y / Z<br><span id="offset"></span>'
+            : 'Place equipment to track a reference point.') +
+          '</p>' +
+          (s.active ? btn('align', 'Align with isocenter', 'action') : '') +
+          btn('iso', 'Inspect isocenter', 'action'),
+      )
+  if (tab === 'Equipment') {
+    let key = s.active,
+      o = s.objects[key]
+    panel.innerHTML =
+      section(
+        'Equipment',
+        'Equipment tray',
+        Object.entries(items)
+          .map(([k, [label]]) =>
+            btn(
+              'add-' + k,
+              icon(k) +
+                label +
+                '<span>' +
+                (k === key
+                  ? 'Selected'
+                  : s.objects[k]
+                    ? 'On couch'
+                    : ['slabs', 'bb', 'water'].includes(k) &&
+                        ['slabs', 'bb', 'water'].some((m) => s.objects[m])
+                      ? 'Replace'
+                      : '+ Add') +
+                '</span>',
+              'equip ' + (key === k ? 'on' : ''),
+            ),
+          )
+          .join(''),
+      ) +
+      (o
+        ? section(
+            'move',
+            items[key][0],
+            '<p>Room X / Y / Z at ' +
+              {
+                water: 'water surface',
+                slabs: 'top center',
+                bb: 'ball center',
+                chamber: 'cavity center',
+                ruler: 'top center',
+              }[key] +
+              '<br><span id="offset"></span></p>' +
+              row(
+                btn('align', 'Align to iso'),
+                btn('center', 'Center'),
+                btn('remove', icon('remove') + 'Remove'),
+              ) +
+              slider('o.x', 'Lateral offset', -25, 25) +
+              slider('o.y', 'Longitudinal offset', -100, 50) +
+              slider('o.h', 'Base above couch', 0, 60 - items[key][4]) +
+              slider('o.r', 'Rotation', -180, 180, '°') +
+              btn('iso', 'Inspect isocenter', 'action'),
+          )
+        : '')
+  }
+  decorate()
+  sync()
+}
+function modal(title, html) {
+  $('#content').innerHTML =
+    '<h2>' +
+    title +
+    '<div class="push"></div><button id="dismiss" aria-label="Close">' +
+    icon('close') +
+    '</button></h2>' +
+    html
+  $('#dismiss').onclick = () => dialog.close()
+  decorate()
+  dialog.showModal()
+  dialog.scrollTop = 0
+}
+dialog.onclose = () => {
+  $('#content').innerHTML = ''
+  sync()
+}
+function editor() {
+  modal(
+    'Beam’s eye view',
+    '<canvas width="1024" height="1024" id="editor"></canvas><p>Collimator coordinates at isocenter (cm). Click a row to select it. Drag from the left or right half to move that bank’s tip. Gold outlines the jaws.</p>' +
+      leafControls(),
+  )
+  let el = $('#editor'),
+    start = null
+  function move(e) {
+    let r = el.getBoundingClientRect(),
+      size = Math.min(r.height, r.width),
+      x = ((e.clientX - r.left - r.width / 2) * 46) / size,
+      y = ((r.top + r.height / 2 - e.clientY) * 46) / size
+    if (e.type === 'pointerdown') {
+      let i = pairs.findIndex(([a, b]) => y >= a && y < b)
+      if (i < 0) return
+      s.pair = i
+      start = { x, key: x < 0 ? 'A' : 'B' }
+      el.setPointerCapture(e.pointerId)
+    } else if (start && Math.abs(start.x - x) > 0.06) change(start.key, clamp(x, -20, 20))
+    else return
+    sync(true)
+  }
+  el.onpointerdown = el.onpointermove = move
+  el.onlostpointercapture = () => (start = null)
+  sync()
+}
+function act(a) {
+  if (['Machine', 'Field', 'Couch', 'Equipment'].includes(a)) {
+    tab = a
+    show()
+    panel.scrollTop = 0
+    return
+  }
+  if (a.startsWith('jaw')) {
+    let h = +a.slice(3) / 2
+    s.x1 = s.y1 = -h
+    s.x2 = s.y2 = h
+  }
+  if (a === 'edit') {
+    editor()
+    return
+  }
+  if (a === 'iso') fit('Isocenter')
+  if (a === 'home') Object.assign(s, { x: 0, y: 0, z: -10, rot: 0 })
+  if (a === 'surface') s.z = 0
+  if (a === 'align') {
+    align(s, s.active)
+  }
+  if (a === 'center') Object.assign(s.objects[s.active], { x: 0, y: 0, r: 0 })
+  if (a === 'remove') {
+    if (['water', 'slabs', 'bb'].includes(s.active)) for (let o of Object.values(s.objects)) o.h = 0
+    delete s.objects[s.active]
+    s.active = Object.keys(s.objects)[0] || null
+    show()
+  }
+  if (a.startsWith('add-')) {
+    let key = a.slice(4)
+    s.active = key
+    if (!s.objects[key]) {
+      if (['slabs', 'water', 'bb'].includes(key)) {
+        for (let t of ['slabs', 'water', 'bb']) delete s.objects[t]
+        s.z = -items[key][4]
+        for (let o of Object.values(s.objects)) o.h = items[key][4]
+      }
+      let base = ['slabs', 'water', 'bb'].find((k) => s.objects[k])
+      let h = base && base !== key ? items[base][4] : 0
+      s.objects[key] = { x: 0, y: 0, h, r: 0 }
+    }
+    show()
+  }
+  if (['round', 'open', 'close'].includes(a)) {
+    s.leaves = pairs.map(([lo, hi]) => {
+      let half =
+        a === 'open'
+          ? 20
+          : a === 'close'
+            ? 0
+            : Math.round(10 * Math.sqrt(Math.max(0, 25 - ((lo + hi) / 2) ** 2))) / 10
+      return [-half, half]
+    })
+  }
+  if (a === 'confirm') {
+    dialog.close()
+    s = initial()
+    tab = 'Machine'
+    show()
+    fit()
+    panel.scrollTop = 0
+  }
+  sync()
+}
+document.addEventListener('click', (e) => {
+  let b = e.target.closest('button')
+  if (!b) return
+  if (b.dataset.act) act(b.dataset.act)
+  if (b.dataset.key) {
+    s[b.dataset.key] = !s[b.dataset.key]
+    if (b.dataset.key === 'cut') fit(s.cut ? 'Head' : 'Perspective')
+    sync()
+  }
+})
+document.addEventListener('input', (e) => {
+  let el = e.target
+  if (el.type !== 'range') return
+  change(el.dataset.key, +el.value)
+  sync(true)
+})
+document.addEventListener('change', (e) => {
+  let el = e.target
+  if (el.type !== 'number') return
+  if (el.value !== '') change(el.dataset.key, clamp(+el.value, +el.min, +el.max))
+  el.value = get(el.dataset.key)
+  sync()
+})
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.type === 'number') e.target.blur()
+  if (e.key === 'Escape' && !dialog.open) document.body.classList.remove('wide')
+})
+$('#help').onclick = () =>
+  modal(
+    'Lab guide',
+    `
+<p>Explore a generic C-arm LINAC. Drag to orbit, right-drag or Shift-drag to pan, and scroll to zoom. Use the camera menu for a close view. Type a value and press Enter for precise motion.</p>
+<p><a href="LINAC-Vault.html" download="LINAC-Vault.html" class="offline">Download offline lab</a></p>
+<h3>Try a surface setup</h3>
+<p>Reset the lab. The 10 cm stack starts with its top at isocenter. Lower the couch from −10 to −15 cm. ODI should change from 100 to 105 cm. The 10 cm jaw opening projects to 10.5 cm there. Turn off room lasers to inspect the light field.</p>
+<h3>Shape the opening</h3>
+<p>Choose Field and try Head cutaway to see the jaw and leaf banks. Set 10 × 10 cm. Use Circle for a 10 cm diameter MLC aperture, then select a leaf pair and adjust either bank. The inset follows collimator rotation. Click the inset for a larger editor with fixed leaf axes.</p>
+<h3>Coordinate conventions</h3>
+<p>Viewed from the foot at zero, +X points right, +Y toward the gantry and +Z up. Gantry 90° places the source on +X. Collimator angles increase clockwise looking from the source. Positive couch rotation is counterclockwise viewed from above. Offsets use the rotated tabletop axes.</p>
+<h3>Equipment and readouts</h3>
+<p>Selecting a new phantom replaces the previous phantom and sets the couch height for its reference. Add a chamber or ruler afterward. Offsets and base height are independent. A gold dot marks the chamber cavity when hidden. Align to iso moves the couch to put the selected reference at room zero.</p>
+<p>SAD stays fixed. ODI reports the first central-axis intersection with the idealized couch or equipment, including the entry side at oblique angles. A dash means no intersection. The yellow field dimensions are jaw widths at isocenter.</p>
+<h3>Model limits</h3>
+<p>Geometry training only. No dose, image acquisition, mechanical interlocks or collision testing. Equipment can overlap. Laser traces and beam guides are illustrative. The light field is a geometric projection onto the setup. Internal device positions and travel limits are illustrative. ODI uses rectangular envelopes. The water level is 31 cm above the tank base.</p>
+<h3>Geometry references</h3>
+<p><a target="_blank" rel="noopener" href="https://building-files.com/bf-projects/NH%20-%20File%20Share/LX%20Replacement/Design%20RFP/3.%20Varian%20DDR.pdf">Varian Designers’ Desk Reference</a> · layout and 129.5 cm isocenter height<br>
+<a target="_blank" rel="noopener" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9559520/">Combined kV/MV imaging</a> · 100 cm SAD and 150 cm deployed SID<br>
+<a target="_blank" rel="noopener" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5651554/">Millennium 120 leaf geometry</a> · 40 inner 5 mm pairs and 20 outer 10 mm pairs at isocenter</p>`,
+  )
+$('#reset').onclick = () =>
+  modal(
+    'Reset lab?',
+    '<p>Restore the initial machine, field, camera and solid water setup.</p>' +
+      btn('confirm', 'Reset lab', 'action'),
+  )
+$('#bev').onclick = editor
+$('#fit').onclick = () => fit()
+$('#view').onchange = (e) => fit(e.target.value)
+$('#full').onclick = () => document.body.classList.toggle('wide')
+function zoom(v) {
+  cam.dist = clamp(cam.dist * v, 24, 1480)
+  invalidate(true)
+}
+$('#plus').onclick = () => zoom(0.8)
+$('#minus').onclick = () => zoom(1.25)
+scene.onwheel = (e) => {
+  e.preventDefault()
+  zoom(Math.exp(clamp(e.deltaY, -180, 180) * 0.0014))
+}
+scene.oncontextmenu = (e) => e.preventDefault()
+let last
+scene.onpointerdown = (e) => {
+  scene.setPointerCapture(e.pointerId)
+  last = e
+}
+scene.onlostpointercapture = () => (last = null)
+scene.onpointermove = (e) => {
+  if (!last || !(e.buttons & 3)) return
+  let x = e.clientX - last.clientX,
+    y = e.clientY - last.clientY
+  if (e.buttons === 2 || e.shiftKey) {
+    let scale = (cam.dist * 0.59) / scene.clientHeight
+    cam.target.addScaledVector(new Vector3(Math.cos(cam.az), 0, -Math.sin(cam.az)), -x * scale)
+    cam.target.addScaledVector(
+      new Vector3(
+        -Math.sin(cam.el) * Math.sin(cam.az),
+        Math.cos(cam.el),
+        -Math.sin(cam.el) * Math.cos(cam.az),
+      ),
+      y * scale,
+    )
+  } else {
+    cam.az -= x * 0.008
+    cam.el = clamp(cam.el + y * 0.008, -0.23, 1.569)
+  }
+  last = e
+  $('#view').value = 'Custom'
+  invalidate(true)
+}
+new ResizeObserver(() => {
+  if ($('#view').value === 'Custom') invalidate()
+  else fit($('#view').value)
+}).observe(scene)
+fit()
+show()

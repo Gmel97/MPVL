@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LINAC Vault · Medical Physics Virtual Lab</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <svg class="brand" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.8">
+        <ellipse cx="18" cy="18" rx="17" ry="7" transform="rotate(-36 18 18)" />
+        <ellipse cx="18" cy="18" rx="17" ry="7" transform="rotate(36 18 18)" />
+        <circle cx="18" cy="18" r="3" fill="currentColor" stroke="none" />
+        <circle cx="31" cy="8" r="2.8" fill="currentColor" stroke="none" />
+      </svg>
+      <strong>Medical Physics <span>Virtual Lab</span></strong
+      ><i></i>
+      <h1>LINAC Vault</h1>
+      <div class="push"></div>
+      <button id="help" aria-label="Lab guide">
+        <b data-icon="book"></b><span>Lab guide</span></button
+      ><button class="border" id="reset" aria-label="Reset lab">
+        <b data-icon="reset"></b><span>Reset lab</span>
+      </button>
+    </header>
+    <main>
+      <div id="viewport">
+        <canvas id="scene" aria-label="3D LINAC vault. Drag to orbit, scroll to zoom."></canvas>
+        <div id="controls">
+          <label class="surface"
+            ><b data-icon="box"></b
+            ><select id="view" aria-label="Camera view">
+              <option>Perspective</option>
+              <option>Front</option>
+              <option>Side</option>
+              <option>Overhead</option>
+              <option>Isocenter</option>
+              <option>Head</option>
+              <option disabled>Custom</option></select
+            ><b data-icon="down"></b
+          ></label>
+          <button id="fit" class="surface" title="Reset camera" aria-label="Reset camera">
+            <b data-icon="focus"></b>
+          </button>
+        </div>
+        <canvas
+          id="axis"
+          width="210"
+          height="210"
+          title="Room axes · X lateral, Y longitudinal, Z vertical"
+        ></canvas>
+        <button class="surface" id="bev" title="Expand beam’s-eye view">
+          <span>Beam’s eye view <b data-icon="expand"></b></span
+          ><canvas id="field" width="500" height="500"></canvas><span id="dims"></span>
+        </button>
+        <div class="surface" id="metrics">
+          <div title="Source-to-axis distance">
+            SAD <output>100.0 <em>cm</em></output>
+          </div>
+          <div id="odiRow" title="Optical distance indicator">ODI <output id="odi"></output></div>
+        </div>
+        <div id="zoom" class="surface">
+          <button title="Zoom in" aria-label="Zoom in" id="plus"><b data-icon="plus"></b></button
+          ><button title="Zoom out" aria-label="Zoom out" id="minus">
+            <b data-icon="minus"></b></button
+          ><button id="full" title="Toggle wide view" aria-label="Toggle wide view">
+            <b data-icon="wide"></b>
+          </button>
+        </div>
+      </div>
+      <aside>
+        <nav></nav>
+        <div id="panel"></div>
+      </aside>
+    </main>
+    <footer>
+      <b data-icon="orbit"></b>Drag to orbit<i></i><b data-icon="move"></b>Right-drag to pan<i></i
+      ><b data-icon="mouse"></b>Scroll to zoom
+      <div class="push"></div>
+      <b data-icon="info"></b>Training simulation only
+    </footer>
+    <dialog id="dialog"><div id="content"></div></dialog>
+    <script src="lab.js"></script>
+  </body>
+</html>
