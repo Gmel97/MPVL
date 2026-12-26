@@ -3,6 +3,9 @@
 import { Matrix4, Vector3, PerspectiveCamera } from 'three'
 import {
   reference,
+  waterSetup,
+  waterDepth,
+  equipment,
   beamFrame,
   aperture,
   measure,
@@ -416,8 +419,21 @@ export function renderer(canvas) {
       line(src, beam(0, 0, 164), '#ffda85', 1.35 * scale, true)
     }
     if (s.objects.chamber) {
-      let [x, y, d] = point(reference(s, 'chamber'))
-      if (d > 0 && d * zbuf[Math.round(y) * W + Math.round(x)] > 1.01) {
+      const scan = waterSetup(s)
+      const center = scan?.center ?? reference(s, 'chamber')
+      const submerged = scan?.submerged
+      if (submerged) {
+        // The software renderer draws opaque water. Trace the chamber through it.
+        const top = center.clone().setY(scan.surface.y)
+        line(top, center, '#132839', 3 * scale, false, true)
+        line(top, center, '#f7faff', 1.5 * scale, true, true)
+        const axis = vec(1, 0, 0).transformDirection(equipment(s, 'chamber'))
+        const along = (x) => center.clone().addScaledVector(axis, x)
+        line(along(-2), along(15), '#182631', 4 * scale, false, true)
+        line(along(2), along(8), '#edf3fb', 2.5 * scale, false, true)
+      }
+      let [x, y, d] = point(center)
+      if (d > 0 && (submerged || d * zbuf[Math.round(y) * W + Math.round(x)] > 1.01)) {
         ctx.strokeStyle = '#182631'
         ctx.lineWidth = 2 * scale
         ctx.beginPath()

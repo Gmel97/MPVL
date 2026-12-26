@@ -1,6 +1,6 @@
 # Medical Physics Virtual Lab roadmap
 
-## Original goal
+## Project goal
 
 Build a practical training environment for a therapeutic medical physics residency. A learner should eventually be able to enter a virtual treatment room, set up a measurement, acquire readings, detect setup errors and reason through their clinical consequences.
 
@@ -20,9 +20,9 @@ The idea started with interactive simulation as a way to learn by making decisio
 
 **Baseline checks.** Six automated tests passed on the initial clean build. Manual checks included imager deployment, independent leaf editing, a 5 cm couch drop and alignment of an offset chamber. Repeat relevant checks when changing the model.
 
-## Future phases
+## Phase 2 and later
 
-The phase sequence came from the original brainstorming. The exercises below are proposals. Their scope can change as the simulator is used.
+The exercises below are proposals. Their scope can change as the simulator is used.
 
 | Phase | Learning objective | Candidate first exercise |
 | --- | --- | --- |
@@ -31,12 +31,14 @@ The phase sequence came from the original brainstorming. The exercises below are
 | 4 · Virtual treatment planning | Explore beam geometry, field shaping and planning tradeoffs. | Place beams around a synthetic target and compare geometric coverage before adding a dose model. |
 | 5 · Integrated clinical cases | Connect simulation, planning, verification and delivery decisions. | Carry a synthetic case through setup and verification with a deliberate discrepancy to resolve. |
 
-## Suggested next increment when Phase 2 is requested
+## Phase 2 · Chamber positioning implemented
 
-Start with a water tank, a chamber and a depth readout. Define the reference point, central axis and water surface explicitly. Keep the tank and couch fixed while the chamber moves. Verify that the reported chamber depth changes while the source-to-water distance stays constant. The current ODI can hit another object first, so it cannot always serve as the water SSD.
+Equipment now offers a water scan preset and manual placement. The learner can move the cavity center through 0–30 cm of water and check the axis offset, water SSD and on-axis source-to-cavity distance. Only overhead vertical scans are supported. A ruler above the water can change ODI independently of SSD.
 
-Only after the positioning check works, add a documented source of training readings, normalization and a plot. Keep the signal model separate from geometry. Decide whether to use a measured reference dataset with known provenance or a clearly labeled synthetic model before implementing readings.
+Ten automated checks cover the original vault and new water geometry. Offline Chromium checks on both builds included depth changes, offsets, a couch drop, a ruler, gantry rotation, manual placement and reset.
+
+Next, add a documented source of training readings, normalization and a plot. Keep the signal model separate from geometry. Decide whether to use a measured reference dataset with known provenance or a clearly labeled synthetic model before implementing readings.
 
 ## Continuing development
 
-Record milestones here when the model changes. Include what now works, what was tested, remaining limitations and the next open decision. The GitHub checkout and the originally hosted private preview are independent copies. Changes in one do not automatically update the other.
+Record milestones here when the model changes. Include what now works, what was tested, remaining limitations and the next open decision.

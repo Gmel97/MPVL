@@ -8,7 +8,7 @@ import {
   Vector3,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { floor, pairs, gantry, beamFrame, couch, equipment, rad, items } from './geometry.js'
+import { floor, pairs, gantry, beamFrame, couch, equipment, rad, items, waterDepth, waterWidth } from './geometry.js'
 const white = 0xe5ecf2,
   silver = 0x9baebb,
   gray = 0x647582,
@@ -303,7 +303,7 @@ function equipmentModels(root) {
     box(a, dark, 0, 0, 5, 9, 0.07, 0.05)
   }
   box(water, white, 0, 0.5, 0, 42, 1, 42)
-  box(water, 0x42c4e3, 0, 16, 0, 41, 30, 41, 0, 'water')
+  box(water, 0x42c4e3, 0, items.water[4] - waterDepth / 2, 0, waterWidth, waterDepth, waterWidth, 0, 'water')
   for (let s of [-1, 1]) {
     box(water, silver, s * 20.8, 16, s * 20.8, 0.6, 32, 0.6)
     box(water, silver, s * 20.8, 16, -s * 20.8, 0.6, 32, 0.6)

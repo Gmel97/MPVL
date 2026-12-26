@@ -1,41 +1,58 @@
-# Medical Physics Virtual Lab
+# Medical Physics Virtual Lab (MPVL)
 
-Phase 1 is an interactive 3D treatment vault for exploring LINAC geometry. Rotate the gantry, inspect a cutaway of the jaws and 120 leaves, deploy the imagers, then position a phantom and align it with room lasers. The lab uses a software renderer and runs in a desktop browser without a GPU requirement.
+Practice setting up a linear accelerator (LINAC), shaping a field, aligning phantoms and moving a chamber through water in an interactive 3D treatment room. The lab runs offline in a desktop browser using a software renderer. It teaches geometry only. It does not calculate dose or simulate a chamber signal.
 
-## Run locally
+## Launch the lab
 
-Extract this archive before opening it. Double-click **dist/LINAC-Vault.html** for the bundled offline lab. No installation is needed for this route. The initial ZIP includes dist for convenience. Git ignores generated files, so build them after a fresh clone.
+1. If you already have the project, open its **MPVL** folder. Otherwise, use **Code → Download ZIP** in the [MPVL repository](https://github.com/Gmel97/MPVL) and extract the ZIP.
+2. Open **dist** and double-click **LINAC-Vault.html**. You can also drag the file into a desktop browser. This single file contains the entire lab. No installation, server or API key is required.
+3. Look for the LINAC, a solid-water stack and **SAD** and **ODI** readings of **100.0 cm**. Open **Lab guide** for exercises.
 
-For development, install Node.js 24 and run these commands from the directory containing package.json.
+Drag to orbit, right-drag to pan and scroll to zoom. For precise changes, type a number and press Enter. **Reset lab** or reloading the page clears the setup.
+
+### Launch from a terminal
+
+Run the command for your environment from the folder containing `package.json`.
+
+| Environment | Command |
+| --- | --- |
+| Windows PowerShell | `Start-Process .\dist\LINAC-Vault.html` |
+| WSL with Windows integration | `explorer.exe dist` then double-click **LINAC-Vault.html** |
+| Linux desktop | `xdg-open dist/LINAC-Vault.html` |
+| macOS | `open dist/LINAC-Vault.html` |
+
+If the browser shows source code, check that you opened the downloaded HTML file locally. If the lab looks unstyled or blank, open `dist/LINAC-Vault.html` instead of `src/index.html`. The alternative `dist/index.html` requires the other files in `dist/` alongside it.
+
+## Try a water scan
+
+1. Open **Equipment → Set up water scan**. This replaces the couch equipment, sets gantry to 0° and puts the water surface at isocenter. The gold dot marks the chamber cavity center.
+2. Change **Cavity depth** from 5 to 15 cm. Watch the chamber move down while the tank stays still. **Water SSD** (source-to-water-surface distance) should stay at 100 cm and **Central axis offset** at 0 cm.
+3. In **Couch**, set **Vertical · Z** to −36 cm. Return to **Equipment**. Water SSD should now be 105 cm and depth should still be 15 cm.
+4. Add the **Ruler**. The optical distance indicator (ODI) now reads 104.7 cm because the beam encounters the ruler first. Water SSD remains 105 cm. **Reset scan** restores the starting tank and chamber.
+
+For manual setup, select **Water phantom**, add **Farmer chamber** and choose **Move cavity to 5 cm depth**. The depth control moves only the chamber vertically. Water SSD is available when the gantry is overhead and the central axis intersects the water surface.
+
+## Explore the vault
+
+1. Reset the lab. Open **Couch → Inspect isocenter**. The 10 cm solid-water stack starts with its surface at isocenter.
+2. Set **Vertical · Z** to −15 cm. ODI should read 105 cm while the source-to-axis distance (SAD) remains 100 cm.
+3. Select **Align with isocenter** to restore the reference position.
+4. In **Field**, choose **Head cutaway**, then **Circle**. Click the beam’s-eye inset and drag one bank. Compare the leaf tips, jaw limits and projected light field.
+
+## Build and test after editing
+
+Only developers need [Node.js](https://nodejs.org/) 24 and npm. Install them in the environment where you will build. On Windows, use either PowerShell with Windows Node.js or a WSL shell with Linux Node.js. Run these commands in the project folder.
 
 ```sh
+node --version
+npm --version
 npm ci
 npm test
 ```
 
-The test command builds the lab first. Run `npm run build` to rebuild after edits. Open `dist/index.html` or the single-file edition in `dist/LINAC-Vault.html`. The application does not need an API key or a server. Setup changes last until reload or reset.
+`npm ci` downloads the locked dependencies. Repeat it after dependency changes or when switching between Windows and WSL. `npm test` rebuilds both editions and runs the tests. To rebuild alone, run `npm run build`. Reopen or reload the generated HTML to see changes.
 
-## First experiment
-
-1. Open **Couch** and select **Inspect isocenter**. Starting with the 10 cm solid-water stack, check that ODI reads 100 cm.
-2. Set vertical Z to −15 cm. The surface moves 5 cm away from the source. ODI should read 105 cm while SAD remains 100 cm.
-3. Select **Align with isocenter** to restore the reference position.
-4. In **Field**, choose **Head cutaway**, then **Circle**. Click the beam’s-eye inset and drag one bank. Compare the leaf tips, jaw limits and projected light field.
-
-## Put the project on GitHub
-
-Create an empty repository on GitHub. Choose its visibility deliberately and leave the README, license and gitignore options unchecked. Open PowerShell, Git Bash or WSL in the extracted project directory. Replace YOUR-USERNAME and the repository name if needed.
-
-```sh
-git init -b main
-git add .
-git status --short
-git commit -m "Add interactive LINAC vault and geometry tests"
-git remote add origin https://github.com/YOUR-USERNAME/medical-physics-virtual-lab.git
-git push -u origin main
-```
-
-The check workflow runs the build and tests on pushes and pull requests. The separate Pages workflow requires a manual run. To use it, select **Settings → Pages → Build and deployment → Source → GitHub Actions**, then **Actions → Publish lab to Pages → Run workflow**. Verify the intended audience before deployment. Only the static dist directory is published. See [GitHub Pages documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
+Edit `src/` and keep the rebuilt files in `dist/` with your changes so the next checkout can launch offline. If `dist/` is missing, the build recreates it. See [PHYSICS.md](PHYSICS.md) for model conventions and [ROADMAP.md](ROADMAP.md) for project status.
 
 ## Geometry sources
 

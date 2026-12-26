@@ -10,6 +10,8 @@ export const items = {
   bb: ['Ball-bearing phantom', 10, 10, 10, 5],
   ruler: ['Ruler', 30, 0.3, 3, 0.3],
 }
+// Inner water volume, excluding the rim and the 1 cm tank floor.
+export const waterWidth = 41, waterDepth = 30
 export const pairs = Array.from({ length: 60 }, (_, i) => {
   let y = i < 10 ? i - 20 : i < 50 ? (i - 30) / 2 : i - 40
   return [y, y + (i < 10 || i >= 50 ? 1 : 0.5)]
@@ -91,9 +93,49 @@ export function measure(s) {
   hit(couch(s), v(-26, -5, -62), v(26, 0, 166), 'Couch')
   for (let key in s.objects) {
     let [label, w, h, d] = items[key]
-    if (key === 'water') h = 31
+    if (key === 'water') h = items.water[4]
     let l = key === 'chamber' ? -2 : -w / 2
     hit(equipment(s, key), v(l, 0, -d / 2), v(l + w, h, d / 2), label)
   }
   return { distance, name }
+}
+
+// The depth exercise uses a vertical central axis. All poses share the couch frame.
+export function setWaterDepth(s, depth) {
+  const surface = s.objects.water.h + items.water[4]
+  s.objects.chamber.h = surface - clamp(depth, 0, waterDepth) - items.chamber[4]
+}
+
+export function setupWaterScan(s) {
+  s.g = 0
+  s.objects = {
+    water: { x: 0, y: 0, h: 0, r: 0 },
+    chamber: { x: 0, y: 0, h: 0, r: 0 },
+  }
+  s.active = 'chamber'
+  align(s, 'water')
+  setWaterDepth(s, 5)
+}
+
+export function waterSetup(s) {
+  if (!s.objects.water || !s.objects.chamber) return null
+  const surface = reference(s, 'water')
+  const center = reference(s, 'chamber')
+  const toTank = equipment(s, 'water').invert()
+  function overWater(point) {
+    const p = point.clone().applyMatrix4(toTank)
+    return Math.max(Math.abs(p.x), Math.abs(p.z)) <= waterWidth / 2 + 1e-9
+  }
+  const vertical = s.g % 360 === 0
+  const entry = v(0, surface.y, 0)
+  const depth = overWater(center) ? surface.y - center.y : null
+  return {
+    vertical,
+    ssd: vertical && overWater(entry) ? SAD - surface.y : null,
+    offset: vertical ? Math.hypot(center.x, center.z) : null,
+    depth,
+    submerged: depth != null && depth >= -1e-9 && depth <= waterDepth + 1e-9,
+    center,
+    surface,
+  }
 }

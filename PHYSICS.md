@@ -52,6 +52,14 @@ The optical distance indicator (ODI) uses a central ray intersecting idealized r
 
 The light field projects the aperture onto visible geometry. The divergence guide uses a plane at the central-axis entry distance, subject to a display limit. Neither overlay represents absorbed dose, attenuation, scatter, leakage or penumbra.
 
+## Water scan geometry
+
+The water occupies a 41 × 41 cm square in tank coordinates from 1 to 31 cm above the base. The depth control places the nominal cavity center between these planes. The endpoints represent point locations. The chamber body can intersect the surface or tank floor. The gold dot and dashed vertical guide are visible through the opaque tank for inspection.
+
+- Vertical depth = water surface room Z − cavity center room Z. Changing depth adjusts only the chamber base height. Depth is unavailable outside the rotated water footprint. Above and below the volume the panel reports the gap.
+- For gantry 0° or 360°, the central ray follows room X = Y = 0. Water SSD = 100 cm − water surface room Z when this ray intersects the inner square. The chamber offset from the axis is √(X² + Y²) at the cavity center. On axis, source-to-cavity distance equals water SSD plus depth.
+- At other gantry angles the panel keeps vertical depth and suppresses the scan SSD and offset. It does not model an oblique scan. ODI still uses the first intersected envelope, including the 42 cm outer tank width.
+
 ## Regression examples
 
 Start each check from reset unless specified otherwise.
@@ -63,6 +71,8 @@ Start each check from reset unless specified otherwise.
 | Rotate only the collimator with an asymmetric field | Aperture rotates, source and room isocenter stay fixed |
 | Set gantry to 90° and couch Z to −5 cm | Central ray enters the side of the 30 cm stack at 85 cm |
 | Advance bank A of pair 31 to X = 0 in the default field | Geometric open area falls from 100 to 97.5 cm² |
+
+With **Set up water scan**, changing depth from 5 to 15 cm moves the center from room Z = −5 to −15 cm at 100 cm water SSD. Lowering couch Z from −31 to −36 cm increases water SSD to 105 cm at unchanged depth.
 
 ## Public references
 

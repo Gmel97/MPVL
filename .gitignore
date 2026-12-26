@@ -1,0 +1,26 @@
+# Dependencies and local logs
+node_modules/
+*.log
+npm-debug.log*
+
+# Local environment settings
+.env
+.env.*
+!.env.example
+!.env.*.example
+.envrc
+
+# Editor settings and temporary files
+.vscode/
+.idea/
+*.code-workspace
+*.iml
+*.swp
+*.swo
+*~
+
+# Operating system metadata
+.DS_Store
+Thumbs.db
+[Dd]esktop.ini
+*:Zone.Identifier

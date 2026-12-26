@@ -680,3 +680,12 @@ dialog canvas {
     font-size: 11px;
   }
 }
+#scan .line + .line {
+  margin-top: 9px;
+}
+#scan output {
+  color: var(--mint);
+}
+#scan [hidden] {
+  display: none;
+}

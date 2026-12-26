@@ -44,6 +44,10 @@ import {
   pairs,
   aperture,
   measure,
+  setupWaterScan,
+  waterSetup,
+  waterDepth,
+  setWaterDepth,
   reference,
   align,
   clamp,
@@ -277,6 +281,7 @@ function sync(quick = false) {
       el.value = key === 'pair' ? v : fmt(v)
     else if (el.getAttribute('role') === 'switch') el.setAttribute('aria-checked', v)
   }
+  if ($('#scan')) syncScan()
   if ($('#offset')) {
     let p = reference(s, s.active)
     $('#offset').textContent = [p.x, -p.z, p.y].map(fmt).join(' / ') + ' cm'
@@ -286,6 +291,7 @@ function sync(quick = false) {
   invalidate(quick)
 }
 function get(key) {
+  if (key === 'depth') return num(waterSetup(s).depth ?? 0)
   if (key === 'pair') return s.pair + 1
   if (key === 'A' || key === 'B') return s.leaves[s.pair][+(key === 'B')]
   if (key.startsWith('o.')) return s.objects[s.active][key.slice(2)]
@@ -293,7 +299,8 @@ function get(key) {
 }
 function change(key, v) {
   v = Math.round(v * 10) / 10
-  if (key === 'pair') s.pair = Math.round(v) - 1
+  if (key === 'depth') setWaterDepth(s, v)
+  else if (key === 'pair') s.pair = Math.round(v) - 1
   else if (key === 'A' || key === 'B') {
     let a = s.leaves[s.pair]
     if (key === 'A') a[0] = Math.min(a[1], v)
@@ -349,6 +356,50 @@ function leafControls() {
     slider('B', 'Bank B tip', -20, 20) +
     row(btn('open', 'Retract all'), btn('round', 'Circle'), btn('close', 'Close all'))
   )
+}
+function scanPreset() {
+  return section(
+    'water',
+    'Chamber depth in water',
+    '<p>Replace the couch setup with a water tank and chamber. Start at 5 cm depth with the gantry overhead and 100 cm water SSD.</p>' +
+      btn('scan', 'Set up water scan', 'action'),
+  )
+}
+function scanPanel() {
+  return section(
+    'water',
+    'Chamber depth in water',
+    `<div id="scan">
+      <div class="line">Water SSD <output id="ssd"></output></div>
+      <div class="line">Central axis offset <output id="axisOffset"></output></div>
+      <p id="scanStatus"></p>
+      <div id="depthControl">${slider('depth', 'Cavity depth', 0, waterDepth)}</div>
+      ${btn('immerse', 'Move cavity to 5 cm depth', 'action')}
+      ${row(btn('tank', 'Inspect tank'), btn('scan', 'Reset scan'))}
+    </div>`,
+  )
+}
+function syncScan() {
+  const { vertical, ssd, offset, depth, submerged } = waterSetup(s)
+  const distance = (d) => (d == null ? '—' : fmt(d) + ' cm')
+  $('#ssd').textContent = distance(ssd)
+  $('#axisOffset').textContent = distance(offset)
+  $('#depthControl').hidden = !submerged
+  $('[data-act="immerse"]').hidden = submerged || depth == null
+  let messages = []
+  if (!vertical) messages.push('Set gantry to 0° for the fixed-SSD exercise. Depth is vertical.')
+  else if (ssd == null) messages.push('The central axis misses the water surface.')
+  if (depth == null) messages.push('Cavity outside the tank footprint. Adjust X or Y.')
+  else if (!submerged)
+    messages.push(
+      depth < 0
+        ? distance(-depth) + ' above water.'
+        : distance(depth - waterDepth) + ' below the water volume.',
+    )
+  else if (offset > 1e-7) messages.push('Cavity off axis. Check the chamber and couch offsets.')
+  else if (vertical && ssd != null)
+    messages.push('On axis. Source to cavity = water SSD + depth = ' + distance(ssd + depth) + '.')
+  $('#scanStatus').textContent = messages.join(' ')
 }
 function show() {
   $('nav').innerHTML = ['Machine', 'Field', 'Couch', 'Equipment']
@@ -411,7 +462,9 @@ function show() {
   if (tab === 'Equipment') {
     let key = s.active,
       o = s.objects[key]
+    const placed = s.objects.water && s.objects.chamber
     panel.innerHTML =
+      (placed ? scanPanel() : '') +
       section(
         'Equipment',
         'Equipment tray',
@@ -436,6 +489,7 @@ function show() {
           )
           .join(''),
       ) +
+      (placed ? '' : scanPreset()) +
       (o
         ? section(
             'move',
@@ -525,6 +579,20 @@ function act(a) {
     editor()
     return
   }
+  if (a === 'scan') {
+    setupWaterScan(s)
+    show()
+    panel.scrollTop = 0
+  }
+  if (a === 'scan' || a === 'tank') {
+    fit('Custom')
+    cam.target = reference(s, 'water')
+    cam.target.y -= waterDepth / 2
+    cam.az = -18 * rad
+    cam.el = 12 * rad
+    cam.dist = 118 * Math.max(1, scene.clientHeight / scene.clientWidth)
+  }
+  if (a === 'immerse') setWaterDepth(s, 5)
   if (a === 'iso') fit('Isocenter')
   if (a === 'home') Object.assign(s, { x: 0, y: 0, z: -10, rot: 0 })
   if (a === 'surface') s.z = 0
@@ -609,6 +677,9 @@ $('#help').onclick = () =>
 <p><a href="LINAC-Vault.html" download="LINAC-Vault.html" class="offline">Download offline lab</a></p>
 <h3>Try a surface setup</h3>
 <p>Reset the lab. The 10 cm stack starts with its top at isocenter. Lower the couch from −10 to −15 cm. ODI should change from 100 to 105 cm. The 10 cm jaw opening projects to 10.5 cm there. Turn off room lasers to inspect the light field.</p>
+<h3>Move a chamber at fixed water SSD</h3>
+<p>In Equipment choose Set up water scan. The preset replaces the couch setup, sets gantry to 0° and centers the water surface at isocenter. Reset scan repeats this setup. Change cavity depth from 5 to 15 cm. The gold marker moves down 10 cm while water SSD stays at 100 cm. Depth is measured vertically from the water surface to the nominal cavity center.</p>
+<p>Try a 2 cm lateral chamber offset. The central axis offset should become 2 cm. Center the chamber, then lower couch Z to −36 cm. Water SSD increases to 105 cm while depth stays fixed. ODI can differ if another object is above the water. No chamber signal is simulated.</p>
 <h3>Shape the opening</h3>
 <p>Choose Field and try Head cutaway to see the jaw and leaf banks. Set 10 × 10 cm. Use Circle for a 10 cm diameter MLC aperture, then select a leaf pair and adjust either bank. The inset follows collimator rotation. Click the inset for a larger editor with fixed leaf axes.</p>
 <h3>Coordinate conventions</h3>
