@@ -37,7 +37,15 @@ Equipment now offers a water scan preset and manual placement. The learner can m
 
 Ten automated checks cover the original vault and new water geometry. Offline Chromium checks on both builds included depth changes, offsets, a couch drop, a ruler, gantry rotation, manual placement and reset.
 
-Next, add a documented source of training readings, normalization and a plot. Keep the signal model separate from geometry. Decide whether to use a measured reference dataset with known provenance or a clearly labeled synthetic model before implementing readings.
+## Phase 2 · Synthetic depth scan implemented
+
+The Equipment panel now supports manual sampling, plotting, review and CSV export. The model uses a documented synthetic profile at one SSD and field setting. The learner must record its 2 cm peak before the chart switches to PDD. Invalid setups pause recording and preserve the series. See [PHYSICS.md](PHYSICS.md) for the assumptions.
+
+Four additional automated tests cover interpolation, reference normalization, CSV output and setup checks. The next proposed activity is the Phase 3 laser and ball-bearing alignment exercise. Any future measured profiles need documented provenance and separate labeling.
+
+## Future option · Virtual electrometer
+
+Explore a simulated charge readout in nanocoulombs (nC). Define the chamber response, calibration assumptions, delivered monitor units and electrometer behavior before adding physical units. Keep the current synthetic readings in arbitrary units.
 
 ## Continuing development
 

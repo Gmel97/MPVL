@@ -1,6 +1,6 @@
 # Medical Physics Virtual Lab (MPVL)
 
-Practice setting up a linear accelerator (LINAC), shaping a field, aligning phantoms and moving a chamber through water in an interactive 3D treatment room. The lab runs offline in a desktop browser using a software renderer. It teaches geometry only. It does not calculate dose or simulate a chamber signal.
+Practice setting up a linear accelerator (LINAC), shaping a field, aligning phantoms and moving a chamber through water in an interactive 3D treatment room. The lab runs offline in a desktop browser using a software renderer. Record synthetic chamber readings and plot a percentage depth dose (PDD) curve. All signals are invented for training. The lab does not calculate clinical dose.
 
 ## Launch the lab
 
@@ -31,6 +31,15 @@ If the browser shows source code, check that you opened the downloaded HTML file
 4. Add the **Ruler**. The optical distance indicator (ODI) now reads 104.7 cm because the beam encounters the ruler first. Water SSD remains 105 cm. **Reset scan** restores the starting tank and chamber.
 
 For manual setup, select **Water phantom**, add **Farmer chamber** and choose **Move cavity to 5 cm depth**. The depth control moves only the chamber vertically. Water SSD is available when the gantry is overhead and the central axis intersects the water surface.
+
+## Record a synthetic depth curve
+
+1. Start with **Reset lab → Equipment → Set up water scan**. Keep the default 10 × 10 cm jaws and fully retracted leaves. At 5 cm depth the **Synthetic signal** should read **220.0 a.u.** (arbitrary units). Choose **Record point**.
+2. Enter **2** for **Cavity depth**, press Enter and record the peak of **250.0 a.u.** The chart switches to PDD. The 5 cm point is now **88%** because 100 × 220 / 250 = 88.
+3. Record points at 0, 1, 10, 20 and 30 cm. The gold line tracks your depth. The curve connects only your recorded points, sorted by depth. Try adding more points around the peak.
+4. Choose **Review** for the plot, table, point deletion and CSV download. Delete the 2 cm point to return to raw units. The CSV leaves PDD blank until you record that reference again.
+
+If recording pauses, follow the message below the meter. Moving off axis or changing the field leaves recorded points intact. **Reset scan** restores the tank and chamber while keeping the field and readings. **Clear readings** in Review leaves the setup intact. **Reset lab** and page reload clear both.
 
 ## Explore the vault
 

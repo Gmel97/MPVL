@@ -60,6 +60,20 @@ The water occupies a 41 × 41 cm square in tank coordinates from 1 to 31 cm abov
 - For gantry 0° or 360°, the central ray follows room X = Y = 0. Water SSD = 100 cm − water surface room Z when this ray intersects the inner square. The chamber offset from the axis is √(X² + Y²) at the cavity center. On axis, source-to-cavity distance equals water SSD plus depth.
 - At other gantry angles the panel keeps vertical depth and suppresses the scan SSD and offset. It does not model an oblique scan. ODI still uses the first intersected envelope, including the 42 cm outer tank width.
 
+## Synthetic chamber exercise
+
+The [IAEA training slides on depth dose](https://gnssn.iaea.org/main/FNRBA/Activity%20Documents%20%20Public/Regional%20Training%20Course%20on%20Authorization%20and%20Inspection%20of%20Radiotherapy%20Facilities%20with%20Linear%20Accelerators/Day%202%20Regulation%20and%20Licensing%20Linear%20Accelerators.pdf#page=30) illustrate buildup and falloff of central-axis PDD curves. All numbers in this exercise are invented for MPVL. They have no assigned energy, machine, detector calibration or measured provenance.
+
+[The training profile](src/dosimetry.js) uses linear interpolation between the following points. The model assumes an ideal point detector whose signal is exactly proportional to the illustrative relative dose. It ignores noise, chamber geometry, corrections and changes in scatter conditions. The surface and floor are mathematical endpoints.
+
+| Depth (cm) | 0 | 0.5 | 1 | 1.5 | 2 | 3 | 5 | 10 | 15 | 20 | 25 | 30 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Signal (a.u.) | 50 | 175 | 225 | 245 | 250 | 244 | 220 | 170 | 130 | 100 | 77 | 59 |
+
+Recording requires an overhead beam, a cavity center in the water on the central axis, 100 cm water SSD, centered 10 × 10 cm jaws, fully retracted leaves and no ruler. Other configurations have no profile. Unmodeled variables such as chamber yaw have no effect on the signal.
+
+Each depth on the 0.1 cm grid has one repeatable value. The model peak is at 2 cm. After recording that reference, **synthetic PDD(d) = 100 × signal(d) / signal(2 cm)**. For example, the 10 cm reading gives 100 × 170 / 250 = 68%. Using the largest available sample without the reference could incorrectly mark a deeper point as 100%. Lines between recorded points are visual guides only.
+
 ## Regression examples
 
 Start each check from reset unless specified otherwise.

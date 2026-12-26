@@ -53,6 +53,8 @@ import {
   clamp,
   rad,
 } from './geometry.js'
+import { peakDepth, sample, series, scanCsv } from './dosimetry.js'
+import { plot } from './plot.js'
 import { renderer } from './render.js'
 const icons = {
   cut: Layers,
@@ -121,6 +123,7 @@ const scene = $('#scene'),
   render = renderer(scene),
   panel = $('#panel'),
   dialog = $('dialog')
+const readings = new Map()
 let s = initial(),
   tab = 'Machine',
   cam = {},
@@ -365,6 +368,59 @@ function scanPreset() {
       btn('scan', 'Set up water scan', 'action'),
   )
 }
+function meterPanel() {
+  return `<div id="meter">
+    <div class="line"><strong>Synthetic signal</strong><output id="signal"></output></div>
+    ${row(btn('record', 'Record point'), btn('review', 'Review'))}
+    <p id="recordHint"></p>
+    <div id="trace"></div>
+  </div>`
+}
+
+function syncMeter(setup) {
+  const { error, depth, reading } = sample(s, setup)
+  const recorded = readings.has(depth)
+  $('#signal').textContent = error ? '—' : fmt(reading) + ' a.u.'
+  const record = $('[data-act="record"]')
+  record.disabled = !!error || recorded
+  record.textContent = recorded ? 'Recorded ✓' : 'Record point'
+  const review = $('[data-act="review"]')
+  review.disabled = !readings.size
+  review.textContent = 'Review (' + readings.size + ')'
+  $('#recordHint').textContent = error || (readings.has(peakDepth)
+    ? 'PDD normalized at 2 cm. Try depths of 0, 1, 5, 10, 20 and 30 cm.'
+    : 'Record the peak at 2 cm to normalize your readings to 100%.')
+  $('#trace').innerHTML = readings.size ? plot(series(readings), depth) : ''
+}
+
+function reviewScan() {
+  const points = series(readings)
+  modal(
+    'Synthetic depth scan',
+    `<p>100 cm water SSD · 10 × 10 cm field · On axis<br>
+      ${readings.has(peakDepth)
+        ? 'PDD (%) = 100 × signal at depth / signal at 2 cm.'
+        : 'Record the model peak at 2 cm to calculate percentage depth dose (PDD).'}</p>
+    ${plot(points)}
+    ${row(btn('export', 'Download CSV'), btn('clear', 'Clear readings'))}
+    <table id="samples">
+      <thead><tr><th>Depth (cm)</th><th>Signal (a.u.)</th><th>PDD (%)</th><th></th></tr></thead>
+      <tbody>${points.map(({ depth, reading, pdd }) => `
+        <tr><td>${fmt(depth)}</td><td>${fmt(reading)}</td><td>${pdd == null ? '—' : fmt(pdd)}</td>
+        <td><button data-act="drop-${depth}" aria-label="Delete point at ${depth} cm">${icon('remove')}</button></td></tr>`).join('')}
+      </tbody>
+    </table>`,
+  )
+}
+
+function downloadScan() {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([scanCsv(series(readings))], { type: 'text/csv' }))
+  link.download = 'mpvl-synthetic-depth-scan.csv'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+}
+
 function scanPanel() {
   return section(
     'water',
@@ -375,12 +431,15 @@ function scanPanel() {
       <p id="scanStatus"></p>
       <div id="depthControl">${slider('depth', 'Cavity depth', 0, waterDepth)}</div>
       ${btn('immerse', 'Move cavity to 5 cm depth', 'action')}
+      ${meterPanel()}
       ${row(btn('tank', 'Inspect tank'), btn('scan', 'Reset scan'))}
     </div>`,
   )
 }
 function syncScan() {
-  const { vertical, ssd, offset, depth, submerged } = waterSetup(s)
+  const setup = waterSetup(s)
+  syncMeter(setup)
+  const { vertical, ssd, offset, depth, submerged } = setup
   const distance = (d) => (d == null ? '—' : fmt(d) + ' cm')
   $('#ssd').textContent = distance(ssd)
   $('#axisOffset').textContent = distance(offset)
@@ -579,6 +638,26 @@ function act(a) {
     editor()
     return
   }
+  if (a === 'record') {
+    const point = sample(s, waterSetup(s))
+    if (!point.error) readings.set(point.depth, point.reading)
+  }
+  if (a === 'review') return reviewScan()
+  if (a === 'export') return downloadScan()
+  if (a.startsWith('drop-')) {
+    readings.delete(Number(a.slice(5)))
+    if (readings.size) return reviewScan()
+    dialog.close()
+  }
+  if (a === 'clear') {
+    modal('Clear all readings?', '<p>The tank and chamber will stay in place.</p>' +
+      btn('clearConfirmed', 'Clear all readings', 'action'))
+    return
+  }
+  if (a === 'clearConfirmed') {
+    readings.clear()
+    dialog.close()
+  }
   if (a === 'scan') {
     setupWaterScan(s)
     show()
@@ -634,6 +713,7 @@ function act(a) {
   }
   if (a === 'confirm') {
     dialog.close()
+    readings.clear()
     s = initial()
     tab = 'Machine'
     show()
@@ -679,7 +759,10 @@ $('#help').onclick = () =>
 <p>Reset the lab. The 10 cm stack starts with its top at isocenter. Lower the couch from −10 to −15 cm. ODI should change from 100 to 105 cm. The 10 cm jaw opening projects to 10.5 cm there. Turn off room lasers to inspect the light field.</p>
 <h3>Move a chamber at fixed water SSD</h3>
 <p>In Equipment choose Set up water scan. The preset replaces the couch setup, sets gantry to 0° and centers the water surface at isocenter. Reset scan repeats this setup. Change cavity depth from 5 to 15 cm. The gold marker moves down 10 cm while water SSD stays at 100 cm. Depth is measured vertically from the water surface to the nominal cavity center.</p>
-<p>Try a 2 cm lateral chamber offset. The central axis offset should become 2 cm. Center the chamber, then lower couch Z to −36 cm. Water SSD increases to 105 cm while depth stays fixed. ODI can differ if another object is above the water. No chamber signal is simulated.</p>
+<p>Try a 2 cm lateral chamber offset. The central axis offset should become 2 cm. Center the chamber, then lower couch Z to −36 cm. Water SSD increases to 105 cm while depth stays fixed. ODI can differ if another object is above the water. </p>
+<h3>Build a synthetic depth curve</h3>
+<p>Use 100 cm water SSD, the 10 × 10 cm jaw preset and fully retracted leaves. Remove the ruler. Record a point at 5 cm, then at 2 cm. The plot switches from arbitrary signal units to percentage depth dose (PDD) when you record the 2 cm peak. The gold line tracks current depth. Only recorded points form the curve.</p>
+<p>Try 0, 1, 10, 20 and 30 cm. Choose Review to inspect or delete points, clear the series or download CSV. Reset scan restores positioning and keeps the readings. Reset lab clears them. These invented values teach normalization and represent no particular beam or detector.</p>
 <h3>Shape the opening</h3>
 <p>Choose Field and try Head cutaway to see the jaw and leaf banks. Set 10 × 10 cm. Use Circle for a 10 cm diameter MLC aperture, then select a leaf pair and adjust either bank. The inset follows collimator rotation. Click the inset for a larger editor with fixed leaf axes.</p>
 <h3>Coordinate conventions</h3>
@@ -688,7 +771,7 @@ $('#help').onclick = () =>
 <p>Selecting a new phantom replaces the previous phantom and sets the couch height for its reference. Add a chamber or ruler afterward. Offsets and base height are independent. A gold dot marks the chamber cavity when hidden. Align to iso moves the couch to put the selected reference at room zero.</p>
 <p>SAD stays fixed. ODI reports the first central-axis intersection with the idealized couch or equipment, including the entry side at oblique angles. A dash means no intersection. The yellow field dimensions are jaw widths at isocenter.</p>
 <h3>Model limits</h3>
-<p>Geometry training only. No dose, image acquisition, mechanical interlocks or collision testing. Equipment can overlap. Laser traces and beam guides are illustrative. The light field is a geometric projection onto the setup. Internal device positions and travel limits are illustrative. ODI uses rectangular envelopes. The water level is 31 cm above the tank base.</p>
+<p>Training only. No dose calculation, image acquisition, mechanical interlocks or collision testing. Equipment can overlap. Laser traces and beam guides are illustrative. The light field is a geometric projection onto the setup. Internal device positions and travel limits are illustrative. ODI uses rectangular envelopes. The water level is 31 cm above the tank base.</p>
 <h3>Geometry references</h3>
 <p><a target="_blank" rel="noopener" href="https://building-files.com/bf-projects/NH%20-%20File%20Share/LX%20Replacement/Design%20RFP/3.%20Varian%20DDR.pdf">Varian Designers’ Desk Reference</a> · layout and 129.5 cm isocenter height<br>
 <a target="_blank" rel="noopener" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9559520/">Combined kV/MV imaging</a> · 100 cm SAD and 150 cm deployed SID<br>
@@ -697,7 +780,7 @@ $('#help').onclick = () =>
 $('#reset').onclick = () =>
   modal(
     'Reset lab?',
-    '<p>Restore the initial machine, field, camera and solid water setup.</p>' +
+    '<p>Clear all readings and restore the initial machine, field, camera and solid water setup.</p>' +
       btn('confirm', 'Reset lab', 'action'),
   )
 $('#bev').onclick = editor

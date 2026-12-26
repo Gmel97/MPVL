@@ -689,3 +689,57 @@ dialog canvas {
 #scan [hidden] {
   display: none;
 }
+#meter {
+  margin: 14px 0;
+  padding: 13px;
+  background: #0c1722;
+  border: 1px solid #314653;
+  border-radius: 10px;
+}
+#meter strong {
+  font-size: 14px;
+  letter-spacing: 0;
+}
+#meter .row {
+  margin: 11px 0;
+}
+#recordHint {
+  font-size: 13px;
+  margin: 0;
+}
+#meter button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+#meter [data-act="record"]:enabled {
+  color: #092524;
+  background: var(--mint);
+  font-weight: 650;
+}
+.plot {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  color: var(--mint);
+  background: #0c1722;
+  border-radius: 8px;
+  fill: #becfe1;
+  font-size: 12px;
+}
+#samples {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font-size: 13px;
+}
+#samples th {
+  color: var(--muted);
+  font-weight: 500;
+}
+#samples td {
+  border-top: 1px solid var(--line);
+}
+#samples button {
+  margin-left: auto;
+  padding: 0 6px;
+}
