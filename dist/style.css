@@ -743,3 +743,171 @@ dialog canvas {
   margin-left: auto;
   padding: 0 6px;
 }
+
+#laserWarning {
+  position: absolute;
+  top: 68px;
+  left: 16px;
+  background: #292420;
+  border: 1px solid #806341;
+  color: #ffcf85;
+  font-size: 12px;
+  min-height: 30px;
+}
+#laserWarning[hidden] {
+  display: none;
+}
+#qaReadout {
+  padding: 12px;
+  background: #0c1722;
+  border: 1px solid #314653;
+  border-radius: 10px;
+}
+#qaDistance {
+  font-size: 17px;
+  color: var(--mint);
+}
+.qaPlot {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  fill: #c2d2e2;
+  font-size: 12px;
+}
+.qaLegend {
+  display: flex;
+  justify-content: space-around;
+  color: white;
+  font-size: 12px;
+}
+.qaLegend span:first-child {
+  color: #46ff9c;
+}
+.qaLegend span:last-child {
+  color: #ffca73;
+}
+#qaVectors {
+  margin-top: 12px;
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font-size: 13px;
+}
+#qaVectors th {
+  color: #b8cbde;
+  font-weight: 500;
+}
+#qaVectors th:first-child {
+  text-align: left;
+}
+#qaVectors th, #qaVectors td {
+  border-top: 1px solid var(--line);
+  padding: 5px 0;
+}
+#qaVectors tbody tr:nth-child(3) td {
+  color: var(--mint);
+}
+.qaNote {
+  font-size: 12px;
+  margin: 18px 0 0;
+}
+@media (max-width: 1400px) {
+  nav {
+    padding: 0 4px;
+  }
+  nav button {
+    padding: 0 3px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 570px) {
+  nav button {
+    flex-direction: column;
+    font-size: 11px;
+  }
+}
+.qaMenu {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px;
+  background: #131c27;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.qaMenu select, .setting select {
+  appearance: auto;
+  background: #0c1722;
+  border: 1px solid #40536a;
+  padding: 0 6px;
+  color: var(--mint);
+  font-size: 13px;
+}
+.qaMenu select {
+  flex: 1;
+  min-width: 0;
+}
+.qaMenu button {
+  font-size: 12px;
+  padding: 0 8px;
+}
+.bench {
+  padding-top: 12px;
+}
+.bench .qaNote {
+  margin: 0;
+}
+.bench h3 {
+  color: #c5d3e1;
+  font-size: 14px;
+  margin-top: 22px;
+}
+.bench .row button {
+  padding: 0 4px;
+  font-size: 12px;
+}
+.bench [data-act="saveQA"] {
+  color: #092524;
+  background: var(--mint);
+}
+.setting {
+  margin-bottom: 12px;
+}
+#instrument {
+  padding: 13px;
+  background: #0c1722;
+  border: 1px solid #314653;
+  border-radius: 10px;
+}
+#instrument .qaNote {
+  color: #ffcb77;
+  text-align: center;
+}
+.instrument {
+  width: 100%;
+  margin: 8px 0;
+  font-size: 12px;
+  stroke-width: 1;
+}
+#instrument .line, article .line {
+  font-size: 13px;
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+}
+#instrument output {
+  color: var(--mint);
+}
+article {
+  margin: 16px 0;
+  padding: 12px;
+  background: #0c1722;
+  border-radius: 8px;
+}
+article h3 {
+  margin-top: 0;
+}
+button:disabled {
+  cursor: default;
+}

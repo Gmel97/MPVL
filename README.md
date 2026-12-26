@@ -1,6 +1,6 @@
 # Medical Physics Virtual Lab (MPVL)
 
-Practice setting up a linear accelerator (LINAC), shaping a field, aligning phantoms and moving a chamber through water in an interactive 3D treatment room. The lab runs offline in a desktop browser using a software renderer. Record synthetic chamber readings and plot a percentage depth dose (PDD) curve. All signals are invented for training. The lab does not calculate clinical dose.
+Practice setting up a linear accelerator (LINAC), shaping a field, aligning phantoms and moving a chamber through water in an interactive 3D treatment room. The lab runs offline in a desktop browser using a software renderer. Investigate a room laser mismatch using a ball-bearing phantom. Record synthetic chamber readings and plot a percentage depth dose (PDD) curve. All signals are invented for training. The lab does not calculate clinical dose.
 
 ## Launch the lab
 
@@ -22,6 +22,48 @@ Run the command for your environment from the folder containing `package.json`.
 | macOS | `open dist/LINAC-Vault.html` |
 
 If the browser shows source code, check that you opened the downloaded HTML file locally. If the lab looks unstyled or blank, open `dist/LINAC-Vault.html` instead of `src/index.html`. The alternative `dist/index.html` requires the other files in `dist/` alongside it.
+
+## Practice LINAC quality assurance
+
+Open **QA** and choose one of 11 procedures from the menu at the top of the panel. The room laser check uses the current vault. The other ten procedures use temporary setups. Change settings inside QA for those exercises. Leaving QA restores the previous vault.
+
+1. Choose **ODI accuracy** and select **Record** at the default 100 cm surface distance.
+2. Choose **Add fault**. The modeled surface stays at 100 cm while the optical distance indicator reads 100.30 cm. Record again.
+3. Move the surface to 105 cm. Does the discrepancy change? Open **Log** and compare the three readings.
+4. Choose **Reset test** and **Try a hidden error**. Change a control to test your explanation, then select **Reveal**. Records taken before the reveal omit the hidden setting. Record again after revealing to include it.
+
+| Procedure | What to investigate |
+| --- | --- |
+| Room laser check | Distinguish a couch shift from a laser shift using the ball center. |
+| ODI accuracy | Compare the indication and geometric distance at multiple heights. |
+| Jaw positions & field size | Shift the negative and positive edges in the same direction and compare widths. |
+| Gantry & collimator angles | Set the dial to 359° and try a +2° error on each axis. |
+| Couch travel | Reverse the commanded travel and compare the signed error on X, Y and Z. |
+| Light & radiation fields | Compare the gold light outline and mint synthetic radiation outline. |
+| Star shot | Inspect six collimator slit axes and the fitted center after shifting the 60° slit. |
+| MLC picket fence | Compare the selected leaf gap at five positions with a 4 mm reference. |
+| Winston–Lutz | Rotate the gantry around an offset ball and compare the four cardinal projections. |
+| Output constancy | Distinguish signal drift from a change in chamber depth. |
+| Flatness & symmetry | Try curvature and tilt separately. Which one changes opposite points equally? |
+
+**Log → Download CSV** exports one row per metric, grouped by record number. Changing procedures or resetting a test keeps the log. Clearing the log, resetting the lab or reloading the page discards the records. The separate water scan has its own export.
+
+These are simplified training exercises. The plots use ideal geometry and invented signals, with no measured radiation images or clinical pass/fail criteria. See [PHYSICS.md](PHYSICS.md) for conventions and formulas.
+
+## Investigate a room laser mismatch
+
+1. Choose **QA → Set up laser check**. The preset replaces the couch equipment with a ball-bearing (BB) phantom. The white ring, green cross and gold dot in the two projections should coincide. The initial laser-to-ball distance is 0.0 mm.
+2. Choose **Couch shift**. Note the signed **Laser − BB** readings, then select **BB to iso** to return the ball to mechanical isocenter.
+3. Repeat with **Laser shift**. Compare the distance before and after moving the couch.
+
+| Example | Initial difference X / Y / Z (mm) | Initial distance | After BB to iso |
+| --- | --- | --- | --- |
+| Couch shift | +3 / −4 / 0 | 5.0 mm | 0.0 mm |
+| Laser shift | +3 / −4 / 0 | 5.0 mm | 5.0 mm |
+
+Choose **Try an unknown shift** to diagnose a randomly selected example. Use the projections and **BB to iso** before choosing what moved. Switching tabs ends the question and leaves the setup in place.
+
+For manual exploration, adjust the laser offsets under **QA** in millimeters or move the phantom using **Couch** or **Equipment** in centimeters. **Inspect BB** changes only the camera. Select **Zero laser offsets** when finished. A reminder on other tabs links back to QA while offsets are set. The displacements are teaching examples with no clinical pass/fail threshold.
 
 ## Try a water scan
 
@@ -73,10 +115,16 @@ Edit `src/` and keep the rebuilt files in `dist/` with your changes so the next 
 - src/geometry.js contains the state, coordinate frames, leaf strip clipping and ray–box ODI calculation. Distances are cm. Angles are degrees. The fixed room basis X lateral, Y toward gantry, Z up maps to Three.js (X, Z, −Y). Gantry angle increases clockwise from the foot. Collimator coordinates are seen looking along the ray. Positive couch yaw is counterclockwise viewed from above.
 - src/vault.js builds the display meshes and kinematic groups. Positions of drawing primitives are illustrative. Markers and alignments derive from geometry.js. The jaws and MLC use projected edge coordinates at the isocenter plane, scaled to representative midplanes for the cutaway.
 - src/render.js handles CPU rasterization, light-field projection and depth masking. The visible divergence guide ends in a plane normal to the beam at the central-axis entry distance, or at a display limit. Only the surface lighting follows actual object contours.
-- src/main.js handles views, equipment selection, independent setup offsets, numeric input and the leaf editor. The current state is in memory. Future dosimetry, QA and planning modules should consume physical coordinates and aperture strips directly, independent of camera or pixel scale.
+- src/main.js handles views, equipment selection, independent setup offsets, numeric input and the leaf editor. The current state is in memory. The laser comparison uses physical coordinates from src/geometry.js. The front and overhead projections in src/laserPlot.js are independent of camera perspective.
 
 ## Limits
 Generic educational model. No clinical operation, collision prevention, image acquisition, QA tolerances, dose calculation, manufacturer-specific constraints, scatter or attenuation. Optical distance is geometric, with rectangular setup envelopes. Surfaces can overlap. Only one primary phantom is active, plus a chamber and ruler. See the in-app guide for sources and example setups.
+
+## AI disclosure
+
+The project used OpenAI Codex to help design training exercises, write and revise simulation code, create synthetic training data, run automated and browser tests, and draft documentation. The project maintainer directed the work and reviewed features during development.
+
+The lab runs locally without an AI service. Its synthetic readings come from fixed formulas and tables documented in [PHYSICS.md](PHYSICS.md). Software tests check the implementation and do not establish clinical validity.
 
 ## Reuse
 

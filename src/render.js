@@ -3,6 +3,7 @@
 import { Matrix4, Vector3, PerspectiveCamera } from 'three'
 import {
   reference,
+  laserIntersection,
   waterSetup,
   waterDepth,
   equipment,
@@ -197,6 +198,7 @@ export function renderer(canvas) {
     ;[W, H, f, zbuf, transform] = saved
   }
   function paint(s) {
+    const laser = laserIntersection(s)
     const { x: ex, y: ey, z: ez } = eye,
       m = world
     const inv = beamFrame(s).invert().elements,
@@ -299,9 +301,9 @@ export function renderer(canvas) {
         if (s.laser && Y > floor + 2 && tag !== 2) {
           let face = facing[p],
             l = Math.min(
-              face === 1 ? 1000 : Math.abs(X),
-              face === 2 ? 1000 : Math.abs(Y),
-              face === 3 ? 1000 : Math.abs(Z),
+              face === 1 ? 1000 : Math.abs(X - laser.x),
+              face === 2 ? 1000 : Math.abs(Y - laser.y),
+              face === 3 ? 1000 : Math.abs(Z - laser.z),
             )
           let px = Math.max(0.055, d / f)
           if (l < px * 5) {
@@ -349,10 +351,11 @@ export function renderer(canvas) {
   }
   function overlay(s, scale) {
     if (s.laser) {
+      const { x, y, z } = laserIntersection(s)
       for (let [a, b] of [
-        [vec(-405, 0, 0), vec(405, 0, 0)],
-        [vec(0, 0, 495), vec(0, 0, -300)],
-        [vec(0, 250, 0), vec()],
+        [vec(-405, y, z), vec(405, y, z)],
+        [vec(x, y, 495), vec(x, y, -300)],
+        [vec(x, 250, z), vec(x, y, z)],
       ]) {
         line(a, b, '#39ff9320', 4 * scale)
         line(a, b, '#46ff9caa', 1.15 * scale)

@@ -52,6 +52,39 @@ The optical distance indicator (ODI) uses a central ray intersecting idealized r
 
 The light field projects the aperture onto visible geometry. The divergence guide uses a plane at the central-axis entry distance, subject to a display limit. Neither overlay represents absorbed dose, attenuation, scatter, leakage or penumbra.
 
+## Room laser check
+
+The simulator models three orthogonal planes at room X = Lx, Y = Ly and Z = Lz. The intersection **L** is fixed in room coordinates. The QA controls translate the planes independently in 0.1 mm steps over ±5 mm. These are illustrative control ranges. The model excludes laser tilt, line width calibration, independent emitters, mechanical sag and radiation isocenter measurements.
+
+The ball center **B** is the transformed phantom reference 5 cm above its base. Both points are expressed relative to the fixed mechanical isocenter. For a renderer point (x, y, z) in cm the QA panel reports (10x, −10z, 10y) in room mm. The vector from the ball to the lasers is **L − B**. Its length is √(ΔX² + ΔY² + ΔZ²). The calculation uses unrounded coordinates. Display values are rounded to 0.1 mm.
+
+The front view shows X and Z. The overhead view shows X and Y. Both share a scale that expands for large displacements. In perspective the dark disk shows the internal ball and the green traces lie on visible surfaces. Perspective can separate their apparent centers even at perfect alignment. The numerical check and projections use the model coordinates directly.
+
+The two examples start with identical differences. One translates the couch by (−3, +4, 0) mm at zero yaw. The other translates the lasers by (+3, −4, 0) mm. **BB to iso** changes couch translations only. A residual therefore exposes any remaining laser displacement. Conversely, moving the ball to a shifted laser intersection can give zero separation while both points remain away from isocenter. The simulator supplies an ideal independent mechanical reference for this exercise. No clinical tolerance or calibration procedure is implied.
+
+## QA practice setups
+
+The [AAPM Medical Physics Practice Guideline 8.b](https://pmc.ncbi.nlm.nih.gov/articles/PMC10647991/) provides background on LINAC performance tests. All exercise settings, fault magnitudes, sampling patterns and displays here are illustrative choices. They do not prescribe clinical test frequencies, thresholds or equipment adjustments. The code in [src/qa.js](src/qa.js) generates a separate setup per exercise. Each reading is deterministic for a given set of inputs.
+
+### Position and field checks
+
+- **ODI.** The tabletop moves a 10 cm stack under a vertical beam. The geometric reference is first entry into the stack. Only the simulated indicator adds the selected bias, converted from mm to cm.
+- **Jaws.** Each nominal edge is ± half the requested width. A positive bias moves the selected edge toward positive local X or Y. Measured opening = positive edge − negative edge. All dimensions refer to the isocenter plane. The MLC is retracted.
+- **Angles.** The model applies an error to the selected dial position. The comparison uses source orientation for gantry angle and the transformed aperture X axis in the gantry frame for collimator angle. The difference wraps to [−180°, 180°). Both are ideal geometric references with no gravity or encoder noise.
+- **Couch.** Start with the ball at room zero and no yaw. Actual travel = commanded travel × (1 + scale error / 100). The check subtracts the command from the transformed ball displacement and reports mm.
+- **Field coincidence.** The light outline follows the jaws. A synthetic radiation square has the same size and an independent in-plane translation. The center separation is √(ΔX² + ΔY²). No penumbra or detector response is modeled.
+
+### Composite and projection checks
+
+- **Star shot.** A geometric proxy for collimator-axis stability at fixed gantry. The diagram combines six ideal slit centerlines at 30° intervals, with a perpendicular displacement on the 60° slit only. The vault shows the selected exposure. For each normal n = (cos c, −sin c) and offset b in mm, the line satisfies n · p = b. The least-squares center is p = (2/6) Σ b n because the normals are uniformly spaced over half a turn. The reported miss is max |n · p − b| at this fit. This is a least-squares residual, distinct from a minimum enclosing circle radius or a full 3D isocenter measurement.
+- **Picket fence.** Five ideal apertures have centers at −80, −40, 0, 40 and 80 mm. Each has a nominal 4 mm gap. One selected pair receives the same shift of its bank A tip in all five exposures. The vault shows one picket and the composite diagram stacks all 60 pairs in increasing Y. The enlarged strip compares gap widths. Gap = B − A. Center error = (A + B)/2 − nominal center. No leaf transmission or EPID pixels are simulated.
+- **Winston–Lutz.** Only the ball position varies relative to a perfect axis and a centered 2 cm square field. Transform its center into the beam frame, giving renderer coordinates (x, y, z) in cm. The projected displacement at isocenter in mm is (U, V) = 10 × (x, −z) × SAD / (SAD − y). The distance is √(U² + V²). The circle indicates the ball schematically. The reported maximum uses gantry 0°, 90°, 180° and 270° only, independent of the current view. There is no image segmentation, gantry sag or 3D reconstruction.
+
+### Signal checks
+
+- **Output constancy.** The fixed comparison is the synthetic 5 cm reading of 220 a.u. in the water scan below. Multiply the current depth signal by (1 + drift / 100). The reported change is 100 × (result / 220 − 1). Changing depth can mimic an output change. Restore the reference depth to isolate drift.
+- **Flatness and symmetry.** An invented lateral profile P(t) = 100 + curvature × t² + tilt × t uses position t in units of field half-width. The diagram samples 81 locations from −0.8 to +0.8. Flatness = 100 × (max P − min P) / (max P + min P). Symmetry difference = 100 × max |P(t) − P(−t)| / P(0). These conventions apply only to this exercise. The profile scales with field width and is independent of the depth curve.
+
 ## Water scan geometry
 
 The water occupies a 41 × 41 cm square in tank coordinates from 1 to 31 cm above the base. The depth control places the nominal cavity center between these planes. The endpoints represent point locations. The chamber body can intersect the surface or tank floor. The gold dot and dashed vertical guide are visible through the opaque tank for inspection.

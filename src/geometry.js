@@ -31,6 +31,7 @@ export function initial() {
     leaves: pairs.map(() => [-20, 20]),
     pair: 30,
     laser: true,
+    laserMm: { x: 0, y: 0, z: 0 },
     light: true,
     beam: true,
     markers: false,
@@ -137,5 +138,36 @@ export function waterSetup(s) {
     submerged: depth != null && depth >= -1e-9 && depth <= waterDepth + 1e-9,
     center,
     surface,
+  }
+}
+
+// QA controls and residuals use room millimeters. Rendering uses (X, Z, -Y) cm.
+export function laserIntersection(s) {
+  const { x, y, z } = s.laserMm
+  return v(x / 10, z / 10, -y / 10)
+}
+
+export function laserCheck(s) {
+  if (!s.objects.bb) return null
+  const center = reference(s, 'bb')
+  const ball = [center.x * 10, -center.z * 10, center.y * 10]
+  const { x, y, z } = s.laserMm
+  const laser = [x, y, z]
+  const residual = laser.map((value, i) => value - ball[i])
+  return { ball, laser, residual, distance: Math.hypot(...residual) }
+}
+
+// Two independent perturbations give the same initial laser-minus-ball vector.
+export function setupLaserQA(s, example = 'baseline') {
+  s.objects = { bb: { x: 0, y: 0, h: 0, r: 0 } }
+  s.active = 'bb'
+  s.rot = 0
+  align(s, 'bb')
+  Object.assign(s, { laser: true, beam: false, light: false, markers: false, cut: false })
+  s.laserMm = { x: 0, y: 0, z: 0 }
+  if (example === 'laser') s.laserMm = { x: 3, y: -4, z: 0 }
+  if (example === 'couch') {
+    s.x = -0.3
+    s.y = 0.4
   }
 }

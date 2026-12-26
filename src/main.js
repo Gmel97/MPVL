@@ -45,6 +45,8 @@ import {
   aperture,
   measure,
   setupWaterScan,
+  setupLaserQA,
+  laserCheck,
   waterSetup,
   waterDepth,
   setWaterDepth,
@@ -54,6 +56,9 @@ import {
   rad,
 } from './geometry.js'
 import { peakDepth, sample, series, scanCsv } from './dosimetry.js'
+import { checks, defaults, applyFault, hiddenFault, runCheck } from './qa.js'
+import { qaMenu, benchPanel, readingsPanel, snapshot, logPanel, logCsv } from './qaPanel.js'
+import { laserPlot } from './laserPlot.js'
 import { plot } from './plot.js'
 import { renderer } from './render.js'
 const icons = {
@@ -75,6 +80,7 @@ const icons = {
   Field: ScanLine,
   Couch: Bed,
   Equipment: Boxes,
+  QA: Target,
   rotation: RotateCw,
   imaging: Monitor,
   eye: Eye,
@@ -126,6 +132,7 @@ const scene = $('#scene'),
 const readings = new Map()
 let s = initial(),
   tab = 'Machine',
+  unknownShift = null,
   cam = {},
   request = 0,
   timer = 0,
@@ -267,7 +274,12 @@ function field(canvas, edit = false) {
 }
 function sync(quick = false) {
   let { distance, name } = measure(s)
-  $('#odi').innerHTML = Number.isFinite(distance) ? fmt(distance) + ' <em>cm</em>' : '—'
+  const testODI = bench?.id === 'odi'
+  if (testODI) distance = bench.result.indicated
+  if (bench) $('#instrument').innerHTML = readingsPanel(bench)
+  $('#bev').disabled = !!bench
+  $('#bev').title = bench ? 'Field controlled by QA setup' : 'Expand beam’s-eye view'
+  $('#odi').innerHTML = Number.isFinite(distance) ? distance.toFixed(testODI ? 2 : 1) + ' <em>cm</em>' : '—'
   $('#odiRow').title = name
     ? 'Optical distance to ' + name
     : 'Central axis misses all setup surfaces'
@@ -281,9 +293,11 @@ function sync(quick = false) {
       el.value = v
       el.style.setProperty('--val', ((v - el.min) / (el.max - el.min)) * 100 + '%')
     } else if (el.type === 'number' && document.activeElement !== el)
-      el.value = key === 'pair' ? v : fmt(v)
+      el.value = el.step === '1' ? v : fmt(v)
     else if (el.getAttribute('role') === 'switch') el.setAttribute('aria-checked', v)
   }
+  $('#laserWarning').hidden = tab === 'QA' || !Object.values(s.laserMm).some(Boolean)
+  if ($('#qaReadout')) syncQA()
   if ($('#scan')) syncScan()
   if ($('#offset')) {
     let p = reference(s, s.active)
@@ -294,6 +308,8 @@ function sync(quick = false) {
   invalidate(quick)
 }
 function get(key) {
+  if (key.startsWith('test.')) return bench.values[key.slice(5)]
+  if (key.startsWith('laser.')) return s.laserMm[key.slice(6)]
   if (key === 'depth') return num(waterSetup(s).depth ?? 0)
   if (key === 'pair') return s.pair + 1
   if (key === 'A' || key === 'B') return s.leaves[s.pair][+(key === 'B')]
@@ -302,7 +318,12 @@ function get(key) {
 }
 function change(key, v) {
   v = Math.round(v * 10) / 10
-  if (key === 'depth') setWaterDepth(s, v)
+  if (key.startsWith('test.')) {
+    const name = key.slice(5)
+    bench.values[name] = checks[bench.id].inputs[name].step === 1 ? Math.round(v) : v
+    refreshBench()
+  } else if (key.startsWith('laser.')) s.laserMm[key.slice(6)] = v
+  else if (key === 'depth') setWaterDepth(s, v)
   else if (key === 'pair') s.pair = Math.round(v) - 1
   else if (key === 'A' || key === 'B') {
     let a = s.leaves[s.pair]
@@ -313,7 +334,7 @@ function change(key, v) {
     s[key] = key[1] === '1' ? Math.min(v, s[key[0] + '2']) : Math.max(v, s[key[0] + '1'])
   else s[key] = v
 }
-function slider(key, label, min, max, unit = 'cm', ticks = false) {
+function slider(key, label, min, max, unit = 'cm', ticks = false, step = 0.1) {
   let attrs =
     ' data-key="' +
     key +
@@ -324,7 +345,7 @@ function slider(key, label, min, max, unit = 'cm', ticks = false) {
     '" max="' +
     max +
     '" step="' +
-    (key === 'pair' ? 1 : 0.1) +
+    (key === 'pair' ? 1 : step) +
     '"'
   return (
     '<div class="control"><div class="line">' +
@@ -414,9 +435,12 @@ function reviewScan() {
 }
 
 function downloadScan() {
+  downloadCsv('mpvl-synthetic-depth-scan.csv', scanCsv(series(readings)))
+}
+function downloadCsv(name, csv) {
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([scanCsv(series(readings))], { type: 'text/csv' }))
-  link.download = 'mpvl-synthetic-depth-scan.csv'
+  link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
+  link.download = name
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
@@ -460,10 +484,127 @@ function syncScan() {
     messages.push('On axis. Source to cavity = water SSD + depth = ' + distance(ssd + depth) + '.')
   $('#scanStatus').textContent = messages.join(' ')
 }
+// Non-laser procedures borrow the viewport without overwriting the learner's setup.
+let bench = null, savedVault = null
+const qaLog = []
+function refreshBench() {
+  bench.result = runCheck(bench.id, bench.values)
+  s = bench.result.s
+}
+function leaveBench() {
+  if (!bench) return
+  s = savedVault.state
+  cam = savedVault.camera
+  $('#view').value = savedVault.view
+  bench = savedVault = null
+}
+function chooseProcedure(id) {
+  unknownShift = null
+  if (id === 'laser') leaveBench()
+  else {
+    if (!savedVault) savedVault = { state: s, camera: cam, view: $('#view').value }
+    bench = { id, values: defaults(id) }
+    refreshBench()
+    fit(['angles', 'wl'].includes(id) ? 'Perspective' : 'Isocenter')
+    if (id === 'output') {
+      cam.target.y = -15
+      cam.el = 12 * rad
+    }
+  }
+  show()
+  panel.scrollTop = 0
+}
+function saveQA() {
+  if (bench) qaLog.push(snapshot(bench))
+  else {
+    const { residual, distance, ball } = laserCheck(s)
+    qaLog.push({
+      title: 'Room laser check',
+      setup: 'BB XYZ (mm) ' + ball.map(fmt).join(' / '),
+      metrics: { 'ΔX (mm)': residual[0], 'ΔY (mm)': residual[1], 'ΔZ (mm)': residual[2], 'Distance (mm)': distance },
+    })
+  }
+  $('[data-act="logQA"]').textContent = 'Log (' + qaLog.length + ')'
+}
+
+function qaPanel() {
+  const examples = row(btn('qa-couch', 'Couch shift'), btn('qa-laser', 'Laser shift')) +
+    btn('qa-unknown', 'Try an unknown shift', 'action')
+  if (!s.objects.bb)
+    return section('QA', 'Room laser check',
+      '<p>Compare the room lasers with the center of a ball-bearing (BB) phantom at mechanical isocenter.</p>' +
+      '<p>Replace the couch setup with the BB phantom. Start centered or choose a 5 mm mismatch to investigate.</p>' +
+      btn('qa-baseline', 'Set up laser check', 'action') + examples) +
+      laserControls()
+  return section('QA', 'Room laser check',
+    `<div id="qaReadout">
+      <div class="line">Laser to BB distance <output id="qaDistance"></output></div>
+      <div id="qaViews"></div>
+      <div class="qaLegend"><span>＋ Lasers</span><span>○ BB center</span><span>● Iso</span></div>
+      <table id="qaVectors">
+        <thead><tr><th>Room (mm)</th><th>X</th><th>Y</th><th>Z</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p id="qaHint"></p>
+    ${unknownShift ? '' : btn('saveQA', 'Record laser check', 'action')}
+    ${row(btn('bbIso', 'BB to iso'), btn('inspectBB', 'Inspect BB'))}
+    ${unknownShift
+      ? row(btn('guess-couch', 'Couch moved'), btn('guess-laser', 'Lasers moved'))
+      : '<p class="qaNote">Each example replaces the couch setup and resets the lasers.</p>' + examples}`) +
+    (unknownShift ? '' : laserControls())
+}
+function laserControls() {
+  return section('laser', 'Laser offsets from iso',
+    sw('laser', 'Room lasers') +
+    '<p>Shift the simulated laser planes in room coordinates. Offsets stay active across tabs.</p>' +
+    slider('laser.x', 'Lateral · X', -5, 5, 'mm') +
+    slider('laser.y', 'Longitudinal · Y', -5, 5, 'mm') +
+    slider('laser.z', 'Vertical · Z', -5, 5, 'mm') +
+    btn('zeroLasers', 'Zero laser offsets', 'action'))
+}
+function syncQA() {
+  const check = laserCheck(s)
+  if (!unknownShift) $('[data-act="saveQA"]').disabled = !s.laser
+  const { ball, laser, residual, distance } = check
+  $('#qaViews').innerHTML = laserPlot(check, s.laser)
+  $('#qaDistance').textContent = s.laser ? fmt(distance) + ' mm' : '—'
+  const vectorRow = (label, vector) => {
+    const cells = vector.map(v => {
+      const value = Math.round(v * 10) / 10
+      return '<td>' + (value > 0 ? '+' : '') + fmt(value) + '</td>'
+    })
+    return '<tr><th>' + label + '</th>' + cells.join('') + '</tr>'
+  }
+  if (unknownShift) {
+    $('#qaVectors tbody').innerHTML = vectorRow('Laser − BB', residual)
+    $('#qaHint').textContent = 'What shifted at the start? Choose BB to iso to test whether recentering removes the mismatch.'
+    return
+  }
+  $('#qaVectors tbody').innerHTML = vectorRow('BB − iso', ball) +
+    (s.laser ? vectorRow('Laser − iso', laser) + vectorRow('Laser − BB', residual) : '')
+  const displaced = Math.hypot(...ball) > 1e-8
+  let hint = 'All three centers coincide. Compare the two 5 mm examples below.'
+  if (!s.laser) hint = 'Turn on Room lasers below to compare the centers.'
+  else if (displaced && distance < 1e-8)
+    hint = 'The lasers meet the ball away from isocenter. Choose BB to iso to expose the offset.'
+  else if (displaced)
+    hint = 'The ball is off isocenter. Choose BB to iso and check whether the mismatch remains.'
+  else if (distance > 1e-8)
+    hint = 'The ball is at isocenter. The remaining difference comes from the lasers. Try zeroing their offsets below.'
+  $('#qaHint').textContent = hint
+}
+
+const tabs = ['Machine', 'Field', 'Couch', 'Equipment', 'QA']
 function show() {
-  $('nav').innerHTML = ['Machine', 'Field', 'Couch', 'Equipment']
+  $('nav').innerHTML = tabs
     .map((t) => btn(t, icon(t) + t, tab === t ? 'on' : ''))
     .join('')
+  if (tab === 'QA') {
+    panel.innerHTML = qaMenu(bench?.id ?? 'laser', qaLog.length) +
+      (bench ? benchPanel(bench, slider, btn, row) : qaPanel())
+    $('#procedure').onchange = e => chooseProcedure(e.target.value)
+  }
   if (tab === 'Machine')
     panel.innerHTML =
       section(
@@ -623,11 +764,63 @@ function editor() {
   sync()
 }
 function act(a) {
-  if (['Machine', 'Field', 'Couch', 'Equipment'].includes(a)) {
+  if (a === 'saveQA') return saveQA()
+  if (a === 'logQA') return modal('Synthetic QA log', logPanel(qaLog, btn, row))
+  if (a === 'csvQA') return downloadCsv('mpvl-synthetic-qa.csv', logCsv(qaLog))
+  if (a === 'clearQA') return modal('Clear all QA records?', btn('confirmClearQA', 'Clear records', 'action'))
+  if (a === 'confirmClearQA') {
+    qaLog.length = 0
+    dialog.close()
+    show()
+    return
+  }
+  if (a === 'resetQA') return chooseProcedure(bench.id)
+  if (a === 'hiddenQA' || a === 'revealQA') {
+    bench.hidden = a === 'hiddenQA'
+    if (bench.hidden) hiddenFault(bench.id, bench.values)
+    refreshBench()
+    show()
+    panel.scrollTop = 0
+    return
+  }
+  if (a === 'faultQA') {
+    applyFault(bench.id, bench.values, true)
+    refreshBench()
+  }
+  if (tabs.includes(a)) {
+    if (a !== 'QA') {
+      leaveBench()
+      unknownShift = null
+    }
     tab = a
     show()
     panel.scrollTop = 0
     return
+  }
+  if (a.startsWith('qa-')) {
+    unknownShift = a === 'qa-unknown' ? (Math.random() < 0.5 ? 'couch' : 'laser') : null
+    setupLaserQA(s, unknownShift ?? a.slice(3))
+    show()
+    panel.scrollTop = 0
+  }
+  if (a.startsWith('guess-') && unknownShift) {
+    const correct = a.slice(6) === unknownShift
+    const explanation = unknownShift === 'couch'
+      ? 'The couch moved the ball −3 mm in X and +4 mm in Y. Returning the ball to isocenter removes the full 5 mm mismatch.'
+      : 'The lasers moved +3 mm in X and −4 mm in Y. The ball started at isocenter, so recentering leaves the 5 mm mismatch unchanged.'
+    unknownShift = null
+    show()
+    modal(correct ? 'Correct diagnosis' : 'Review the shift', '<p>' + explanation + '</p>')
+    return
+  }
+  if (a === 'bbIso') align(s, 'bb')
+  if (a === 'zeroLasers') s.laserMm = { x: 0, y: 0, z: 0 }
+  if (a === 'inspectBB' || a.startsWith('qa-')) {
+    fit('Custom')
+    cam.target = reference(s, 'bb')
+    cam.az = 33 * rad
+    cam.el = 21 * rad
+    cam.dist = 34 * Math.max(1, scene.clientHeight / scene.clientWidth)
   }
   if (a.startsWith('jaw')) {
     let h = +a.slice(3) / 2
@@ -714,6 +907,9 @@ function act(a) {
   if (a === 'confirm') {
     dialog.close()
     readings.clear()
+    qaLog.length = 0
+    leaveBench()
+    unknownShift = null
     s = initial()
     tab = 'Machine'
     show()
@@ -740,6 +936,13 @@ document.addEventListener('input', (e) => {
 })
 document.addEventListener('change', (e) => {
   let el = e.target
+  if (el.dataset.setting) {
+    const name = el.dataset.setting
+    bench.values[name] = checks[bench.id].inputs[name].options[el.selectedIndex]
+    refreshBench()
+    sync()
+    return
+  }
   if (el.type !== 'number') return
   if (el.value !== '') change(el.dataset.key, clamp(+el.value, +el.min, +el.max))
   el.value = get(el.dataset.key)
@@ -749,6 +952,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.type === 'number') e.target.blur()
   if (e.key === 'Escape' && !dialog.open) document.body.classList.remove('wide')
 })
+$('#laserWarning').onclick = () => act('QA')
 $('#help').onclick = () =>
   modal(
     'Lab guide',
@@ -763,6 +967,13 @@ $('#help').onclick = () =>
 <h3>Build a synthetic depth curve</h3>
 <p>Use 100 cm water SSD, the 10 × 10 cm jaw preset and fully retracted leaves. Remove the ruler. Record a point at 5 cm, then at 2 cm. The plot switches from arbitrary signal units to percentage depth dose (PDD) when you record the 2 cm peak. The gold line tracks current depth. Only recorded points form the curve.</p>
 <p>Try 0, 1, 10, 20 and 30 cm. Choose Review to inspect or delete points, clear the series or download CSV. Reset scan restores positioning and keeps the readings. Reset lab clears them. These invented values teach normalization and represent no particular beam or detector.</p>
+<h3>Run a QA exercise</h3>
+<p>Open QA and choose a procedure at the top. The laser check uses your vault. Other tests load a temporary setup and restore your vault when you leave. Use the controls inside QA to change the apparatus.</p>
+<p>Record a baseline, choose Add fault and record again. Or try a hidden error and vary the controls before selecting Reveal. The log keeps earlier readings when you reset a test. Export CSV before reloading or resetting the lab.</p>
+<p>For star shots and pickets, the vault shows one exposure and the diagram combines all exposures. Winston–Lutz uses four cardinal projections plus the selected gantry angle. These are geometric teaching diagrams. Signals are synthetic. No clinical tolerances are applied.</p>
+<h3>Investigate a laser mismatch</h3>
+<p>Open QA and choose Couch shift. Compare the green laser cross with the white ball-bearing (BB) ring in the two projections. The gold dot marks mechanical isocenter. Choose BB to iso, then repeat with Laser shift. Both cases start 5 mm apart. Which mismatch survives recentering? Choose Try an unknown shift to identify a random case. Leaving QA ends the question and keeps the physical setup.</p>
+<p>Laser − BB gives the signed displacement from the ball center to the laser intersection in room millimeters. The distance combines all three axes. The dark disk marks the internal ball. The green traces fall on the phantom faces, so use the two projections to compare centers. The examples are synthetic and carry no clinical tolerance. Zero laser offsets before returning to other exercises.</p>
 <h3>Shape the opening</h3>
 <p>Choose Field and try Head cutaway to see the jaw and leaf banks. Set 10 × 10 cm. Use Circle for a 10 cm diameter MLC aperture, then select a leaf pair and adjust either bank. The inset follows collimator rotation. Click the inset for a larger editor with fixed leaf axes.</p>
 <h3>Coordinate conventions</h3>
@@ -780,7 +991,7 @@ $('#help').onclick = () =>
 $('#reset').onclick = () =>
   modal(
     'Reset lab?',
-    '<p>Clear all readings and restore the initial machine, field, camera and solid water setup.</p>' +
+    '<p>Clear all readings and QA records and restore the initial machine, field, camera and solid water setup.</p>' +
       btn('confirm', 'Reset lab', 'action'),
   )
 $('#bev').onclick = editor
