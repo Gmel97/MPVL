@@ -1,8 +1,15 @@
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync as read, writeFileSync as write } from 'node:fs'
 mkdirSync('dist', { recursive: true })
 import { build } from 'esbuild'
 import { copyFileSync as copy } from 'node:fs'
-await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, outfile: 'dist/lab.js' })
+copy('LICENSE', 'dist/LICENSE.txt')
+await build({
+  entryPoints: ['src/main.js'],
+  bundle: true,
+  minify: true,
+  outfile: 'dist/lab.js',
+  banner: { js: '/*!\n' + read('LICENSE', 'utf8') + '*/' },
+})
 for (let f of ['index.html', 'style.css']) copy('src/' + f, 'dist/' + f)
 copy(
   'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',
@@ -15,7 +22,6 @@ for (let [dir, file] of [
 ])
   copy('node_modules/' + dir + '/' + file, 'dist/' + dir.split('/').pop() + '.txt')
 // Offline export has no runtime dependency on hosting, browser storage or network.
-import { readFileSync as read, writeFileSync as write } from 'node:fs'
 const asset = (f) => read('dist/' + f, 'utf8')
 const css = asset('style.css').replace(
   'inter.woff2',

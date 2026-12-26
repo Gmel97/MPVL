@@ -1,5 +1,6 @@
 {
   "name": "medical-physics-virtual-lab",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",
   "dependencies": {

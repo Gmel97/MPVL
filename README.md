@@ -1,6 +1,26 @@
 # Medical Physics Virtual Lab (MPVL)
 
-Practice setting up a linear accelerator (LINAC), shaping a field, aligning phantoms and moving a chamber through water in an interactive 3D treatment room. The lab runs offline in a desktop browser using a software renderer. Investigate a room laser mismatch using a ball-bearing phantom. Record synthetic chamber readings and plot a percentage depth dose (PDD) curve. All signals are invented for training. The lab does not calculate clinical dose.
+Practice setting up a linear accelerator (LINAC), shaping a field, aligning phantoms and moving a chamber through water in an interactive 3D treatment room. The lab runs offline in a desktop browser with WebGL 2 and a CPU fallback. Investigate a room laser mismatch using a ball-bearing phantom. Record synthetic chamber readings and plot a percentage depth dose (PDD) curve. All signals are invented for training. The lab does not calculate clinical dose.
+
+## Disclosures
+
+### Background and purpose
+
+My background is in medical physics research. I built MPVL for my own practice while preparing for a residency in therapeutic medical physics. I wanted a way to work through equipment setups and troubleshoot measurements without access to a treatment machine. I’m sharing the lab so anyone interested in medical physics can use it for free for personal study and noncommercial learning.
+
+### Clinical limitations
+
+I do not hold post-residency certification in therapeutic medical physics from the American Board of Radiology (ABR). I don’t have the clinical credentials to fully validate this simulator, and MPVL has not been clinically validated. Use it for learning only. Do not rely on it for patient care, treatment planning, machine calibration or clinical QA decisions.
+
+### Feedback
+
+I welcome feedback from anyone who tries the lab. Please [open a GitHub issue](https://github.com/Gmel97/MPVL/issues) with questions, corrections or ideas for new exercises. If a result looks wrong, include your setup, what you expected and what you observed. Please leave out patient information.
+
+### AI assistance
+
+I used OpenAI Codex to help design exercises, write and revise code, create synthetic training data, run automated and browser tests, and draft documentation. I directed the work and reviewed features during development.
+
+The lab runs locally without an AI service. Its synthetic readings come from fixed formulas and tables documented in [PHYSICS.md](PHYSICS.md). Software tests check the implementation and do not establish clinical validity.
 
 ## Launch the lab
 
@@ -9,6 +29,18 @@ Practice setting up a linear accelerator (LINAC), shaping a field, aligning phan
 3. Look for the LINAC, a solid-water stack and **SAD** and **ODI** readings of **100.0 cm**. Open **Lab guide** for exercises.
 
 Drag to orbit, right-drag to pan and scroll to zoom. For precise changes, type a number and press Enter. **Reset lab** or reloading the page clears the setup.
+
+### Rendering and performance
+
+Choose a renderer in the desktop footer. The status beside the menu shows the active renderer. Switching preserves your camera, setup and recorded readings. Reloading returns to **Auto**. On narrow screens the footer is hidden.
+
+| Mode | Behavior |
+| --- | --- |
+| **Auto** | Requests low-power WebGL 2 with consistent resolution during camera and equipment motion. Start here. |
+| **Smooth** | Requests WebGL 2 with multisample antialiasing to soften jagged edges. Look for **WebGL 2 + AA** to confirm it is active. Switch back to Auto if motion feels slower. |
+| **CPU only** | Uses the software renderer. It reduces resolution during movement and redraws at full detail after a brief pause. |
+
+Both WebGL modes use the same resolution cap and stop drawing when idle. The browser chooses the graphics device and may supply software WebGL. If WebGL cannot start or loses its context, the lab uses CPU until reload. If a mode switch fails, the previous working renderer remains available. All modes use the same measurement geometry.
 
 ### Launch from a terminal
 
@@ -114,18 +146,16 @@ Edit `src/` and keep the rebuilt files in `dist/` with your changes so the next 
 ## Model
 - src/geometry.js contains the state, coordinate frames, leaf strip clipping and ray–box ODI calculation. Distances are cm. Angles are degrees. The fixed room basis X lateral, Y toward gantry, Z up maps to Three.js (X, Z, −Y). Gantry angle increases clockwise from the foot. Collimator coordinates are seen looking along the ray. Positive couch yaw is counterclockwise viewed from above.
 - src/vault.js builds the display meshes and kinematic groups. Positions of drawing primitives are illustrative. Markers and alignments derive from geometry.js. The jaws and MLC use projected edge coordinates at the isocenter plane, scaled to representative midplanes for the cutaway.
-- src/render.js handles CPU rasterization, light-field projection and depth masking. The visible divergence guide ends in a plane normal to the beam at the central-axis entry distance, or at a display limit. Only the surface lighting follows actual object contours.
+- src/render.js manages the camera, overlays and CPU rasterizer. src/webgl.js draws the same vault on WebGL 2. Both cache the light-field depth mask until the source frame or setup changes. The visible divergence guide ends in a plane normal to the beam at the central-axis entry distance, or at a display limit. Only the surface lighting follows actual object contours.
 - src/main.js handles views, equipment selection, independent setup offsets, numeric input and the leaf editor. The current state is in memory. The laser comparison uses physical coordinates from src/geometry.js. The front and overhead projections in src/laserPlot.js are independent of camera perspective.
 
 ## Limits
 Generic educational model. No clinical operation, collision prevention, image acquisition, QA tolerances, dose calculation, manufacturer-specific constraints, scatter or attenuation. Optical distance is geometric, with rectangular setup envelopes. Surfaces can overlap. Only one primary phantom is active, plus a chamber and ruler. See the in-app guide for sources and example setups.
 
-## AI disclosure
+## License
 
-The project used OpenAI Codex to help design training exercises, write and revise simulation code, create synthetic training data, run automated and browser tests, and draft documentation. The project maintainer directed the work and reviewed features during development.
+Required Notice: Copyright 2026 Gabriel Melendez-Corres (MPVL)
 
-The lab runs locally without an AI service. Its synthetic readings come from fixed formulas and tables documented in [PHYSICS.md](PHYSICS.md). Software tests check the implementation and do not establish clinical validity.
+MPVL is available under the [PolyForm Noncommercial License 1.0.0](LICENSE). You can use, modify and share the lab for noncommercial purposes. When sharing copies, include the license text or [official license URL](https://polyformproject.org/licenses/noncommercial/1.0.0) and the required notice above. For uses outside the license, please request permission first.
 
-## Reuse
-
-No project-wide open-source license has been selected. Choose one before inviting others to redistribute or modify the project. Third-party licenses for Three.js, Lucide and Inter are copied into dist and embedded in the standalone edition.
+Three.js, Lucide and Inter retain their respective licenses. The build includes the license files in `dist/` and embeds the terms in the standalone HTML.

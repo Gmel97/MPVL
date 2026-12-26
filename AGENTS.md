@@ -6,7 +6,7 @@ Read ROADMAP.md for project intent and current scope, PHYSICS.md for coordinate 
 
 The lab helps medical physics learners practice setting up equipment, making measurements and troubleshooting clinical procedures without access to a treatment machine. Assume a technically experienced learner. Keep explanations concise and make the physical experiment visible.
 
-Phase 1 is the implemented baseline. Follow the current user request. The roadmap records future ideas and does not authorize implementing all phases at once.
+The vault, water scan, QA exercises and dual renderers are implemented. Follow the current user request. The roadmap records future ideas and does not authorize implementing all phases at once.
 
 ## Design priorities
 
@@ -19,7 +19,7 @@ Phase 1 is the implemented baseline. Follow the current user request. The roadma
 
 - `src/geometry.js` owns state defaults, physical frames, aperture clipping, reference points and distance calculations. Keep new physical calculations independent of the camera and DOM.
 - `src/vault.js` builds the Three.js scene hierarchy and moving components. Keep accessories attached to the appropriate parent frame.
-- `src/render.js` draws the scene with a CPU rasterizer. This choice supports machines without WebGL 2. Pixel coordinates and display meshes are unsuitable as measurement inputs.
+- `src/render.js` owns the shared camera, overlays and CPU fallback. `src/webgl.js` renders the same meshes with WebGL 2. `src/display.js` sets pixel budgets and defines the optical mask cache key. Pixel coordinates and display meshes are unsuitable as measurement inputs.
 - `src/main.js` connects controls and camera views to state, including the leaf editor and lab guide. Markup and styles are in `src/index.html` and `src/style.css`.
 - `build.js` generates the site and a standalone HTML export. Edit source files. Keep the tracked `dist/` builds current. Git ignores local `node_modules/`.
 

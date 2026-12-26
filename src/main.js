@@ -126,7 +126,10 @@ function decorate() {
   }
 }
 const scene = $('#scene'),
-  render = renderer(scene),
+  render = renderer(scene, () => {
+    updateRendererStatus()
+    invalidate()
+  }),
   panel = $('#panel'),
   dialog = $('dialog')
 const readings = new Map()
@@ -142,6 +145,15 @@ let s = initial(),
   fast = false
 const num = (v) => +v.toFixed(2),
   fmt = (v) => v.toFixed(1)
+function updateRendererStatus() {
+  $('#rendererStatus').textContent = scene.dataset.renderer
+}
+$('#rendererMode').onchange = e => {
+  render.setMode(e.target.value)
+  updateRendererStatus()
+  invalidate()
+}
+updateRendererStatus()
 function fit(view = 'Perspective') {
   let aspect = scene.clientWidth / scene.clientHeight
   let [az, el, dist, z] = {
@@ -164,10 +176,14 @@ function fit(view = 'Perspective') {
 function invalidate(quick = false) {
   fast = quick
   clearTimeout(timer)
-  if (quick) timer = setTimeout(() => invalidate(), 130)
   if (!request) request = requestAnimationFrame(draw)
 }
 function draw(t) {
+  // Avoid submitting a frame at every tick on high-refresh displays.
+  if (t - then < 15) {
+    request = requestAnimationFrame(draw)
+    return
+  }
   if ($('#view').value === 'Head') {
     cam.target.set(65 * Math.sin(s.g * rad), 65 * Math.cos(s.g * rad), 0)
     cam.az = Math.atan2(-0.41 * Math.cos(s.g * rad) - 0.33 * Math.sin(s.g * rad), 0.85)
@@ -182,6 +198,10 @@ function draw(t) {
   let camera = render(s, cam, m, k, fast || moving)
   axis(camera)
   if (moving) invalidate()
+  else if (fast && scene.dataset.renderer === 'CPU') {
+    // Only the CPU renderer needs a full-detail frame after interaction.
+    timer = setTimeout(() => invalidate(), 240)
+  }
 }
 function axis(camera) {
   let ctx = $('#axis').getContext('2d')
@@ -983,6 +1003,9 @@ $('#help').onclick = () =>
 <p>SAD stays fixed. ODI reports the first central-axis intersection with the idealized couch or equipment, including the entry side at oblique angles. A dash means no intersection. The yellow field dimensions are jaw widths at isocenter.</p>
 <h3>Model limits</h3>
 <p>Training only. No dose calculation, image acquisition, mechanical interlocks or collision testing. Equipment can overlap. Laser traces and beam guides are illustrative. The light field is a geometric projection onto the setup. Internal device positions and travel limits are illustrative. ODI uses rectangular envelopes. The water level is 31 cm above the tank base.</p>
+<h3>License</h3>
+<p>Required Notice: Copyright 2026 Gabriel Melendez-Corres (MPVL)</p>
+<p>MPVL is available under the <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener">PolyForm Noncommercial License 1.0.0</a>. Free for noncommercial learning and use. Three.js, Lucide and Inter retain their own licenses.</p>
 <h3>Geometry references</h3>
 <p><a target="_blank" rel="noopener" href="https://building-files.com/bf-projects/NH%20-%20File%20Share/LX%20Replacement/Design%20RFP/3.%20Varian%20DDR.pdf">Varian Designers’ Desk Reference</a> · layout and 129.5 cm isocenter height<br>
 <a target="_blank" rel="noopener" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9559520/">Combined kV/MV imaging</a> · 100 cm SAD and 150 cm deployed SID<br>

@@ -94,3 +94,15 @@ test('Offline build has a single executable script and embedded fonts', () => {
   assert.ok(!html.includes('src="lab.js"'))
   new Function(html.split('<script>')[1].split('</script>')[0])
 })
+
+test('Published builds include the project license and standalone third-party notices', () => {
+  const license = readFileSync('LICENSE', 'utf8')
+  assert.equal(readFileSync('dist/LICENSE.txt', 'utf8'), license)
+  const html = readFileSync('dist/LINAC-Vault.html', 'utf8')
+  for (const build of [readFileSync('dist/lab.js', 'utf8'), html]) {
+    assert.ok(build.includes(license))
+    assert.ok(build.includes('Required Notice: Copyright 2026 Gabriel Melendez-Corres (MPVL)'))
+  }
+  for (const name of ['three', 'lucide', 'inter'])
+    assert.ok(html.includes(readFileSync('dist/' + name + '.txt', 'utf8')))
+})

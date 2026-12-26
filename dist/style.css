@@ -911,3 +911,29 @@ article h3 {
 button:disabled {
   cursor: default;
 }
+#vaultGL {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#scene {
+  position: relative;
+}
+.renderMode {
+  gap: 7px;
+}
+#rendererMode {
+  appearance: auto;
+  font-size: 12px;
+  padding: 0 3px;
+  border: 1px solid var(--line);
+  height: 26px;
+  border-radius: 5px;
+}
+#rendererStatus {
+  font-size: 12px;
+  margin: 0;
+  color: var(--mint);
+}

@@ -56,11 +56,13 @@ The QA selector now includes ten temporary vault setups alongside the original l
 
 Thirteen additional automated tests check reference calculations, projections, fault isolation and records. The exercises do not include acquired images, clinical tolerances or scheduling. A future decision is whether to add multi-test practice sessions with an explicitly chosen training protocol.
 
-## Phase 3.5 · Rendering performance (planned)
+## Phase 3.5 · Rendering performance implemented
 
-Aim for smoother orbiting, zooming and equipment motion on everyday hardware. Profile the current CPU renderer first. Reuse the Three.js scene for a lightweight WebGL 2 renderer where supported, with automatic CPU fallback. Keep the current visual style. Realistic water, dynamic shadows and other costly effects are out of scope.
+Auto requests low-power WebGL 2. The CPU rasterizer remains selectable and takes over on initialization failure or context loss. The two paths share the Three.js scene, camera, measurement functions and guide geometry. The GPU uses cached mesh buffers and a depth-only pass for optical masking. Both paths reuse the mask across camera movements. No new water effects or dynamic shadows were added.
 
-Render only when the view or scene changes, cap drawing resolution on high-density screens and lower it during interaction if needed. Compare frame times on the same hardware and confirm that rendering stops when idle. Verify that both renderers preserve laser and field alignment, measurement readouts, offline use and GitHub Pages compatibility.
+WebGL keeps a stable resolution during motion and at rest, capped at approximately 1.8 million pixels. Adaptive WebGL resolution caused visible edge shimmer and a change in apparent laser thickness during camera motion. Auto keeps multisampling off. Smooth requests antialiasing for users who prefer softer edges. Only the CPU renderer switches from approximately 300,000 pixels during motion to a maximum of 2.3 million after a pause. Drawing is event-driven. Browser checks cover camera motion, the shifted laser exercise, light-field clipping, chamber movement, renderer switching, context loss and reset. Automated tests cover resolution budgets and mask invalidation.
+
+The test environment uses software WebGL. An open check is to compare Auto, Smooth and CPU only on a physical GPU at the same viewport size, both while orbiting the vault and moving equipment. Measure frame intervals during motion and verify idle activity after the last detail pass before increasing the pixel budget.
 
 ## Future option · Virtual electrometer
 

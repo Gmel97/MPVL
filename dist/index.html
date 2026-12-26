@@ -79,6 +79,14 @@
       <b data-icon="orbit"></b>Drag to orbit<i></i><b data-icon="move"></b>Right-drag to pan<i></i
       ><b data-icon="mouse"></b>Scroll to zoom
       <div class="push"></div>
+      <label class="renderMode">Renderer
+        <select id="rendererMode" aria-label="Renderer">
+          <option value="auto">Auto</option>
+          <option value="smooth">Smooth</option>
+          <option value="cpu">CPU only</option>
+        </select>
+        <output id="rendererStatus"></output>
+      </label><i></i>
       <b data-icon="info"></b>Training simulation only
     </footer>
     <dialog id="dialog"><div id="content"></div></dialog>

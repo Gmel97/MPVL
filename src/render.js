@@ -1,11 +1,10 @@
-// CPU rasterizer. Perspective-correct depth, interpolated lighting, world-space optical overlays.
+// Shared camera, optical guides and labels with a CPU rasterizer fallback.
 // The scene graph and all setup mathematics are independent of this renderer.
 import { Matrix4, Vector3, PerspectiveCamera } from 'three'
 import {
   reference,
   laserIntersection,
   waterSetup,
-  waterDepth,
   equipment,
   beamFrame,
   aperture,
@@ -16,14 +15,64 @@ import {
   SAD,
   floor,
 } from './geometry.js'
+import { webglRenderer } from './webgl.js'
+import { displaySize, lightMaskKey } from './display.js'
 import { createVault } from './vault.js'
 const vec = (...p) => new Vector3(...p)
 const tags = { floor: 1, lit: 2, water: 3, glass: 4, target: 5 }
 const sat = (x) => Math.max(0, Math.min(1, x))
-export function renderer(canvas) {
-  const ctx = canvas.getContext('2d', { alpha: false }),
+export function renderer(canvas, onLoss) {
+  const ctx = canvas.getContext('2d'),
     scene = createVault(),
     camera = new PerspectiveCamera(33, 1, 1, 2400)
+  // A separate layer keeps the original canvas usable for labels, input and
+  // fallback, even if creation of a WebGL context fails or the context is lost.
+  let layer = document.createElement('canvas')
+  layer.id = 'vaultGL'
+  layer.setAttribute('aria-hidden', 'true')
+  canvas.before(layer)
+  let gpu = null, failed = false
+
+  function contextLost() {
+    failed = true
+    gpu = null
+    setMode('cpu')
+    onLoss()
+  }
+
+  function setMode(mode) {
+    const smooth = mode === 'smooth'
+    if (mode !== 'cpu' && !failed && gpu?.smooth !== smooth) {
+      // Antialiasing is fixed at context creation. Swap only the WebGL canvas
+      // and keep the existing renderer alive until its replacement is ready.
+      const next = layer.cloneNode(false)
+      let gl
+      try {
+        gl = next.getContext('webgl2', {
+          alpha: false,
+          antialias: smooth,
+          powerPreference: 'low-power',
+          failIfMajorPerformanceCaveat: true,
+        })
+        if (!gl) throw new Error('WebGL 2 unavailable')
+        const renderer = webglRenderer(gl, scene, tags)
+        const aa = gl.getContextAttributes().antialias
+        layer.removeEventListener('webglcontextlost', contextLost)
+        layer.replaceWith(next)
+        layer = next
+        layer.addEventListener('webglcontextlost', contextLost)
+        gpu?.gl.getExtension('WEBGL_lose_context')?.loseContext()
+        gpu = { ...renderer, gl, smooth, aa }
+      } catch (error) {
+        gl?.getExtension('WEBGL_lose_context')?.loseContext()
+        failed = !gpu
+        console.warn('Unable to initialize requested WebGL mode.', error)
+      }
+    }
+    layer.hidden = mode === 'cpu' || !gpu
+    canvas.dataset.renderer = layer.hidden ? 'CPU' : gpu.aa ? 'WebGL 2 + AA' : 'WebGL 2'
+  }
+  setMode('auto')
   let facing,
     W,
     H,
@@ -39,9 +88,15 @@ export function renderer(canvas) {
     world,
     eye = camera.position
   function size(w, h) {
-    if (w === W && h === H) return
+    if (w === W && h === H && (layer.hidden ? im : !im)) return
     W = canvas.width = w
     H = canvas.height = h
+    if (!layer.hidden) {
+      layer.width = w
+      layer.height = h
+      im = pixels = facing = zbuf = colors = types = shade = null
+      return
+    }
     im = ctx.createImageData(w, h)
     pixels = im.data
     facing = new Uint8Array(w * h)
@@ -179,25 +234,24 @@ export function renderer(canvas) {
     }
   }
   // Render the setup from the target to mask geometric light behind the first surface.
-  const R = 768,
-    shadow = new Float32Array(R * R),
-    origin = new Vector3()
-  function depthMap(s) {
+  const R = 768
+  let lastMask, shadow
+  function depthMap(key, sourceView) {
+    if (lastMask === key) return
+    lastMask = key
+    shadow ??= new Float32Array(R * R)
     const saved = [W, H, f, zbuf, transform]
     W = H = R
     f = R / 0.42
     zbuf = shadow
     shadow.fill(0)
-    transform = beamFrame(s)
-      .multiply(new Matrix4().makeTranslation(0, SAD, 0))
-      .multiply(new Matrix4().makeRotationX(-Math.PI / 2))
-      .invert()
+    transform = sourceView
     scene.setup.traverseVisible((o) => {
       if (o.isMesh) draw(o)
     })
     ;[W, H, f, zbuf, transform] = saved
   }
-  function paint(s) {
+  function paint(s, quick) {
     const laser = laserIntersection(s)
     const { x: ex, y: ey, z: ez } = eye,
       m = world
@@ -230,7 +284,7 @@ export function renderer(canvas) {
           color = colors[p],
           light = shade[p]
         let occ = 0
-        if (tag !== 2) {
+        if (!quick && tag !== 2) {
           for (let t = 0; t < 8; t++) {
             let delta = (zbuf[p + taps[t]] - iz) * d * d
             if (delta > 0 && delta < 60)
@@ -330,6 +384,7 @@ export function renderer(canvas) {
     let [x, y, z] = point(a),
       [u, v, d] = point(b)
     if (z < 1 || d < 1) return
+    if (!layer.hidden && !through) return gpu.line(x, y, z, u, v, d, color, width, dash)
     let n = Math.min(2500, Math.ceil(Math.hypot(u - x, v - y) / 2)) || 1
     ctx.beginPath()
     ctx.lineWidth = width
@@ -436,7 +491,7 @@ export function renderer(canvas) {
         line(along(2), along(8), '#edf3fb', 2.5 * scale, false, true)
       }
       let [x, y, d] = point(center)
-      if (d > 0 && (submerged || d * zbuf[Math.round(y) * W + Math.round(x)] > 1.01)) {
+      if (d > 0 && (submerged || !layer.hidden || d * zbuf[Math.round(y) * W + Math.round(x)] > 1.01)) {
         ctx.strokeStyle = '#182631'
         ctx.lineWidth = 2 * scale
         ctx.beginPath()
@@ -494,13 +549,12 @@ export function renderer(canvas) {
       }
     }
   }
-  return (s, cam, m, k, quick) => {
+  function render(s, cam, m, k, quick) {
     let { clientWidth: w, clientHeight: h } = canvas
-    let scale = Math.min(
-      quick ? 0.78 : Math.min(2, devicePixelRatio * 1.3),
-      Math.sqrt((quick ? 300000 : 2300000) / (w * h)),
-    )
-    size(Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)))
+    const { width, height, scale } = displaySize(w, h, devicePixelRatio, quick, !layer.hidden)
+    size(width, height)
+    camera.aspect = W / H
+    camera.updateProjectionMatrix()
     f = H / (2 * Math.tan(camera.fov * rad * 0.5))
     let { az, el, dist, target } = cam
     eye
@@ -511,13 +565,26 @@ export function renderer(canvas) {
     camera.updateMatrixWorld()
     world = camera.matrixWorld.elements
     scene.update(s, eye, m, k)
-    if (s.light) depthMap(s)
-    zbuf.fill(0)
-    scene.root.traverseVisible((o) => {
-      if (o.isMesh) draw(o)
-    })
-    paint(s)
+    const maskKey = s.light && lightMaskKey(s)
+    const sourceView = s.light && beamFrame(s)
+      .multiply(new Matrix4().makeTranslation(0, SAD, 0))
+      .multiply(new Matrix4().makeRotationX(-Math.PI / 2))
+      .invert()
+    if (layer.hidden) {
+      if (s.light) depthMap(maskKey, sourceView)
+      zbuf.fill(0)
+      scene.root.traverseVisible((o) => {
+        if (o.isMesh) draw(o)
+      })
+      paint(s, quick)
+    } else {
+      ctx.clearRect(0, 0, W, H)
+      gpu.render(s, camera, f, maskKey, sourceView)
+    }
     overlay(s, scale)
+    if (!layer.hidden) gpu.flush()
     return camera
   }
+  render.setMode = setMode
+  return render
 }
