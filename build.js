@@ -3,6 +3,9 @@ mkdirSync('dist', { recursive: true })
 import { build } from 'esbuild'
 import { copyFileSync as copy } from 'node:fs'
 copy('LICENSE', 'dist/LICENSE.txt')
+copy('notices/feather.txt', 'dist/feather.txt')
+copy('THIRD_PARTY_NOTICES.md', 'dist/THIRD_PARTY_NOTICES.txt')
+copy('DISCLAIMER.md', 'dist/DISCLAIMER.txt')
 await build({
   entryPoints: ['src/main.js'],
   bundle: true,
@@ -27,7 +30,8 @@ const css = asset('style.css').replace(
   'inter.woff2',
   'data:font/woff2;base64,' + read('dist/inter.woff2').toString('base64'),
 )
-const license = ['three', 'inter', 'lucide'].map((n) => asset(n + '.txt')).join('\n')
+const license = ['THIRD_PARTY_NOTICES', 'three', 'inter', 'lucide', 'feather']
+  .map(n => asset(n + '.txt')).join('\n')
 const html = asset('index.html')
   .replace(
     /<link rel="stylesheet" href="style\.css"\s*\/?>/,

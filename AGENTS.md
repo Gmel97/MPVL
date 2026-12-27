@@ -32,3 +32,13 @@ For geometry changes, add numerical tests with independently calculated expectat
 For UI or renderer changes, exercise the affected controls in the browser. Check the regular build and `dist/LINAC-Vault.html`. Verify a reset, the relevant numerical readout and the visible physical motion. State which checks were actually run and any remaining limitations.
 
 Keep the current user’s changes intact. Update the relevant documentation when behavior or scope changes. Record major decisions and unresolved issues in ROADMAP.md so subsequent sessions can continue from the repository. Keep verification separate from publication. Only `dist/` is intended for GitHub Pages.
+
+## Rights and provenance across Phases 1–5
+
+MPVL is free and source-available. Preserve PolyForm Noncommercial 1.0.0, required notices, contributor ownership and independent third-party terms. Follow CONTRIBUTING.md and DISCLAIMER.md. No license changes, CLA or copyright assignment without explicit owner approval.
+
+Develop original logic, generic equipment, interfaces, visuals and lessons from public scientific principles. Never reverse-engineer or use proprietary implementations, branding, CAD, screenshots, textbook figures or training assets as templates. Functional overlap alone warrants no removal. Public access and educational purpose do not establish permission or fair use. Review AI output for rights, originality and accuracy. Use synthetic cases only, without confidential clinical or identifiable patient data.
+
+Update REFERENCES.md for science and THIRD_PARTY_NOTICES.md for dependencies, assets, datasets and external code. Verify actual terms, changes, attribution and both distributions. Run npm run licenses. Prefer permissive terms and flag copyleft, restricted, ambiguous or incompatible materials for human review before integration. Never remove functionality, redesign equipment or replace major dependencies over IP concerns without explaining the concern and obtaining approval.
+
+Before novel training, automated QA, patient simulation, optimization or assessment workflows, check public patent claims, jurisdictions and status where practical. Revisit US11043142B2 and record concerns in IP_AUDIT.md. Neither automation nor independent development establishes legal clearance.

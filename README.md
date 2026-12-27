@@ -2,6 +2,12 @@
 
 Practice setting up a linear accelerator (LINAC), shaping a field, aligning phantoms and moving a chamber through water in an interactive 3D treatment room. The lab runs offline in a desktop browser with WebGL 2 and a CPU fallback. Investigate a room laser mismatch using a ball-bearing phantom. Record synthetic chamber readings and plot a percentage depth dose (PDD) curve. All signals are invented for training. The lab does not calculate clinical dose.
 
+MPVL is a free, community-driven, source-available project. Read the [educational and clinical disclaimer](DISCLAIMER.md) before use. MPVL is independent of equipment manufacturers and commercial simulation providers.
+
+## Community and provenance
+
+We welcome [contributions](CONTRIBUTING.md) and scientific corrections. See the [scientific references](REFERENCES.md), [third-party notices](THIRD_PARTY_NOTICES.md), [initial IP audit](IP_AUDIT.md) and [project license](LICENSE). Run `npm run licenses` to review declared dependency licenses.
+
 ## Disclosures
 
 ### Background and purpose
@@ -158,4 +164,4 @@ Required Notice: Copyright 2026 Gabriel Melendez-Corres (MPVL)
 
 MPVL is available under the [PolyForm Noncommercial License 1.0.0](LICENSE). You can use, modify and share the lab for noncommercial purposes. When sharing copies, include the license text or [official license URL](https://polyformproject.org/licenses/noncommercial/1.0.0) and the required notice above. For uses outside the license, please request permission first.
 
-Three.js, Lucide and Inter retain their respective licenses. The build includes the license files in `dist/` and embeds the terms in the standalone HTML.
+Three.js, Lucide, Feather and Inter retain their respective licenses. The build includes the license files in `dist/` and embeds the terms in the standalone HTML.

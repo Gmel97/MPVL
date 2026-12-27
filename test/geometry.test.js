@@ -106,3 +106,24 @@ test('Published builds include the project license and standalone third-party no
   for (const name of ['three', 'lucide', 'inter'])
     assert.ok(html.includes(readFileSync('dist/' + name + '.txt', 'utf8')))
 })
+
+test('Both builds carry upstream notices and the clinical disclaimer', () => {
+  const offline = readFileSync('dist/LINAC-Vault.html', 'utf8')
+  const script = readFileSync('dist/lab.js', 'utf8')
+  for (const [file, origin] of [
+    ['three', 'node_modules/three/LICENSE'],
+    ['lucide', 'node_modules/lucide/LICENSE'],
+    ['inter', 'node_modules/@fontsource-variable/inter/LICENSE'],
+    ['feather', 'notices/feather.txt'],
+    ['THIRD_PARTY_NOTICES', 'THIRD_PARTY_NOTICES.md'],
+  ]) {
+    const text = readFileSync(origin, 'utf8')
+    assert.equal(readFileSync('dist/' + file + '.txt', 'utf8'), text)
+    assert.ok(offline.includes(text))
+  }
+  const disclaimer = readFileSync('DISCLAIMER.md', 'utf8')
+  assert.equal(readFileSync('dist/DISCLAIMER.txt', 'utf8'), disclaimer)
+  for (const paragraph of disclaimer.trim().split('\n\n').slice(1)) {
+    for (const build of [script, offline]) assert.ok(build.includes(paragraph.replaceAll('\n', ' ')))
+  }
+})

@@ -977,6 +977,11 @@ $('#help').onclick = () =>
   modal(
     'Lab guide',
     `
+<h3>Educational and clinical disclaimer</h3>
+<p>MPVL is an independent educational and research project. It is not affiliated with, endorsed by, or sponsored by any medical equipment manufacturer or commercial simulation provider.</p>
+<p>All equipment representations are illustrative.</p>
+<p>The software is not intended for clinical treatment, patient-specific decision-making, clinical commissioning, clinical quality assurance, or any other activity requiring a validated medical device.</p>
+<p>Simulation results may contain approximations and must not be relied upon for patient care.</p>
 <p>Explore a generic C-arm LINAC. Drag to orbit, right-drag or Shift-drag to pan, and scroll to zoom. Use the camera menu for a close view. Type a value and press Enter for precise motion.</p>
 <p><a href="LINAC-Vault.html" download="LINAC-Vault.html" class="offline">Download offline lab</a></p>
 <h3>Try a surface setup</h3>
@@ -1003,9 +1008,11 @@ $('#help').onclick = () =>
 <p>SAD stays fixed. ODI reports the first central-axis intersection with the idealized couch or equipment, including the entry side at oblique angles. A dash means no intersection. The yellow field dimensions are jaw widths at isocenter.</p>
 <h3>Model limits</h3>
 <p>Training only. No dose calculation, image acquisition, mechanical interlocks or collision testing. Equipment can overlap. Laser traces and beam guides are illustrative. The light field is a geometric projection onto the setup. Internal device positions and travel limits are illustrative. ODI uses rectangular envelopes. The water level is 31 cm above the tank base.</p>
-<h3>License</h3>
+<h3>License and third-party notices</h3>
+<p class="offline"><a href="LICENSE.txt">Project license</a> · <a href="THIRD_PARTY_NOTICES.txt">Component notices</a> · <a href="three.txt">Three.js</a> · <a href="lucide.txt">Lucide</a> · <a href="feather.txt">Feather</a> · <a href="inter.txt">Inter</a></p>
+<p>The standalone HTML includes the project license and third-party notices in its source.</p>
 <p>Required Notice: Copyright 2026 Gabriel Melendez-Corres (MPVL)</p>
-<p>MPVL is available under the <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener">PolyForm Noncommercial License 1.0.0</a>. Free for noncommercial learning and use. Three.js, Lucide and Inter retain their own licenses.</p>
+<p>MPVL is available under the <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" target="_blank" rel="noopener">PolyForm Noncommercial License 1.0.0</a>. Free for noncommercial learning and use. Three.js, Lucide, Feather and Inter retain their own licenses.</p>
 <h3>Geometry references</h3>
 <p><a target="_blank" rel="noopener" href="https://building-files.com/bf-projects/NH%20-%20File%20Share/LX%20Replacement/Design%20RFP/3.%20Varian%20DDR.pdf">Varian Designers’ Desk Reference</a> · layout and 129.5 cm isocenter height<br>
 <a target="_blank" rel="noopener" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9559520/">Combined kV/MV imaging</a> · 100 cm SAD and 150 cm deployed SID<br>

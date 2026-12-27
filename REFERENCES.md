@@ -1,0 +1,20 @@
+# Scientific references and provenance
+
+These sources inform the simulation and lab guide. For redistributed material and its license terms, see [third-party notices](THIRD_PARTY_NOTICES.md). A citation alone does not authorize copying.
+
+## Vault and equipment
+
+- Varian Medical Systems, [Designers’ Desk Reference, TrueBeam/VitalBeam edition](https://building-files.com/bf-projects/NH%20-%20File%20Share/LX%20Replacement/Design%20RFP/3.%20Varian%20DDR.pdf), vol. 16 no. 4, pp. 33 and 119. Room layout context and nominal 1,295 mm isocenter height. Secondary PDF host, publication year unverified. Equipment shapes are illustrative.
+- C. Lindsay et al., [Investigation of combined kV/MV CBCT imaging with a high-DQE MV detector](https://pmc.ncbi.nlm.nih.gov/articles/PMC9559520/), Medical Physics 46 (2019), 563–575, [DOI](https://doi.org/10.1002/mp.13291), §2.A. Reference distances of 100 cm from source to axis and 150 cm from source to detector.
+- R. Shende et al., [Validation of Dosimetric Leaf Gap (DLG) prior to its implementation in Treatment Planning System (TPS): TrueBeam™ millennium 120 leaf MLC](https://pmc.ncbi.nlm.nih.gov/articles/PMC5651554/), 2017, [DOI](https://doi.org/10.1016/j.rpor.2017.09.001), §1. Projected widths of 5 mm across the central 20 cm and 10 mm in each outer 10 cm inform the 60 leaf pairs. No measured DLG values are used.
+
+## Training and measurements
+
+- AAPM, [Medical Physics Practice Guideline 8.b, Linear accelerator performance tests](https://pmc.ncbi.nlm.nih.gov/articles/PMC10647991/), 2023. Mechanical and dosimetric performance tests provide context for setup, field, alignment and signal exercises. MPVL defines its own faults, sampling, comparisons and feedback. These exercises do not implement a clinical compliance protocol.
+- IAEA-hosted [Day 2 training on authorization and inspection of linear accelerators used in radiotherapy](https://gnssn.iaea.org/main/FNRBA/Activity%20Documents%20%20Public/Regional%20Training%20Course%20on%20Authorization%20and%20Inspection%20of%20Radiotherapy%20Facilities%20with%20Linear%20Accelerators/Day%202%20Regulation%20and%20Licensing%20Linear%20Accelerators.pdf#page=30), depth-dose discussion. The existing project citation points to PDF page 30. Verify the slide location, author and date before quoting. Buildup and falloff inform the lesson qualitatively. All [signal samples](src/dosimetry.js) are synthetic.
+
+## Project conventions and limits
+
+[Physics and geometry conventions](PHYSICS.md) documents local room axes, rotations, beam projections, water depth and optical distance calculations. No formal coordinate standard conformance is asserted. The QA sections derive the geometric comparisons used in [the exercises](src/qa.js), including least-squares slit fitting and ball projection. The synthetic chamber section documents linear interpolation and normalization to the maximum signal. No external measurement dataset or validated dose calculation is incorporated.
+
+No radiation transport solver or treatment planning algorithm is implemented. Before introducing either, record the model, equations, source edition and sections, data rights, assumptions and validation cases here. Update this record for new educational content as well.

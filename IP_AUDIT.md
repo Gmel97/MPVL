@@ -1,0 +1,36 @@
+# Initial intellectual property audit
+
+Reviewed 2026-12-27 against commit `4444090` before editing. Scope covered tracked documentation, source, tests, package manifests, build process, static distribution and standalone HTML. Compared distributed notices and font bytes with installed packages and checked dependency declarations, imports and asset sources. This is a repository review, not a legal opinion, exhaustive similarity search, clinical validation or guarantee of freedom to operate.
+
+## Findings and actions
+
+| Classification | Evidence and disposition |
+| --- | --- |
+| Low concern | The project license matches the [official PolyForm Noncommercial 1.0.0 text](https://polyformproject.org/licenses/noncommercial/1.0.0.txt) followed by the project's Required Notice. Preserved both. Keep this notice and the license or official link with copies. |
+| Low concern | The lockfile contains 30 third-party entries. Three.js 0.180.0 is MIT, Lucide 0.468.0 is ISC and Inter via Fontsource Variable 5.2.8 is OFL-1.1. All three had license files in the static build and embedded notices offline. Their terms appear compatible with bundling when the separate permissions and notices are preserved. Keep the font under OFL. See [component obligations](THIRD_PARTY_NOTICES.md). |
+| Requires review | Lucide credits Feather under MIT but its installed ISC file did not include the MIT permission text. Added the [Feather notice](notices/feather.txt) in both distributions while retaining Lucide's original credits. Confirm the precise upstream lineage and copyright years if individual icons are extracted, modified or updated. |
+| Low concern | esbuild 0.25.11 has an MIT license file. All 26 optional platform packages declare MIT in registry metadata. The installed Linux x64 package declares MIT without a separate license file. No compiler is shipped. Recheck binary contents and bundled notices before distributing a toolchain. Other platform binaries were not individually unpacked. |
+| Low concern | The tracked SVG mark, CSS visuals, diagrams, motion, procedural room and equipment geometry, CPU rendering and WebGL shaders appear project-authored using library primitives. No separate vendor CAD, mesh, texture pack, screenshots, audio, animation files, clinical datasets or imported training illustrations were identified. The signal table and fault examples are synthetic. [References](REFERENCES.md) distinguishes factual inputs from incorporated assets. |
+| Unknown provenance | The README discloses AI assistance. Source inspection cannot establish the origin of every historical snippet, illustration or explanation. No separately attributed external algorithm implementation beyond the listed libraries was found. Ask authors to document any borrowed portions, permissions and original sources. Verify the technical manual edition against a primary copy and the depth-dose slide citation before quoting either. |
+| Potential conflict | No specific incompatible dependency or unauthorized vendor reproduction was identified. Applying MPVL's noncommercial restriction to upstream components, or importing proprietary training screens or tables without rights, could conflict with upstream terms or third-party rights. Keep licenses distinct and resolve uncertain permissions before merging. |
+
+Keep equipment generic. VERT, VERT Physics, Physics Flex, SIMAC, CETSOL RT, Varian and Elekta systems, Eclipse, RayStation and Monaco are awareness references only. Do not use their designs, interfaces or implementations as templates. Similar functionality alone does not justify removing an exercise. Review any proposed close visual resemblance with the maintainer.
+
+## Patent screening — requires review
+
+[US11043142B2, Virtual radiation oncology clinic and methods of use thereof](https://patents.google.com/patent/US11043142B2/en#claims) is a US grant. Google Patents lists it as active and records a fourth-year maintenance payment in December 2024. This secondary status indicator is provisional. Check application 15/065,028 in [USPTO Patent Center](https://patentcenter.uspto.gov/) and verify maintenance, claim changes, related filings and relevant national rights before relying on it.
+
+| Independent claim | Selected elements compared with MPVL |
+| --- | --- |
+| 1, method | Virtual care from patient evaluation through follow-up, electronic medical record retrieval and display, trainee treatment planning, comparison and error feedback. The vault checks equipment settings and simulated readings. It has no virtual patient chart, treatment plan submission or course of care. |
+| 12, system | Electronic patient record, simulated treatment record generated from an electronic plan, metrics and trainee feedback across the course. The QA exercise log stores equipment results and does not generate patient treatment records. |
+| 19, computer-readable medium | Instructions involving an electronic medical record and plan, simulated treatment record, performance metrics and error feedback. Current fault injection and scoring operate on apparatus geometry and synthetic signals. The patient record and plan inputs are absent. |
+
+Feedback and error detection warrant attention even though several listed elements are absent. This comparison selects elements for triage and does not construe claims. Before extending Phase 3 automation or building Phase 4 planning and Phase 5 cases, map proposed features to complete independent and dependent claims, including imaging, contouring and treatment errors where relevant. Search separately for automated QA, optimization, troubleshooting and patient-specific workflows in deployment jurisdictions. Seek qualified patent review where scope or status remains uncertain. Neither independent authorship nor noncommercial use settles patent risk.
+
+## Safeguards implemented and verification
+
+- Added contribution terms retaining contributor ownership, issue and PR templates, a scientific source register, third-party inventory and persistent instructions across all five phases. Added the educational disclaimer to the README via link and to the lab guide in both builds.
+- Updated the build to ship the notice inventory and supplemental MIT text, preserve the project notice in the script and distribute the disclaimer. Added regression coverage. No equipment, physics, dependencies or license terms changed.
+- Added a read-only GitHub Actions report and local `npm run licenses` command. It screens lockfile declarations against reviewed versions and licenses without installing packages. A synthetic license change triggered a warning. Reviewers must inspect actual upstream files, assets and permissions. Warnings are advisory. Hosted execution remains to be observed.
+- Rebuilt with `npm test`. All six test files passed, comprising 36 tests. Offline Chromium smoke checks covered both distributions, guide visibility, software WebGL and CPU rendering, couch movement, 105 cm optical distance, a 5 mm laser exercise and reset to 100 cm. These checks do not establish clinical accuracy or hardware GPU coverage.
