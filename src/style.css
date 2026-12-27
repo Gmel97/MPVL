@@ -962,3 +962,66 @@ button:disabled {
   margin: 0;
   color: var(--mint);
 }
+
+#autoScan {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 11px;
+}
+#autoScan summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--mint);
+}
+#runState {
+  float: right;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  color: #c1d5e3;
+}
+.scanInputs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.scanInputs label {
+  display: block;
+  font-size: 12px;
+  color: #bdccdc;
+}
+.scanInputs input[type='number'] {
+  width: 100%;
+  margin-top: 5px;
+  padding: 7px;
+  font-size: 14px;
+  color: var(--fg);
+  border-radius: 6px;
+  border: 1px solid #364153;
+  background: #101e2c;
+}
+.scanInputs input:invalid {
+  border-color: #ffca73;
+}
+#planHint {
+  font-size: 12px;
+  margin: 9px 0;
+}
+#planHint.warning {
+  color: #ffca73;
+}
+#scanProgress {
+  display: block;
+  accent-color: var(--mint);
+  width: 100%;
+  height: 7px;
+}
+#autoScan .row {
+  margin-bottom: 0;
+}
+#meter [data-act="runScan"]:enabled {
+  color: var(--mint);
+  background: #17363c;
+  border-color: #337269;
+}

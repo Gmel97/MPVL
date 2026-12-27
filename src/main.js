@@ -55,7 +55,8 @@ import {
   clamp,
   rad,
 } from './geometry.js'
-import { sample, series, scanCsv, maxMU, expose, exposureSeries, exposureCsv } from './dosimetry.js'
+import { depthPlan, DepthScan } from './depthScan.js'
+import { peakDepth, sample, series, scanCsv, maxMU, expose, exposureSeries, exposureCsv } from './dosimetry.js'
 import { checks, defaults, applyFault, hiddenFault, runCheck } from './qa.js'
 import { qaMenu, benchPanel, readingsPanel, snapshot, logPanel, logCsv } from './qaPanel.js'
 import { laserPlot } from './laserPlot.js'
@@ -135,6 +136,13 @@ const scene = $('#scene'),
 const readings = new Map()
 const exposures = []
 let electrometer = false, mu = 100, held = null
+const defaultScan = { start: 0, end: waterDepth, step: 1 }
+let scanSettings = { ...defaultScan }
+const scanner = new DepthScan(depth => {
+  if (tab !== 'Equipment' || sample(s, waterSetup(s)).error) return false
+  setWaterDepth(s, depth)
+  return recordDepth()
+}, () => sync())
 let s = initial(),
   tab = 'Machine',
   unknownShift = null,
@@ -340,6 +348,7 @@ function get(key) {
   return s[key]
 }
 function change(key, v) {
+  scanner.reset()
   v = Math.round(v * 10) / 10
   if (key === 'mu') mu = Math.round(v)
   else if (key.startsWith('test.')) {
@@ -413,6 +422,77 @@ function scanPreset() {
       btn('scan', 'Set up water scan', 'action'),
   )
 }
+function recordDepth() {
+  const setup = waterSetup(s)
+  const point = electrometer ? expose(s, setup, mu) : sample(s, setup)
+  if (point.error) return false
+  if (electrometer) {
+    held = point
+    exposures.push(point)
+  } else readings.set(point.depth, point.reading)
+  return true
+}
+
+function autoPanel() {
+  const setting = (key, label) => `
+    <label>${label} (cm)
+      <input type="number" data-scan="${key}" min="${key === 'step' ? 0.1 : 0}"
+        max="${waterDepth}" step="0.1" value="${scanSettings[key] ?? ''}" required>
+    </label>`
+  return `<details id="autoScan">
+    <summary>Auto scan <span id="runState"></span></summary>
+    <div class="scanInputs">
+      ${setting('start', 'Start')}${setting('end', 'End')}${setting('step', 'Step')}
+    </div>
+    <p id="planHint"></p>
+    <progress id="scanProgress" aria-label="Depths sampled" hidden></progress>
+    ${row(btn('runScan', 'Start scan'), btn('stopScan', 'Stop'))}
+  </details>`
+}
+
+function currentPlan() {
+  return depthPlan(scanSettings.start, scanSettings.end, scanSettings.step)
+}
+
+function syncAutoScan(error, points) {
+  const { depths, shortLastStep, error: invalid } = currentPlan()
+  const { active, status, count } = scanner
+  for (const input of all('#autoScan input, #panel [data-key]')) input.disabled = active
+  const run = $('[data-act="runScan"]')
+  run.disabled = !!(invalid || error)
+  run.textContent = status === 'running' ? 'Pause' : status === 'paused' ? 'Resume' : 'Start scan'
+  $('[data-act="stopScan"]').hidden = !active
+  const progress = $('#scanProgress')
+  progress.hidden = status === 'idle'
+  progress.max = depths?.length || 1
+  progress.value = count
+  const labels = { running: 'Running', paused: 'Paused', complete: 'Complete', stopped: 'Stopped' }
+  $('#runState').textContent = status === 'idle' ? '' : labels[status] + ' · ' + count + ' / ' + scanner.depths.length
+
+  const hint = $('#planHint')
+  hint.classList.toggle('warning', !!(invalid || error))
+  if (invalid || error) {
+    hint.textContent = invalid || error
+    return
+  }
+  if (count) {
+    const depth = scanner.depths[count - 1]
+    const point = electrometer ? points.at(-1) : points.find(p => p.depth === depth)
+    const info = [fmt(depth) + ' cm']
+    if (point.pdd != null) info.push(fmt(point.pdd) + '% PDD')
+    else info.push(electrometer ? point.charge.toFixed(3) + ' nC' : fmt(point.reading) + ' a.u.')
+    if (electrometer) info.push(count * mu + ' MU logged')
+    hint.textContent = info.join(' · ')
+    return
+  }
+
+  const info = [depths.length + ' depths']
+  if (electrometer) info.push(depths.length * mu + ' MU total')
+  if (shortLastStep) info.push('shorter final step')
+  if (points[0]?.pdd == null && !depths.includes(peakDepth)) info.push('no 2 cm point for PDD')
+  hint.textContent = info.join(' · ')
+}
+
 function meterPanel() {
   return `<div id="meter">
     <div class="row" role="group" aria-label="Measurement mode">
@@ -430,6 +510,7 @@ function meterPanel() {
     </div>
     ${row(btn('record', 'Record point'), btn('review', 'Review'))}
     <p id="recordHint"></p>
+    ${autoPanel()}
     <div id="trace"></div>
   </div>`
 }
@@ -439,6 +520,7 @@ function syncMeter(setup) {
   const points = electrometer ? exposureSeries(exposures) : series(readings)
   for (const [mode, active] of [['chargeMode', electrometer], ['signalMode', !electrometer]]) {
     const button = $('[data-act="' + mode + '"]')
+    button.disabled = scanner.active
     button.classList.toggle('on', active)
     button.setAttribute('aria-pressed', active)
   }
@@ -453,15 +535,15 @@ function syncMeter(setup) {
     $('#held').textContent = held
       ? 'Held · ' + fmt(held.depth) + ' cm · ' + held.mu + ' MU · ' + (held.charge / held.mu).toFixed(5) + ' nC/MU'
       : 'Each exposure starts at zero.'
-    $('[data-act="expose"]').disabled = !!error
-    $('[data-act="zeroMeter"]').disabled = !held
+    $('[data-act="expose"]').disabled = scanner.active || !!error
+    $('[data-act="zeroMeter"]').disabled = scanner.active || !held
     hint = normalized
       ? 'PDD uses charge per MU. Try doubling the monitor units at the same depth.'
       : 'Expose at 2 cm to normalize charge per MU to 100%.'
   } else {
     $('#signal').textContent = error ? '—' : fmt(reading) + ' a.u.'
     const recorded = readings.has(depth)
-    record.disabled = !!error || recorded
+    record.disabled = scanner.active || !!error || recorded
     record.textContent = recorded ? 'Recorded ✓' : 'Record point'
     hint = normalized
       ? 'PDD normalized at 2 cm. Try depths of 0, 1, 5, 10, 20 and 30 cm.'
@@ -471,6 +553,8 @@ function syncMeter(setup) {
   review.disabled = !points.length
   review.textContent = 'Review (' + points.length + ')'
   $('#recordHint').textContent = error || hint
+  $('#recordHint').hidden = scanner.active
+  syncAutoScan(error, points)
   $('#trace').innerHTML = points.length ? plot(points, depth) : ''
 }
 
@@ -666,6 +750,7 @@ function syncQA() {
 
 const tabs = ['Machine', 'Field', 'Couch', 'Equipment', 'QA']
 function show() {
+  scanner.reset()
   $('nav').innerHTML = tabs
     .map((t) => btn(t, icon(t) + t, tab === t ? 'on' : ''))
     .join('')
@@ -785,10 +870,15 @@ function show() {
           )
         : '')
   }
+  const auto = $('#autoScan')
+  if (auto) auto.ontoggle = () => {
+    if (!auto.open && auto.isConnected) scanner.pause()
+  }
   decorate()
   sync()
 }
 function modal(title, html) {
+  scanner.pause()
   $('#content').innerHTML =
     '<h2>' +
     title +
@@ -900,18 +990,23 @@ function act(a) {
     editor()
     return
   }
+  if (a === 'runScan') {
+    if (scanner.status === 'running') scanner.pause()
+    else if (scanner.status === 'paused') scanner.resume()
+    else {
+      scanner.start(currentPlan().depths)
+      $('#autoScan').scrollIntoView({ block: 'center' })
+    }
+    return
+  }
+  if (a === 'stopScan') return scanner.stop()
+  if (['chargeMode', 'signalMode', 'align', 'center', 'immerse', 'clearConfirmed'].includes(a) ||
+      a.startsWith('drop-')) scanner.reset()
   if (a === 'chargeMode' || a === 'signalMode') electrometer = a === 'chargeMode'
   if (a === 'zeroMeter') held = null
-  if (a === 'expose') {
-    const point = expose(s, waterSetup(s), mu)
-    if (!point.error) {
-      held = point
-      exposures.push(point)
-    }
-  }
-  if (a === 'record') {
-    const point = sample(s, waterSetup(s))
-    if (!point.error) readings.set(point.depth, point.reading)
+  if (a === 'expose' || a === 'record') {
+    scanner.reset()
+    recordDepth()
   }
   if (a === 'review') return reviewScan()
   if (a === 'export') return downloadScan()
@@ -996,6 +1091,7 @@ function act(a) {
     exposures.length = 0
     held = null
     mu = 100
+    scanSettings = { ...defaultScan }
     electrometer = false
     qaLog.length = 0
     leaveBench()
@@ -1020,6 +1116,12 @@ document.addEventListener('click', (e) => {
 })
 document.addEventListener('input', (e) => {
   let el = e.target
+  if (el.dataset.scan) {
+    scanner.reset()
+    scanSettings[el.dataset.scan] = Number.isFinite(el.valueAsNumber) ? el.valueAsNumber : null
+    syncMeter(waterSetup(s))
+    return
+  }
   if (el.type !== 'range') return
   change(el.dataset.key, +el.value)
   sync(true)
@@ -1033,7 +1135,7 @@ document.addEventListener('change', (e) => {
     sync()
     return
   }
-  if (el.type !== 'number') return
+  if (el.type !== 'number' || el.dataset.scan) return
   if (el.value !== '') change(el.dataset.key, clamp(+el.value, +el.min, +el.max))
   el.value = get(el.dataset.key)
   sync()
@@ -1065,6 +1167,9 @@ $('#help').onclick = () =>
 <h3>Compare charge at different monitor units</h3>
 <p>In the water scan select Electrometer. At 5 cm, choose Expose &amp; log for 100 MU, then 50 MU. The simulated charge halves from 17.600 to 8.800 nanocoulombs (nC). The response stays at 0.176 nC/MU. The display holds the last exposure as you move. Zero display keeps the log. Each new exposure starts at zero.</p>
 <p>Expose at 2 cm to normalize the plot. Review both 5 cm readings at 88% PDD. Signal and Electrometer have separate logs and CSV exports. The ideal chamber response of 0.200 nC/MU at the peak is invented for this exercise. No clinical calibration is implied.</p>
+<h3>Run an automated depth scan</h3>
+<p>In either measurement mode, open Auto scan. Try 0 to 30 cm in 1 cm steps and choose Start scan. Watch the chamber and the plot. Each step uses the same setup checks as a manual reading. Electrometer uses the selected MU at every depth. For a reverse scan, enter a larger start than end. The final step shortens if needed to reach the end.</p>
+<p>Pause and Resume continue from the next depth. Stop keeps acquired readings. Changing tabs or the setup ends the run. Signal keeps one value per depth and Electrometer logs every exposure. Review and export include earlier readings too. Clear the current log first for an isolated run.</p>
 <h3>Run a QA exercise</h3>
 <p>Open QA and choose a procedure at the top. The laser check uses your vault. Other tests load a temporary setup and restore your vault when you leave. Use the controls inside QA to change the apparatus.</p>
 <p>Record a baseline, choose Add fault and record again. Or try a hidden error and vary the controls before selecting Reveal. The log keeps earlier readings when you reset a test. Export CSV before reloading or resetting the lab.</p>
@@ -1100,7 +1205,12 @@ $('#reset').onclick = () =>
 $('#bev').onclick = editor
 $('#fit').onclick = () => fit()
 $('#view').onchange = (e) => fit(e.target.value)
-$('#full').onclick = () => document.body.classList.toggle('wide')
+$('#full').onclick = () => {
+  if (document.body.classList.toggle('wide')) scanner.pause()
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) scanner.pause()
+})
 function zoom(v) {
   cam.dist = clamp(cam.dist * v, 24, 1480)
   invalidate(true)

@@ -68,7 +68,13 @@ The test environment uses software WebGL. An open check is to compare Auto, Smoo
 
 Equipment now offers an Electrometer mode alongside the original arbitrary-unit water scan. Each exposure logs depth, MU and simulated charge with a separate CSV. The plot uses charge per MU until a 2 cm exposure enables PDD. The ideal response is synthetic and limited to the existing fixed field and SSD. See [PHYSICS.md](PHYSICS.md#virtual-electrometer).
 
-Tests cover MU limits, linearity, unsupported geometry, repeat exposures, reference deletion, export and agreement with the original PDD across the 301 depth settings. Both offline builds passed Chromium checks with software WebGL 2 and CPU rendering. The next decision is whether to add automated depth sampling or extend the synthetic profiles to other fields and SSDs.
+Tests cover MU limits, linearity, unsupported geometry, repeat exposures, reference deletion, export and agreement with the original PDD across the 301 depth settings. Both offline builds passed Chromium checks with software WebGL 2 and CPU rendering. Automated depth sampling follows below.
+
+## Phase 3.6 · Automated water scanning implemented
+
+Auto scan moves the chamber in either direction with user-selected start, end and step. Signal and Electrometer share the same depth sequence, live plot, pause, resume and stop controls. Runs retain earlier points and use the existing review and export tools. Sampling is discrete. The timer is for visualization only.
+
+Tests cover exact endpoints, reverse scans, grid validation, fixed SSD, pause and resume, cancellation and failed acquisitions. Both offline builds passed Chromium checks for a 31-point signal scan, reverse electrometer acquisition, CSV order, interruption and reset with software WebGL 2 and CPU rendering. The next decision is how to model field size and SSD dependence while keeping different scan conditions and their reference points separate. Until then only the existing 10 × 10 cm field and 100 cm water SSD support measurements.
 
 ## Continuing development
 

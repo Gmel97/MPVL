@@ -119,6 +119,14 @@ Each **Expose & log** starts from zero and simulates instantaneous delivery of t
 
 The display holds the original charge, depth and MU until the next exposure, zeroing, deletion of the held entry or clearing the log. Charge is displayed to 0.001 nC. The calculation uses unrounded values. CSV retains six decimal places for charge and response. The plot shows one point per depth since repeats share the same ideal response. Removing the last peak restores the nC/MU plot and leaves PDD blank in the export.
 
+## Automated depth sampling
+
+[Auto scan](src/depthScan.js) visits the requested depths using the same chamber positioning, geometry checks, signal and exposure functions as manual acquisition. The start and end are distinct values in 0–30 cm. The positive step is 0.1–30 cm. All three use the 0.1 cm grid. Positions are computed in integer millimeters, in the direction from start to end. Both endpoints are included exactly once. A shorter final interval reaches the requested end without overshoot. The most detailed scan has 301 positions.
+
+The first measurement is immediate. Subsequent steps use a 350 ms browser timer for visualization. The delay is independent of MU and represents neither a physical tank drive speed nor an exposure duration. Only sampled positions contribute readings. No extra reference point is inserted. A previously recorded 2 cm point in the same mode still enables PDD.
+
+The active mode, MU and settings stay fixed during acquisition. Progress counts positions visited in this run, including previously recorded signal depths. In Electrometer each position adds a separate exposure, so the run total is the number of completed positions times MU per exposure. The curve combines all retained depths in the selected mode. Neither stopping nor completing the run changes earlier measurements.
+
 ## Regression examples
 
 Start each check from reset unless specified otherwise.

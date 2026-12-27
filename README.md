@@ -130,6 +130,17 @@ If recording pauses, follow the message below the meter. Moving off axis or chan
 
 The [ideal chamber response](PHYSICS.md#virtual-electrometer) is invented for training. The 1–500 MU range is an exercise setting. No machine or detector calibration is supplied.
 
+## Run an automated water scan
+
+1. Choose **Equipment → Set up water scan**. Select **Signal** or **Electrometer**. For an isolated curve, clear any earlier readings in that mode using **Review → Clear readings**.
+2. Open **Auto scan**. The default **Start** of 0 cm, **End** of 30 cm and **Step** of 1 cm give 31 positions. In Electrometer mode, 50 MU per exposure gives 1,550 simulated MU for this run.
+3. Choose **Start scan**. Watch the gold marker move down the tank and the curve grow. Once the scan records 2 cm, the plot switches to PDD. At 10 cm you should see **68%**.
+4. **Pause** holds the chamber in place. **Resume** measures the next depth. **Stop** ends the run and keeps the readings. Choose **Review → Download CSV** to export the active mode’s log.
+
+Try **Start** 5, **End** 0 and **Step** 2 for a reverse scan. The chamber visits 5, 3, 1 and 0 cm. The last step shortens to hit the endpoint. This sequence skips 2 cm, so a fresh log stays in raw units until you record the reference. Signal keeps one point per depth. Electrometer appends every exposure, including repeats.
+
+Opening a dialog, collapsing Auto scan or hiding the browser tab pauses acquisition. Switching lab tabs, resetting the scan or changing the setup ends it. **Reset lab** clears both logs and restores the default scan settings.
+
 ## Explore the vault
 
 1. Reset the lab. Open **Couch → Inspect isocenter**. The 10 cm solid-water stack starts with its surface at isocenter.
