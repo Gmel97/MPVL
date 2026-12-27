@@ -83,3 +83,35 @@ Record milestones here when the model changes. Include what now works, what was 
 ## Current development priority and temporary limits
 
 Continue advanced water dosimetry using the virtual electrometer. Equipment mechanics, QA and imaging, shielding and fundamental physics remain candidates. Limit Phase 4A to manually arranged beams on geometric phantoms. Defer automated clinical assessment, planning optimization (Phase 4B) and integrated patient cases (Phase 5) pending human review and maintainer approval. See [AGENTS.md](AGENTS.md#temporary-scope-for-future-work) for the full boundary and [IP_AUDIT.md](IP_AUDIT.md) for review questions.
+
+## Phase 3.8 · Diagnostics and static batching
+
+Studio exposes display budgets and frame diagnostics. See PERFORMANCE.md for baseline measurements and limitations. Hardware profiling remains open.
+
+## Phase 3.9 · Room detail and lighting
+
+The first visual pass adds a paneled ceiling, lights, storage, vents, sockets and a sliding door with a status lamp. Studio offers three illumination levels. Door positions and lighting are illustrative, with no shielding, safety interlock or measurement effects. Detailed materials, console displays and the adjacent control room remain future work.
+
+## Phase 3.10 · Walk mode
+
+First-person inspection adds keyboard, drag, optional mouse capture and step controls. Coarse room and machine footprints guide navigation. Moving equipment into the viewer can return the camera to the entrance position. These bounds do not test machine collisions. A connected control room and arbitrary key remapping remain open.
+
+## Phase 3.11 · Direct placement
+
+The selected instrument can be moved on its horizontal reference plane in either view. Undo and redo cover the last 50 handle operations in this positioning session. Switching tabs or equipment, numeric edits of equipment offsets and starting a scan end the session. The water setup exercise adds variable filling, a moving chamber holder, cable connection and surface alignment. Full, connected assemblies share the existing synthetic profile and acquisition history. Browser checks covered both builds in Chromium and Firefox, using WebGL 2 and CPU, including partial fills, disconnection, remounting, scan pause and reset.
+
+Leveling adds paired screw controls, a repeatable tilt, a bull’s-eye vial with an inspection view and a horizontal free surface. The attached chamber follows the tank. A tilted setup keeps existing logs and blocks new readings until level. Tests cover rotated offsets, dry corners, water volume, horizontal surfaces and mesh reuse. The model assumes static equilibrium.
+
+An optional reference detector now has its own arm, cable, beam’s-eye marker, synthetic output comparison and paired CSV. It remains fixed relative to the tank during a depth scan. Tests cover rotated projections, field edges, disconnected channels, cancellation of shared output changes, CSV snapshots and repeated mounting. The model treats the detector as a point with uniform response inside the opening.
+
+Temperature and pressure controls are the next water setup decision. Equipment storage, carrying and general-purpose attachment ports remain open.
+
+## Phase 3.12 · Equipment troubleshooting
+
+Numbered practice sets connect the ten existing temporary QA stations with seeded faults, retry, reveal and logging. Existing measurement models and temporary scope restrictions apply. No patient records, clinical assessment or treatment workflow is added.
+
+## Phase 3.13 · Procedural spatial cues
+
+Studio offers opt-in equipment and instrument sounds, a test cue, separate levels, master mute and event captions. Audio uses the active camera and suspends between events. Continuous ambience, a second room, richer motor and abnormal sound models are future work. No real-world warning sequences are reproduced.
+
+Walk camera regression check: turn sideways and away from the treatment head, both by dragging and with mouse lock. Toggling the beam path should leave the scene unchanged when the beam is entirely out of view. Both renderers now clip guide segments and translucent beam faces to the camera frustum before projection.

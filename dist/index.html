@@ -18,6 +18,7 @@
       ><i></i>
       <h1>LINAC Vault</h1>
       <div class="push"></div>
+      <button id="tools" class="border" aria-expanded="false" aria-controls="studio">Studio</button>
       <button id="help" aria-label="Lab guide">
         <b data-icon="book"></b><span>Lab guide</span></button
       ><button class="border" id="reset" aria-label="Reset lab">
@@ -26,7 +27,30 @@
     </header>
     <main>
       <div id="viewport">
-        <canvas id="scene" aria-label="3D LINAC vault. Drag to orbit, scroll to zoom."></canvas>
+        <canvas tabindex="0" id="scene" aria-label="3D LINAC vault. Drag to orbit, scroll to zoom."></canvas>
+        <button id="grip" hidden title="Move selected equipment" aria-label="Move equipment with arrows or drag"></button>
+        <div id="studio" class="surface" hidden>
+          <label>Graphics budget<select id="profile">
+            <option value="low">Low</option><option value="standard" selected>Standard</option><option value="high">High</option>
+          </select></label>
+          <label>Room lighting<select id="lighting"><option value="1">Work lights</option><option value="0.65">Soft</option><option value="0.32">Laser setup</option></select></label>
+          <label>Slide vault door open<input type="checkbox" id="door"></label>
+          <label>Movement<select id="layout"><option value="adws">WASD</option><option value="qdzs">ZQSD</option></select></label>
+          <label>Walk speed<select id="walkSpeed"><option value="55">Slow</option><option value="130" selected>Normal</option><option value="225">Fast</option></select></label>
+          <label>Eye height (cm)<input id="eyeHeight" type="range" min="130" max="195" value="165"></label>
+          <label>Field of view<input id="walkFov" type="range" min="40" max="90" value="66"></label>
+          <details id="acoustics">
+            <summary>Spatial sound</summary>
+            <label>Enable sound<input type="checkbox" id="sound"></label>
+            <label>Equipment<input type="range" id="motorLevel" min="0" max="100" value="45"></label>
+            <label>Instruments<input type="range" id="instrumentLevel" min="0" max="100" value="30"></label>
+            <div class="row"><button class="border" id="speakerTest">Speaker test</button>
+              <button class="border" id="testSound">Test at isocenter</button></div>
+            <p id="soundStatus">Muted</p>
+          </details>
+          <label>Performance<input type="checkbox" id="diagnostics"></label>
+          <pre id="stats" hidden></pre>
+        </div>
         <div id="controls">
           <label class="surface"
             ><b data-icon="box"></b
@@ -43,6 +67,17 @@
           <button id="fit" class="surface" title="Reset camera" aria-label="Reset camera">
             <b data-icon="focus"></b>
           </button>
+          <button class="surface" id="walk" aria-pressed="false">Walk</button>
+        </div>
+        <div class="surface" id="walkBar" hidden>
+          <div class="line"><strong id="walkInfo"></strong><button id="stance">Crouch</button><button id="lock">Lock mouse</button></div>
+          <div class="line">
+            <button data-step="-1,0" aria-label="Step left">←</button>
+            <button data-step="0,1" aria-label="Step forward">↑</button>
+            <button data-step="0,-1" aria-label="Step back">↓</button>
+            <button data-step="1,0" aria-label="Step right">→</button>
+          </div>
+          <small>Drag to look · Arrow keys to turn</small>
         </div>
         <button id="laserWarning" hidden>Laser offsets set · QA</button>
         <canvas
@@ -61,6 +96,7 @@
           </div>
           <div id="odiRow" title="Optical distance indicator">ODI <output id="odi"></output></div>
         </div>
+        <div hidden class="surface" id="audioCue" role="status"></div>
         <div id="zoom" class="surface">
           <button title="Zoom in" aria-label="Zoom in" id="plus"><b data-icon="plus"></b></button
           ><button title="Zoom out" aria-label="Zoom out" id="minus">

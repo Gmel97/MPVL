@@ -1025,3 +1025,95 @@ button:disabled {
   background: #17363c;
   border-color: #337269;
 }
+
+#studio {
+  position: absolute;
+  z-index: 4;
+  top: 12px;
+  right: 12px;
+  width: min(275px, 94%);
+  padding: 12px 15px;
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  font-size: 13px;
+}
+#studio label { justify-content: space-between; min-height: 34px }
+#studio select { appearance: auto; padding: 0 4px; color: var(--mint); height: 32px }
+#studio input { accent-color: var(--mint) }
+#stats { color: #b0e6df; line-height: 1.65; font-size: 12px; margin: 6px 0 }
+#studio:not([hidden]) { display: block }
+@media(max-width:540px) {
+  header strong {font-size:12px}
+  header button, #tools {padding:0 5px}
+  header .brand {display:none}
+}
+#viewport [hidden] { display:none }
+#walkBar {
+  position:absolute; top:65px; left:16px; display:block;
+  padding:8px 10px; color:#c8d8e4; font-size:12px;
+}
+#walkBar button { min-height:29px; padding:0 7px; background:#223242 }
+#walkBar .line + .line { margin:6px 0 }
+#walkBar [data-step] { flex:1; font-size:16px }
+#walkInfo, #walk[aria-pressed=true] { color:var(--mint); font-size:13px }
+#studio input[type=range] { width:112px; margin:0 }
+#studio input[type=range]::-webkit-slider-runnable-track { background:#3a4c60 }
+.walking #axis { display:none }
+@media(max-height:700px), (max-width:760px) {
+  .walking #bev, .walking #metrics {display:none}
+}
+#positionTool { padding:0 16px }
+#positionTool button:disabled { opacity:.5 }
+#grip {
+  position:absolute;
+  transform:translate(-50%,-50%);
+  background:#0b272d;
+  color:var(--mint);
+  border:1px solid var(--mint);
+  border-radius:20px;
+  font-size:12px;
+  touch-action:none;
+  white-space:nowrap;
+  cursor:move;
+  z-index:2;
+  box-shadow:0 0 0 4px #53dfce30;
+}
+#practice {
+  color:#c2d5e6; font-size:13px;
+  padding:11px 12px; background:#122733;
+  border:1px solid #2c5059; border-radius:9px;
+  margin:0 16px 12px;
+}
+#practice summary {color:var(--mint);cursor:pointer}
+#acoustics { border-block:1px solid var(--line); padding:9px 0; margin:5px 0 }
+#acoustics summary { color:var(--mint); cursor:pointer }
+#soundStatus { margin:6px 0 0; font-size:12px }
+#audioCue { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); padding:6px 12px; font-size:12px; color:var(--mint); pointer-events:none }
+@media(max-width:400px) {
+  #axis {top:64px}
+  #walkBar {left:7px}
+  header {gap:2px; padding:0 5px}
+  header strong {max-width:145px}
+}
+
+#tankSetup summary { color:var(--mint); font-weight:600; cursor:pointer }
+#tankSetup #volume { float:right; font-variant-numeric:tabular-nums }
+#tankSetup button:disabled { opacity:.52 }
+#tankSetup .action { margin:0 }
+#tankSetup .row button { min-height:40px; height:auto }
+#tankLevel { border-block:1px solid var(--line); padding:11px 0; margin:12px 0 }
+#levelStatus { float:right; font-weight:500 }
+#levelStatus.warning { color:#ffca73 }
+.vialPanel { display:flex; align-items:center; gap:16px; line-height:1.65; margin-top:12px; color:#b4c9d5 }
+.vialPanel strong { color:#f4fbff }
+.vialPanel svg { width:100px; height:100px; flex-shrink:0 }
+.vialPanel text { text-anchor:middle; fill:#d1e9e4; font-size:9px }
+
+#detectorPanel summary { color:var(--mint); font-weight:600; cursor:pointer }
+#refState { float:right; font-weight:500; color:#d4afff }
+#detectorPanel button:disabled { opacity:.52 }
+#detectorPanel .row button { min-height:40px; height:auto }
+#detectorPanel .row:last-child { margin-bottom:0 }
+.refValues { background:#0c1722; border-radius:8px; padding:12px; line-height:1.8; margin-top:12px }
+#refFixed { color:#d4afff }
+#samples.paired td { padding:7px 0 }

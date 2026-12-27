@@ -103,6 +103,32 @@ Choose **Try an unknown shift** to diagnose a randomly selected example. Use the
 
 For manual exploration, adjust the laser offsets under **QA** in millimeters or move the phantom using **Couch** or **Equipment** in centimeters. **Inspect BB** changes only the camera. Select **Zero laser offsets** when finished. A reminder on other tabs links back to QA while offsets are set. The displacements are teaching examples with no clinical pass/fail threshold.
 
+## Assemble the water phantom
+
+1. Choose **Equipment → Build water setup**. This replaces the equipment on the couch and starts with the gantry overhead. Keep the default 10 × 10 cm field and retracted leaves.
+2. Choose **Fill to 30 cm**. The tank holds about 50.4 L in this model. Choose **Mount chamber** and **Connect cable**. The plug appears and the indicator changes from amber to mint.
+3. Check **Water SSD** at 105 cm and **Cavity depth** at 5 cm. Choose **Align surface to iso** or set couch Z to −31 cm manually. Water SSD should now read 100 cm. Collapse **Tank setup** for easier access to the meter.
+4. Try reducing the water column to 28 cm. The gold marker stays put while depth drops to 3 cm and water SSD rises to 102 cm. Refill the tank to restore the synthetic signal. Try **Disconnect** and observe which controls become unavailable.
+
+The rail follows the tank during placement. Moving the chamber sideways or turning it independently releases the mount and cable. Remounting resets the cavity to 5 cm below the full-tank surface. Reconnect before recording. **Reset scan** returns to the quick preset and keeps both logs.
+
+### Level the tank
+
+1. With the assembly aligned and connected at 5 cm depth, open **Tank setup → Leveling**. Choose **Add tilt**. The two screw pairs now have height differences of +2.4 mm and −1.8 mm.
+2. Choose **Inspect vial** to look down at the bubble. It moves toward the high side. The water stays horizontal while the rail leans. The chamber moves about **1.88 mm** off axis, even though the displayed SSD still rounds to 100.0 cm.
+3. Adjust **X screw pair** and **Y screw pair** until the bubble is centered and the status reads **Level**. You can also choose **Auto level**. Return to **Tank view** and check that the 220.0 a.u. signal has returned.
+
+The screw pairs use the tank’s own axes. Each input is a height difference over 40 cm. Leveling preserves the water volume, cable connection and saved readings. Centering the bubble corrects tilt. If you also shifted the couch, check the axis offset and align the surface again. Inspecting the vial or tank switches from Walk to the orbit camera.
+
+### Compare the moving chamber with a fixed detector
+
+1. Start with the assembled, level tank at 100 cm water SSD and 5 cm cavity depth. Collapse **Tank setup**. Open **Reference detector**, choose **Mount detector**, then **Connect cable**.
+2. Choose **Inspect detector**. The violet point marks the reference above the water. The gold point marks the moving chamber. Watch the violet dot in the beam’s-eye view as you change **Reference X** to −6 cm. The reference is now outside the field and **Save pair** is disabled.
+3. Choose **Reset position** and set **Output change** to +5%. The synthetic moving and fixed readings rise to 231.00 and 105.00 a.u. The corrected signal is 231 × 100 ÷ 105 = **220.00 a.u.** Choose **Save pair**.
+4. Change **Cavity depth** to 10 cm. The moving reading falls to 178.50 a.u. while the fixed reference stays at 105.00 a.u. Save another pair. Open **Pairs** to compare the two snapshots or download their CSV.
+
+The comparison has its own output setting and log. Ordinary scans, PDD plots and electrometer exposures keep their usual values. Only **Save pair** adds a comparison row. Removing the detector or resetting the scan keeps saved pairs. You can still reach them from **Equipment → Reference pairs** after leaving the assembly exercise. **Clear pairs**, **Reset lab** and page reload discard them.
+
 ## Try a water scan
 
 1. Open **Equipment → Set up water scan**. This replaces the couch equipment, sets gantry to 0° and puts the water surface at isocenter. The gold dot marks the chamber cavity center.
@@ -185,3 +211,19 @@ Required Notice: Copyright 2026 Gabriel Melendez-Corres (MPVL)
 MPVL is available under the [PolyForm Noncommercial License 1.0.0](LICENSE). You can use, modify and share the lab for noncommercial purposes. When sharing copies, include the license text or [official license URL](https://polyformproject.org/licenses/noncommercial/1.0.0) and the required notice above. For uses outside the license, please request permission first.
 
 Three.js, Lucide, Feather and Inter retain their respective licenses. The build includes the license files in `dist/` and embeds the terms in the standalone HTML.
+
+## Explore the room
+
+Open **Studio** to adjust the graphics budget, change room illumination, slide the door or show rendering diagnostics. The standard budget preserves the original WebGL resolution policy. Low reduces the pixel cap on large screens. See [performance notes](PERFORMANCE.md) for interpretation and hardware limitations.
+
+Choose **Walk** in the viewport for first-person inspection. Use WASD or the step buttons to move, drag or use the arrow keys to look and press C to crouch. Optional **Lock mouse** captures the pointer until Escape. **Exit walk** returns to the laboratory camera. Studio offers a ZQSD layout, eye height, speed and field of view. Numeric controls and logs remain available in both modes.
+
+In **Equipment**, select an item and choose **Position in vault**. Drag the mint handle or focus it and press arrow keys. Shift gives whole-centimeter snapping. **Turn 90°**, **Center**, **Undo** and **Redo** act on the selected item. Use the numeric controls for height or arbitrary angles. When looking along the placement plane, tilt the view or use keys. Finish positioning before changing the setup.
+
+## Repeat a troubleshooting exercise
+
+Open **QA → Repeatable QA practice**. Enter a whole set number from 1 to 999999, then choose **Start practice**. Each of the ten temporary stations starts with one hidden equipment fault. Vary the setup, record observations, then reveal and record again. **Retry** restores the original station. **Next** advances after reveal. **End set** restores your vault. Share the set number and version to repeat the sequence. Existing room laser examples remain separate.
+
+## Spatial sound
+
+Open **Studio → Spatial sound** and enable sound to hear a direct speaker test. Compare **Speaker test** with **Test at isocenter** to check distance attenuation. Both use the Instruments slider. Adjust equipment and instrument levels separately. Try rotating the gantry, moving the door or recording the chamber. A caption identifies the event and approximate distance. Uncheck **Enable sound** for master mute. Sound starts off on each page load. The cues are illustrative and do not indicate radiation delivery.

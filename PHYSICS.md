@@ -41,7 +41,7 @@ For a parallel plane a distance d from the source, similar triangles give **widt
 | Item | Modeled reference | Height above base |
 | --- | --- | ---: |
 | Solid water | Top center of five 2 cm slabs | 10 cm |
-| Water phantom | Water surface center | 31 cm |
+| Water phantom | Surface above the inner floor center, or floor center when empty | 1 cm + fill when level |
 | Ball-bearing phantom | Ball center | 5 cm |
 | Farmer-type chamber | Nominal cavity center | 0.4 cm |
 | Ruler | Top center | 0.3 cm |
@@ -87,11 +87,23 @@ The [AAPM Medical Physics Practice Guideline 8.b](https://pmc.ncbi.nlm.nih.gov/a
 
 ## Water scan geometry
 
-The water occupies a 41 × 41 cm square in tank coordinates from 1 to 31 cm above the base. The depth control places the nominal cavity center between these planes. The endpoints represent point locations. The chamber body can intersect the surface or tank floor. The gold dot and dashed vertical guide are visible through the opaque tank for inspection.
+The inner floor is 1 cm above the base. The level tank has a 41 × 41 cm inner footprint and a water column F from 0 to 30 cm. The quick preset and tray tank use F = 30 cm. The assembly exercise displays 41 × 41 × F / 1000 liters, ignoring displacement by the instruments. Filling and draining change the surface height without moving the cavity. With an empty tank, the floor remains available for positioning and ODI. Water SSD and depth are undefined. The idealized ODI envelope excludes the scanning rail and cable.
+
+The mount initially places the cavity center 26 cm above the tank base. The vertical carriage can travel from 1 to 31 cm above the base. The depth control limits the nominal cavity center to the current water column. The endpoints represent point locations. The chamber body can intersect the surface or tank floor. The gold dot and dashed vertical guide are visible through the opaque tank for inspection.
 
 - Vertical depth = water surface room Z − cavity center room Z. Changing depth adjusts only the chamber base height. Depth is unavailable outside the rotated water footprint. Above and below the volume the panel reports the gap.
 - For gantry 0° or 360°, the central ray follows room X = Y = 0. Water SSD = 100 cm − water surface room Z when this ray intersects the inner square. The chamber offset from the axis is √(X² + Y²) at the cavity center. On axis, source-to-cavity distance equals water SSD plus depth.
 - At other gantry angles the panel keeps vertical depth and suppresses the scan SSD and offset. It does not model an oblique scan. ODI still uses the first intersected envelope, including the 42 cm outer tank width.
+
+### Tank leveling
+
+The assembly starts level. The two controls are signed height differences across opposite supports spaced 400 mm apart along the tank axes. Each pair moves symmetrically about the center. The pivot is the inner floor center. A positive difference raises the positive end and moves the bubble toward that end. The bubble travel is illustrative. The supports, vial, rail and cable are outside the ODI model.
+
+For differences X and Y in millimeters, let a = X / 400, b = Y / 400 and c = √(1 − a² − b²). Room up has components (a, c, −b) in local renderer coordinates. The angle from vertical is arccos(c). The mounted chamber follows the tilted rail. At distance L above the pivot along the rail, its lateral displacement from the pivot is L × √(a² + b²). At the starting depth L = 25 cm. The +2.4 and −1.8 mm example gives 0.430° and 1.875 mm of displacement. The panel reports distance from the beam axis, which also depends on positioning.
+
+The fill setting F always specifies volume through the equivalent level depth. The free surface stays horizontal. When all corners are wet its vertical height H above the pivot is c × F. At a tank location (x, y) in centimeters, the local water thickness along the tank normal is max(0, (H − a × x − b × y) / c). For partial floor coverage, [level.js](src/level.js) clips the wet footprint, integrates this linear thickness over triangles and finds H by bisection to preserve volume. The ±3 mm adjustment range keeps the modeled full surface below the rim. Water SSD is unavailable where the central ray meets dry floor. The model assumes static equilibrium with no sloshing or meniscus.
+
+Both screw differences must be zero to use the vertical depth control or acquire readings. This exact constraint keeps the synthetic profile within its original geometry. It is a simulator convention with no clinical tolerance implied.
 
 ## Synthetic chamber exercise
 
@@ -103,9 +115,17 @@ The [IAEA training slides on depth dose](https://gnssn.iaea.org/main/FNRBA/Activ
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Signal (a.u.) | 50 | 175 | 225 | 245 | 250 | 244 | 220 | 170 | 130 | 100 | 77 | 59 |
 
-Recording requires an overhead beam, a cavity center in the water on the central axis, 100 cm water SSD, centered 10 × 10 cm jaws, fully retracted leaves and no ruler. Other configurations have no profile. Unmodeled variables such as chamber yaw have no effect on the signal.
+Recording requires a full, level tank and, in the assembly exercise, a mounted chamber with a connected cable. The cable is a binary connection with no electrical model. The profile also requires an overhead beam, a cavity center in the water on the central axis, 100 cm water SSD, centered 10 × 10 cm jaws, fully retracted leaves and no ruler. Other configurations have no profile. Unmodeled variables such as chamber yaw have no effect on the signal.
 
 Each depth on the 0.1 cm grid has one repeatable value. The model peak is at 2 cm. After recording that reference, **synthetic PDD(d) = 100 × signal(d) / signal(2 cm)**. For example, the 10 cm reading gives 100 × 170 / 250 = 68%. Using the largest available sample without the reference could incorrectly mark a deeper point as 100%. Lines between recorded points are visual guides only.
+
+### Fixed reference detector
+
+The optional left-rim arm places a synthetic point detector at tank coordinates (X, Y, 35 cm), initially (−3, 2, 35) cm. A full, level tank puts this point 4 cm above the water. It follows tank movement, yaw and tilt independently of chamber depth. The point marker stays visible through the apparatus as an inspection aid. Like the scanning hardware, the reference assembly is excluded from the idealized ODI envelopes.
+
+[detector.js](src/detector.js) transforms the point into the collimator frame. For renderer coordinates (x, y, z) there, the projected point at isocenter is (x, −z) × 100 / (100 − y). The nominal projection is (−3.125, 2.0833) cm. A connected overhead reference responds if the point lies inside both the jaws and the open leaf pair. Leaf rows include their lower edge and exclude their upper edge. The calculation ignores the light switch, displayed marker size, attenuation, shadowing, field gradients and penumbra.
+
+The output change p is an invented common multiplier k = 1 + p / 100, adjustable from −10% to +10%. The fixed response R = 100 × k a.u. is uniform in the opening. The moving response M = S(d) × k uses the existing synthetic depth signal under its usual setup constraints. Either channel can show its own valid reading independently. A pair requires both. The corrected value M × 100 / R recovers S(d) exactly in this ideal model. This exercise uses a separate log and leaves the existing 2 cm PDD normalization and charge readings unchanged.
 
 ## Virtual electrometer
 
@@ -148,3 +168,13 @@ With **Set up water scan**, changing depth from 5 to 15 cm moves the center from
 - [Millennium 120 MLC study, background](https://pmc.ncbi.nlm.nih.gov/articles/PMC5651554/) describes the projected leaf widths and field extent.
 
 These sources inform selected design parameters. The simulator does not reproduce every mechanical dimension or operating constraint of a commercial system.
+
+## Immersive display
+
+The viewer position, room lights, door and rendering budgets do not enter physical calculations. Walk bounds are approximate horizontal clearances. They ignore height and cannot assess machine safety. Opening the illustrative door does not enable or inhibit simulated exposures.
+
+The positioning handle unprojects a pointer ray to the plane through the current reference, maps it through the inverse couch transform and applies the local displacement to numeric X and Y. Near-parallel rays are rejected. Existing travel limits and 0.1 cm increments apply. Center sets local X and Y to zero. No placement action infers clinical alignment.
+
+## Repeatable practice sets
+
+The ten non-laser QA stations use the existing hidden fault models. Each starts at its default setpoints. For zero-based station i the initial positive integer state is the set number plus 1,000,000 × i. Each draw multiplies the state by 48,271 modulo 2,147,483,647 and divides by that modulus. Skip the first draw, then use three draws to choose fault, integer magnitude from 1 through the control maximum and sign. The log identifies the set and station. The number reproduces the initial fault, not later edits. This is a deterministic teaching sequence with no clinical scoring or statistical interpretation.

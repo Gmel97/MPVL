@@ -243,3 +243,20 @@ export function runCheck(id, q) {
     default: throw new Error('Unknown QA procedure')
   }
 }
+
+// Each station has an independent reproducible stream. Replaying a station does
+// not depend on which controls were used or how many steps the learner took.
+export const stations = Object.keys(checks)
+export function practiceStation(seed, index) {
+  if (!Number.isInteger(seed) || seed < 1 || seed > 999999 ||
+      !Number.isInteger(index) || !stations[index]) throw new RangeError('Invalid practice station')
+  const id = stations[index], values = defaults(id)
+  let state = seed + 1000000 * index
+  function random() {
+    state = (state * 48271) % 2147483647
+    return state / 2147483647
+  }
+  random()
+  hiddenFault(id, values, random)
+  return { id, values, hidden:true, seed, index }
+}

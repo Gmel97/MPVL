@@ -10,11 +10,11 @@ The vault, automated water scan, virtual electrometer, QA exercises and dual ren
 
 ## Immersive development sequence
 
-Start immersive work with **Phase 3.8, performance profiling**, before adding substantial visual complexity. Follow sections 5, 6 and 13 of IMMERSIVE_ROADMAP.md. Audit the architecture, distinguish existing features from gaps, propose modular changes and establish a repeatable baseline. Add developer diagnostics and run the nine benchmark scenarios. Apply only low-risk optimizations supported by measurements and repeat the benchmarks.
+Initial implementations of Phases 3.8–3.13 are recorded in ROADMAP.md. Read ARCHITECTURE.md, PERFORMANCE.md and ASSETS.md before extending them. Revisit Phase 3.8 profiling before adding substantial visual complexity. Follow sections 5, 6 and 13 of IMMERSIVE_ROADMAP.md. Audit the architecture, distinguish existing features from gaps, propose modular changes and establish a repeatable baseline. Add developer diagnostics and run the nine benchmark scenarios. Apply only low-risk optimizations supported by measurements and repeat the benchmarks.
 
-Record procedures, hardware, renderer, frame-time percentiles, resource use, idle activity and limitations in PERFORMANCE.md. Label estimates and unavailable metrics. Low, Standard and High are proposed targets distinct from the existing Auto, Smooth and CPU choices. Never report software WebGL results as physical GPU measurements.
+Record procedures, hardware, renderer, frame-time percentiles, resource use, idle activity and limitations in PERFORMANCE.md. Label estimates and unavailable metrics. Low, Standard and High are pixel budgets distinct from the existing Auto, Smooth and CPU choices. Never report software WebGL results as physical GPU measurements.
 
-Later milestones cover visual realism (3.9), optional first-person navigation (3.10), equipment handling (3.11), procedural troubleshooting (3.12) and spatial audio (3.13). Keep the following constraints throughout.
+Immersive milestones cover visual realism (3.9), optional first-person navigation (3.10), equipment handling (3.11), procedural troubleshooting (3.12) and spatial audio (3.13). Keep the following constraints throughout.
 
 - Separate science, rendering and interaction. Laboratory and immersive modes must share one authoritative setup and measurement history. Preserve orbital and preset views, accessible controls, precise numeric entry, plots, QA and exports when switching modes.
 - Keep equipment placement deterministic. Model reproducible faults through documented physical quantities. Run expensive calculations independently of frame timing, using workers where beneficial. Camera, graphics quality, audio and input mode must never change measurements or acquisition timing.

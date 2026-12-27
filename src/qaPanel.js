@@ -12,7 +12,7 @@ export function qaMenu(id, count) {
     </select><button class="border" data-act="logQA">Log (${count})</button></div>`
 }
 
-export function benchPanel({ id, values, hidden }, slider, btn, row) {
+export function benchPanel({ id, values, hidden, seed }, slider, btn, row) {
   const { inputs, task } = checks[id]
   function input([key, field]) {
     if (field.options)
@@ -25,10 +25,10 @@ export function benchPanel({ id, values, hidden }, slider, btn, row) {
     <p class="qaNote">Practice setup · Leave QA to restore your vault.</p>
     <p>${task}</p>
     <div id="instrument"></div>
-    ${row(btn('saveQA', 'Record'), hidden ? btn('revealQA', 'Reveal') : btn('faultQA', 'Add fault'), btn('resetQA', 'Reset test'))}
+    ${row(btn('saveQA', 'Record'), hidden ? btn('revealQA', 'Reveal') : seed ? '' : btn('faultQA', 'Add fault'), seed ? '' : btn('resetQA', 'Reset test'))}
     ${hidden ? '<p>One error is hidden. Change the setup to investigate, then reveal the setting.</p>' : ''}
     ${entries.filter(([, f]) => f.fault == null).map(input).join('')}
-    ${hidden ? '' : btn('hiddenQA', 'Try a hidden error', 'action') + '<h3>Simulated errors</h3>' +
+    ${hidden ? '' : (seed ? '' : btn('hiddenQA', 'Try a hidden error', 'action')) + '<h3>Simulated errors</h3>' +
       entries.filter(([, f]) => f.fault != null).map(input).join('')}
   </section>`
 }
@@ -40,10 +40,11 @@ export function readingsPanel({ id, values, result }) {
       `<div class="line">${name}<output>${fmt(value)}</output></div>`).join('')}`
 }
 
-export function snapshot({ id, values, result, hidden }) {
+export function snapshot({ id, values, result, hidden, seed, index }) {
   const { title, inputs } = checks[id]
   const settings = Object.entries(values).filter(([key]) => !hidden || inputs[key].fault == null)
     .map(([key, value]) => [inputs[key].label, value, inputs[key].unit].filter(v => v !== undefined).join(' '))
+  if (seed) settings.unshift('Set ' + seed + ' station ' + (index+1))
   if (hidden) settings.push('Hidden error')
   const setup = settings.join(' · ')
   return { title, setup, metrics: { ...result.metrics } }

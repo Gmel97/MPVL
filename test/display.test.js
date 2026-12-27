@@ -41,3 +41,24 @@ test('First-surface mask is independent of display and aperture, sensitive to mo
   setWaterDepth(s, 10)
   assert.notEqual(lightMaskKey(s), tank)
 })
+
+import { Frustum, PerspectiveCamera, Vector3 } from 'three'
+import { clipFace, clipGuide } from '../src/display.js'
+
+test('Walk beam faces and guides clip at the eye and screen edges before projection', () => {
+  const camera = new PerspectiveCamera(66, 1, 1, 2400)
+  const { planes } = new Frustum().setFromProjectionMatrix(camera.projectionMatrix)
+  const a = new Vector3(-.2, 0, -2), b = new Vector3(.2, 0, -2)
+  const c = new Vector3(.2, .2, 1), d = new Vector3(-.2, .2, 1)
+  assert.deepEqual(clipFace([c,d,new Vector3(0,0,2)], planes), [])
+  assert.equal(clipGuide(c,d,planes), null)
+  const face = clipFace([a,b,c,d],planes)
+  assert.equal(face.length,4)
+  const segment = clipGuide(a,d,planes)
+  assert.ok(Math.abs(segment[1].z + 1) < 1e-9)
+  assert.equal(d.z,1)
+  const wide = clipGuide(new Vector3(-300,0,-2),new Vector3(300,0,-2),planes)
+  for (const vertex of [...face,...segment,...wide]) {
+    assert.ok(vertex.clone().project(camera).toArray().every(v => Math.abs(v) <= 1+1e-9))
+  }
+})

@@ -1,6 +1,7 @@
+import { detectorPosition } from './detector.js'
 // Shared camera, optical guides and labels with a CPU rasterizer fallback.
 // The scene graph and all setup mathematics are independent of this renderer.
-import { Matrix4, Vector3, PerspectiveCamera } from 'three'
+import { Frustum, Matrix4, Vector3, PerspectiveCamera } from 'three'
 import {
   reference,
   laserIntersection,
@@ -16,7 +17,7 @@ import {
   floor,
 } from './geometry.js'
 import { webglRenderer } from './webgl.js'
-import { displaySize, lightMaskKey } from './display.js'
+import { clipFace, clipGuide, displaySize, lightMaskKey } from './display.js'
 import { createVault } from './vault.js'
 const vec = (...p) => new Vector3(...p)
 const tags = { floor: 1, lit: 2, water: 3, glass: 4, target: 5 }
@@ -31,6 +32,9 @@ export function renderer(canvas, onLoss) {
   layer.id = 'vaultGL'
   layer.setAttribute('aria-hidden', 'true')
   canvas.before(layer)
+  const geometries = new Set()
+  scene.root.traverse(o => { if (o.isMesh) geometries.add(o.geometry) })
+  const stats = { lighting: 1, geometries: geometries.size, profile: 'standard', enabled: false }
   let gpu = null, failed = false
 
   function contextLost() {
@@ -41,6 +45,7 @@ export function renderer(canvas, onLoss) {
   }
 
   function setMode(mode) {
+    stats.gpu = null
     const smooth = mode === 'smooth'
     if (mode !== 'cpu' && !failed && gpu?.smooth !== smooth) {
       // Antialiasing is fixed at context creation. Swap only the WebGL canvas
@@ -55,7 +60,7 @@ export function renderer(canvas, onLoss) {
           failIfMajorPerformanceCaveat: true,
         })
         if (!gl) throw new Error('WebGL 2 unavailable')
-        const renderer = webglRenderer(gl, scene, tags)
+        const renderer = webglRenderer(gl, scene, tags, stats)
         const aa = gl.getContextAttributes().antialias
         layer.removeEventListener('webglcontextlost', contextLost)
         layer.replaceWith(next)
@@ -109,6 +114,9 @@ export function renderer(canvas, onLoss) {
   function draw(mesh) {
     let { position, normal } = mesh.geometry.attributes,
       idx = mesh.geometry.index?.array
+    stats.calls++
+    stats.triangles += (idx?.length ?? position.count) / 3
+    if (scratch.length < position.count * 4 + 8) scratch = new Float32Array(position.count * 4 + 8)
     let P = position.array,
       N = normal.array,
       M = mesh.matrixWorld.elements,
@@ -282,7 +290,7 @@ export function renderer(canvas, onLoss) {
           Z = ez + d * (m[2] * rx + m[6] * ry - m[10])
         let tag = types[p],
           color = colors[p],
-          light = shade[p]
+          light = shade[p] * stats.lighting
         let occ = 0
         if (!quick && tag !== 2) {
           for (let t = 0; t < 8; t++) {
@@ -375,15 +383,17 @@ export function renderer(canvas, onLoss) {
     }
     ctx.putImageData(im, 0, 0)
   }
+  const frustum = new Frustum(), projectionView = new Matrix4()
   function point(p) {
     let v = p.clone().applyMatrix4(camera.matrixWorldInverse)
     return [W / 2 - (f * v.x) / v.z, H / 2 + (f * v.y) / v.z, -v.z]
   }
   // Depth test line segments against the solid model
   function line(a, b, color, width = 1, dash = false, through = false) {
-    let [x, y, z] = point(a),
-      [u, v, d] = point(b)
-    if (z < 1 || d < 1) return
+    const segment = clipGuide(a, b, frustum.planes)
+    if (!segment) return
+    const [x, y, z] = point(segment[0]),
+      [u, v, d] = point(segment[1])
     if (!layer.hidden && !through) return gpu.line(x, y, z, u, v, d, color, width, dash)
     let n = Math.min(2500, Math.ceil(Math.hypot(u - x, v - y) / 2)) || 1
     ctx.beginPath()
@@ -403,6 +413,17 @@ export function renderer(canvas, onLoss) {
     if (dash) ctx.setLineDash([5, 5])
     ctx.stroke()
     ctx.setLineDash([])
+  }
+  function detectorMarker(x, y, scale, color) {
+    ctx.strokeStyle = '#182631'
+    ctx.lineWidth = 2 * scale
+    ctx.beginPath()
+    ctx.arc(x, y, 6 * scale, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.fillStyle = color
+    ctx.beginPath()
+    ctx.arc(x, y, 4.5 * scale, 0, Math.PI * 2)
+    ctx.fill()
   }
   function overlay(s, scale) {
     if (s.laser) {
@@ -461,14 +482,13 @@ export function renderer(canvas, onLoss) {
         for (let i = 0; i < 4; i++) {
           let a = corners[i],
             b = corners[(i + 1) % 4]
+          const face = clipFace([
+            beam(...a, 53.3), beam(...b, 53.3), beam(...b, depth), beam(...a, depth),
+          ], frustum.planes)
+          if (face.length < 3) continue
           ctx.beginPath()
-          for (let [p, d] of [
-            [a, 53.3],
-            [b, 53.3],
-            [b, depth],
-            [a, depth],
-          ]) {
-            let [x, y] = point(beam(...p, d))
+          for (const vertex of face) {
+            const [x, y] = point(vertex)
             ctx.lineTo(x, y)
           }
           ctx.fill()
@@ -492,16 +512,13 @@ export function renderer(canvas, onLoss) {
       }
       let [x, y, d] = point(center)
       if (d > 0 && (submerged || !layer.hidden || d * zbuf[Math.round(y) * W + Math.round(x)] > 1.01)) {
-        ctx.strokeStyle = '#182631'
-        ctx.lineWidth = 2 * scale
-        ctx.beginPath()
-        ctx.arc(x, y, 6 * scale, 0, Math.PI * 2)
-        ctx.stroke()
-        ctx.fillStyle = '#ffca73'
-        ctx.beginPath()
-        ctx.arc(x, y, 4.5 * scale, 0, Math.PI * 2)
-        ctx.fill()
+        detectorMarker(x, y, scale, '#ffca73')
       }
+    }
+    const fixed = detectorPosition(s)
+    if (fixed && frustum.containsPoint(fixed)) {
+      const [x, y] = point(fixed)
+      detectorMarker(x, y, scale, '#ce97ff')
     }
     if (s.objects.bb) {
       let [x, y, d] = point(reference(s, 'bb'))
@@ -549,10 +566,13 @@ export function renderer(canvas, onLoss) {
       }
     }
   }
-  function render(s, cam, m, k, quick) {
+  function render(s, cam, m, k, quick, walk) {
     let { clientWidth: w, clientHeight: h } = canvas
-    const { width, height, scale } = displaySize(w, h, devicePixelRatio, quick, !layer.hidden)
+    stats.calls = stats.triangles = stats.visible = 0
+    stats.textures = layer.hidden ? 0 : 1
+    const { width, height, scale } = displaySize(w, h, devicePixelRatio, quick, !layer.hidden, stats.profile)
     size(width, height)
+    camera.fov = walk?.fov ?? 33
     camera.aspect = W / H
     camera.updateProjectionMatrix()
     f = H / (2 * Math.tan(camera.fov * rad * 0.5))
@@ -561,10 +581,13 @@ export function renderer(canvas, onLoss) {
       .set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el))
       .multiplyScalar(dist)
       .add(target)
-    camera.lookAt(target)
+    if (walk) {
+      eye.set(walk.x,walk.y,walk.z)
+      camera.rotation.set(walk.pitch,-walk.yaw,0,'YXZ')
+    } else camera.lookAt(target)
     camera.updateMatrixWorld()
     world = camera.matrixWorld.elements
-    scene.update(s, eye, m, k)
+    scene.update(s, eye, m, k, stats.door)
     const maskKey = s.light && lightMaskKey(s)
     const sourceView = s.light && beamFrame(s)
       .multiply(new Matrix4().makeTranslation(0, SAD, 0))
@@ -574,17 +597,19 @@ export function renderer(canvas, onLoss) {
       if (s.light) depthMap(maskKey, sourceView)
       zbuf.fill(0)
       scene.root.traverseVisible((o) => {
-        if (o.isMesh) draw(o)
+        if (o.isMesh) { stats.visible++; draw(o) }
       })
       paint(s, quick)
     } else {
       ctx.clearRect(0, 0, W, H)
       gpu.render(s, camera, f, maskKey, sourceView)
     }
+    frustum.setFromProjectionMatrix(projectionView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     overlay(s, scale)
     if (!layer.hidden) gpu.flush()
     return camera
   }
+  render.stats = stats
   render.setMode = setMode
   return render
 }

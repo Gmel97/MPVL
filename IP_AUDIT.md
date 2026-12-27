@@ -34,3 +34,7 @@ Feedback and error detection warrant attention even though several listed elemen
 - Updated the build to ship the notice inventory and supplemental MIT text, preserve the project notice in the script and distribute the disclaimer. Added regression coverage. No equipment, physics, dependencies or license terms changed.
 - Added a read-only GitHub Actions report and local `npm run licenses` command. It screens lockfile declarations against reviewed versions and licenses without installing packages. A synthetic license change triggered a warning. Reviewers must inspect actual upstream files, assets and permissions. Warnings are advisory. Hosted execution remains to be observed.
 - Rebuilt with `npm test`. All six test files passed, comprising 36 tests. Offline Chromium smoke checks covered both distributions, guide visibility, software WebGL and CPU rendering, couch movement, 105 cm optical distance, a 5 mm laser exercise and reset to 100 cm. These checks do not establish clinical accuracy or hardware GPU coverage.
+
+## Immersive update
+
+Low concern for the reviewed assets. The new room geometry, placement controls and procedural effects have local provenance in ASSETS.md. The Three.js geometry merge utility is covered by the existing MIT notice. The numbered sets sequence existing apparatus faults and record observations. They add no patient chart, treatment record, clinical scoring or diagnostic recommendations. The existing patent review limitations still apply.

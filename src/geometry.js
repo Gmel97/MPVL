@@ -1,4 +1,5 @@
 // cm, degrees. Renderer axes are room X, Z, -Y respectively.
+import { tankFloor, waterWidth, tilted, tiltFrame, surfaceRise } from './level.js'
 import { Vector3, Matrix4, Box3, Ray } from 'three'
 export const rad = Math.PI / 180,
   SAD = 100,
@@ -11,7 +12,8 @@ export const items = {
   ruler: ['Ruler', 30, 0.3, 3, 0.3],
 }
 // Inner water volume, excluding the rim and the 1 cm tank floor.
-export const waterWidth = 41, waterDepth = 30
+export { waterWidth }
+export const waterDepth = 30
 export const pairs = Array.from({ length: 60 }, (_, i) => {
   let y = i < 10 ? i - 20 : i < 50 ? (i - 30) / 2 : i - 40
   return [y, y + (i < 10 || i >= 50 ? 1 : 0.5)]
@@ -60,16 +62,35 @@ export const couch = (s) =>
   new Matrix4().makeRotationY(rad * s.rot).multiply(new Matrix4().makeTranslation(s.x, s.z, -s.y))
 export const equipment = (s, key) => {
   let o = s.objects[key]
-  return couch(s)
+  if (key === 'chamber' && o.mounted && tilted(s))
+    return equipment(s, 'water').multiply(new Matrix4().makeTranslation(0, o.h - s.objects.water.h, 0))
+  const frame = couch(s)
     .multiply(new Matrix4().makeTranslation(o.x, o.h, -o.y))
     .multiply(new Matrix4().makeRotationY(rad * o.r))
+  return key === 'water' && tilted(s) ? frame.multiply(tiltFrame(o)) : frame
 }
-export const reference = (s, key) => v(0, items[key][4], 0).applyMatrix4(equipment(s, key))
+export const tankExercise = s => s.objects.water?.fill != null
+export const waterFill = s => s.objects.water ? s.objects.water.fill ?? waterDepth : 0
+export function reference(s, key) {
+  const frame = equipment(s, key)
+  if (key !== 'water') return v(0, items[key][4], 0).applyMatrix4(frame)
+  const point = v(0, tankFloor, 0).applyMatrix4(frame)
+  point.y += tilted(s) ? surfaceRise(s.objects.water) : waterFill(s)
+  return point
+}
+
 export function align(s, key) {
-  let o = s.objects[key]
+  const o = s.objects[key]
+  if (tilted(s) && (key === 'water' || (key === 'chamber' && o.mounted))) {
+    const p = reference(s, key).applyMatrix4(couch(s).invert())
+    s.x = -p.x
+    s.y = p.z
+    s.z = -p.y
+    return
+  }
   s.x = -o.x
   s.y = -o.y
-  s.z = -o.h - items[key][4]
+  s.z = -o.h - (key === 'water' ? tankFloor + waterFill(s) : items[key][4])
 }
 export function source(s) {
   return v(0, SAD, 0).applyMatrix4(gantry(s))
@@ -82,10 +103,16 @@ export function measure(s) {
   let ray = new Ray(src, src.clone().normalize().negate()),
     distance = Infinity,
     name = ''
-  function hit(frame, min, max, label) {
+  function hit(frame, min, max, label, ceiling = Infinity) {
     const p = ray.clone().applyMatrix4(frame.clone().invert()).intersectBox(new Box3(min, max), v())
     if (!p) return
-    let d = p.applyMatrix4(frame).distanceTo(src)
+    p.applyMatrix4(frame)
+    if (p.y > ceiling) {
+      if (ray.direction.y >= 0) return
+      ray.at((ceiling - src.y) / ray.direction.y, p)
+      if (!new Box3(min, max).containsPoint(p.clone().applyMatrix4(frame.clone().invert()))) return
+    }
+    let d = p.distanceTo(src)
     if (d < distance) {
       distance = d
       name = label
@@ -94,7 +121,16 @@ export function measure(s) {
   hit(couch(s), v(-26, -5, -62), v(26, 0, 166), 'Couch')
   for (let key in s.objects) {
     let [label, w, h, d] = items[key]
-    if (key === 'water') h = items.water[4]
+    if (key === 'water') {
+      h = tankFloor + waterFill(s)
+      if (tilted(s)) {
+        const frame = equipment(s, key)
+        const min = v(-w/2, 0, -d/2)
+        hit(frame, min, v(w/2, tankFloor, d/2), label)
+        if (waterFill(s)) hit(frame, min, v(w/2, items.water[2], d/2), label, reference(s, key).y)
+        continue
+      }
+    }
     let l = key === 'chamber' ? -2 : -w / 2
     hit(equipment(s, key), v(l, 0, -d / 2), v(l + w, h, d / 2), label)
   }
@@ -103,8 +139,9 @@ export function measure(s) {
 
 // The depth exercise uses a vertical central axis. All poses share the couch frame.
 export function setWaterDepth(s, depth) {
-  const surface = s.objects.water.h + items.water[4]
-  s.objects.chamber.h = surface - clamp(depth, 0, waterDepth) - items.chamber[4]
+  if (tilted(s)) return
+  const surface = s.objects.water.h + tankFloor + waterFill(s)
+  s.objects.chamber.h = surface - clamp(depth, 0, waterFill(s)) - items.chamber[4]
 }
 
 export function setupWaterScan(s) {
@@ -118,24 +155,55 @@ export function setupWaterScan(s) {
   setWaterDepth(s, 5)
 }
 
+// In the assembly exercise, the carriage moves independently of the water level.
+export function setupTank(s) {
+  setupWaterScan(s)
+  delete s.objects.chamber
+  s.active = 'water'
+  s.refDrift = 0
+  Object.assign(s.objects.water, { fill: 0, riseX: 0, riseY: 0 })
+  s.z -= 5
+}
+
+export function mountChamber(s) {
+  const { x, y, h, r } = s.objects.water
+  s.objects.chamber = { x, y, h: h + items.water[4] - 5 - items.chamber[4], r,
+    mounted: true, connected: false }
+}
+
+// Tank edits carry the assembly. Moving the chamber off the rail releases the plug.
+export function updateMount(s, lift = 0) {
+  const { water, chamber } = s.objects
+  if (water?.fill == null || !chamber?.mounted) return
+  if (s.active === 'water') {
+    Object.assign(chamber, { x: water.x, y: water.y, r: water.r, h: chamber.h + lift })
+  }
+  const height = chamber.h + items.chamber[4] - water.h
+  if (height < tankFloor - 1e-9 || height > items.water[4] + 1e-9 ||
+      ['x', 'y', 'r'].some(k => chamber[k] !== water[k])) {
+    chamber.mounted = chamber.connected = false
+  }
+}
+
 export function waterSetup(s) {
   if (!s.objects.water || !s.objects.chamber) return null
+  const fill = waterFill(s)
   const surface = reference(s, 'water')
   const center = reference(s, 'chamber')
   const toTank = equipment(s, 'water').invert()
-  function overWater(point) {
-    const p = point.clone().applyMatrix4(toTank)
+  const local = center.clone().applyMatrix4(toTank)
+  function overWater(p) {
     return Math.max(Math.abs(p.x), Math.abs(p.z)) <= waterWidth / 2 + 1e-9
   }
   const vertical = s.g % 360 === 0
-  const entry = v(0, surface.y, 0)
-  const depth = overWater(center) ? surface.y - center.y : null
+  const entry = v(0, surface.y, 0).applyMatrix4(toTank)
+  const depth = fill && overWater(local) ? surface.y - center.y : null
   return {
     vertical,
-    ssd: vertical && overWater(entry) ? SAD - surface.y : null,
+    ssd: fill && vertical && overWater(entry) && entry.y >= tankFloor - 1e-9 ? SAD - surface.y : null,
     offset: vertical ? Math.hypot(center.x, center.z) : null,
     depth,
-    submerged: depth != null && depth >= -1e-9 && depth <= waterDepth + 1e-9,
+    submerged: depth != null && depth >= -1e-9 && local.y >= tankFloor - 1e-9,
     center,
     surface,
   }

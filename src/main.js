@@ -1,3 +1,10 @@
+import { compareSignals, comparisonCsv, detectorHome, detectorPosition, detectorProjection } from './detector.js'
+import { detectorPanel, reviewPairs, syncDetector } from './detectorPanel.js'
+import { maxRise, tilted, tankSlope, vialCenter } from './level.js'
+import { audioPanel } from './audio.js'
+import { positionTool } from './placement.js'
+import { walkMode } from './walk.js'
+import { diagnostics } from './diagnostics.js'
 import { Vector3 } from 'three'
 import {
   Box,
@@ -45,19 +52,26 @@ import {
   aperture,
   measure,
   setupWaterScan,
+  setupTank,
+  mountChamber,
+  updateMount,
+  tankExercise,
+  waterFill,
+  waterWidth,
   setupLaserQA,
   laserCheck,
   waterSetup,
   waterDepth,
   setWaterDepth,
   reference,
+  equipment,
   align,
   clamp,
   rad,
 } from './geometry.js'
 import { depthPlan, DepthScan } from './depthScan.js'
 import { peakDepth, sample, series, scanCsv, maxMU, expose, exposureSeries, exposureCsv } from './dosimetry.js'
-import { checks, defaults, applyFault, hiddenFault, runCheck } from './qa.js'
+import { checks, defaults, applyFault, hiddenFault, runCheck, practiceStation, stations } from './qa.js'
 import { qaMenu, benchPanel, readingsPanel, snapshot, logPanel, logCsv } from './qaPanel.js'
 import { laserPlot } from './laserPlot.js'
 import { plot } from './plot.js'
@@ -135,6 +149,7 @@ const scene = $('#scene'),
   dialog = $('dialog')
 const readings = new Map()
 const exposures = []
+const detectorLog = []
 let electrometer = false, mu = 100, held = null
 const defaultScan = { start: 0, end: waterDepth, step: 1 }
 let scanSettings = { ...defaultScan }
@@ -155,6 +170,17 @@ let s = initial(),
   fast = false
 const num = (v) => +v.toFixed(2),
   fmt = (v) => v.toFixed(1)
+const audio = audioPanel()
+const placement = positionTool(() => s, quick => {
+  scanner.reset()
+  updateMount(s)
+  sync(quick)
+  if (quick) audio.placement(s)
+})
+const walk = walkMode(scene, () => s, invalidate)
+const report = diagnostics(scene, render.stats, invalidate)
+$('#lighting').onchange = e => { render.stats.lighting = +e.target.value; invalidate() }
+$('#door').onchange = e => { render.stats.door = e.target.checked; invalidate(); audio.door() }
 function updateRendererStatus() {
   $('#rendererStatus').textContent = scene.dataset.renderer
 }
@@ -205,9 +231,15 @@ function draw(t) {
   m += clamp(+s.mv - m, -delta, delta)
   k += clamp(+s.kv - k, -delta, delta)
   let moving = m !== +s.mv || k !== +s.kv
-  let camera = render(s, cam, m, k, fast || moving)
+  const walking = walk.advance(t)
+  const start = performance.now()
+  let camera = render(s, cam, m, k, fast || moving, walk.pose)
+  audio.frame(camera,s,m,k,t)
+  placement.draw(camera)
   axis(camera)
-  if (moving) invalidate()
+  report(t, performance.now() - start)
+  if (walking) invalidate(true)
+  else if (moving) invalidate()
   else if (fast && scene.dataset.renderer === 'CPU') {
     // Only the CPU renderer needs a full-detail frame after interaction.
     timer = setTimeout(() => invalidate(), 240)
@@ -286,6 +318,16 @@ function field(canvas, edit = false) {
   ctx.beginPath()
   ctx.arc(0, 0, edit ? 0.14 : 0.46, 0, Math.PI * 2)
   ctx.fill()
+  const detector = detectorProjection(s)
+  if (detector) {
+    ctx.beginPath()
+    ctx.arc(detector.u, detector.v, edit ? 0.42 : 0.93, 0, Math.PI * 2)
+    ctx.fillStyle = '#ce97ff'
+    ctx.fill()
+    ctx.lineWidth = edit ? 0.12 : 0.3
+    ctx.strokeStyle = '#241434'
+    ctx.stroke()
+  }
   ctx.scale(1, -1)
   ctx.font = '600 ' + (edit ? 1.05 : 3.1) + 'px Inter, sans-serif'
   ctx.textAlign = 'center'
@@ -319,6 +361,7 @@ function sync(quick = false) {
   for (let el of all('[data-key]')) {
     let key = el.dataset.key,
       v = get(key)
+    if (key === 'depth') el.max = waterFill(s) || waterDepth
     if (el.type === 'range') {
       el.value = v
       el.style.setProperty('--val', ((v - el.min) / (el.max - el.min)) * 100 + '%')
@@ -329,6 +372,12 @@ function sync(quick = false) {
   $('#laserWarning').hidden = tab === 'QA' || !Object.values(s.laserMm).some(Boolean)
   if ($('#qaReadout')) syncQA()
   if ($('#scan')) syncScan()
+  if ($('#tankSetup')) {
+    syncTank()
+    syncDetector(s, scanner.active, detectorLog.length)
+  }
+  if ($('#tankReference')) $('#tankReference').textContent = waterFill(s) ? 'water surface' : 'tank floor'
+  placement.sync(scanner.active)
   if ($('#offset')) {
     let p = reference(s, s.active)
     $('#offset').textContent = [p.x, -p.z, p.y].map(fmt).join(' / ') + ' cm'
@@ -338,6 +387,9 @@ function sync(quick = false) {
   invalidate(quick)
 }
 function get(key) {
+  if (key.startsWith('ref.')) return (s.objects.water.detector ?? detectorHome)[key.slice(4)]
+  if (key === 'riseX' || key === 'riseY') return s.objects.water[key]
+  if (key === 'fill') return waterFill(s)
   if (key === 'mu') return mu
   if (key.startsWith('test.')) return bench.values[key.slice(5)]
   if (key.startsWith('laser.')) return s.laserMm[key.slice(6)]
@@ -350,20 +402,28 @@ function get(key) {
 function change(key, v) {
   scanner.reset()
   v = Math.round(v * 10) / 10
+  if (key.startsWith('o.')) placement.reset()
   if (key === 'mu') mu = Math.round(v)
   else if (key.startsWith('test.')) {
     const name = key.slice(5)
     bench.values[name] = checks[bench.id].inputs[name].step === 1 ? Math.round(v) : v
     refreshBench()
   } else if (key.startsWith('laser.')) s.laserMm[key.slice(6)] = v
+  else if (key === 'riseX' || key === 'riseY') s.objects.water[key] = v
+  else if (key.startsWith('ref.')) s.objects.water.detector[key.slice(4)] = v
+  else if (key === 'fill') s.objects.water.fill = v
   else if (key === 'depth') setWaterDepth(s, v)
   else if (key === 'pair') s.pair = Math.round(v) - 1
   else if (key === 'A' || key === 'B') {
     let a = s.leaves[s.pair]
     if (key === 'A') a[0] = Math.min(a[1], v)
     else a[1] = Math.max(a[0], v)
-  } else if (key.startsWith('o.')) s.objects[s.active][key.slice(2)] = v
-  else if (/^[xy][12]$/.test(key))
+  } else if (key.startsWith('o.')) {
+    const object = s.objects[s.active]
+    const lift = key === 'o.h' ? v - object.h : 0
+    object[key.slice(2)] = v
+    updateMount(s, lift)
+  } else if (/^[xy][12]$/.test(key))
     s[key] = key[1] === '1' ? Math.min(v, s[key[0] + '2']) : Math.max(v, s[key[0] + '1'])
   else s[key] = v
 }
@@ -418,10 +478,76 @@ function scanPreset() {
   return section(
     'water',
     'Chamber depth in water',
-    '<p>Replace the couch setup with a water tank and chamber. Start at 5 cm depth with the gantry overhead and 100 cm water SSD.</p>' +
+    '<p>Replace the couch setup. Start with an empty tank or jump to a full tank at 5 cm depth and 100 cm water SSD.</p>' +
+      btn('buildTank', 'Build water setup', 'action') +
       btn('scan', 'Set up water scan', 'action'),
   )
 }
+function tankPanel() {
+  return `<section><details id="tankSetup" open>
+    <summary>Tank setup <span id="volume"></span></summary>
+    <p id="tankHint" role="status"></p>
+    <details id="tankLevel"${tilted(s) ? ' open' : ''}>
+      <summary>Leveling <span id="levelStatus"></span></summary>
+      <div class="vialPanel">
+        <svg viewBox="-50 -50 100 100" aria-hidden="true">
+          <circle r="45" fill="#173837" stroke="#5b9287"/>
+          <path d="M0 -44V44M-44 0H44" stroke="#4a776f"/>
+          <circle r="11" fill="none" stroke="#96cebc"/>
+          <circle id="bubble" r="7" fill="#daff9c"/>
+          <text y="-33">+Y</text><text x="36" y="-4">+X</text>
+        </svg>
+        <div>High side<br><strong id="highSide"></strong><br><span id="levelOffset"></span></div>
+      </div>
+      ${row(btn('inspectLevel', 'Inspect vial'), btn('tank', 'Tank view'))}
+      <p>Center the bubble. Each screw pair sets the height difference across 40 cm in the tank’s own axes.</p>
+      ${slider('riseX', 'X screw pair', -maxRise, maxRise, 'mm')}
+      ${slider('riseY', 'Y screw pair', -maxRise, maxRise, 'mm')}
+      ${row(btn('tiltTank', 'Add tilt'), btn('levelTank', 'Auto level'))}
+    </details>
+    ${slider('fill', 'Water column', 0, waterDepth)}
+    ${row(btn('drain', 'Drain'), btn('fillTank', 'Fill to 30 cm'))}
+    ${row(btn('mount', 'Mount chamber'), btn('plug', 'Connect cable'))}
+    ${btn('alignTank', 'Align surface to iso', 'action')}
+    ${s.objects.chamber ? '' : row(btn('tank', 'Inspect tank'), btn('scan', 'Quick setup'))}
+  </details></section>`
+}
+
+function syncTank() {
+  const fill = waterFill(s)
+  const chamber = s.objects.chamber
+  const mounted = chamber?.mounted, connected = mounted && chamber.connected
+  $('#volume').textContent = fmt(waterWidth ** 2 * fill / 1000) + ' L'
+  const action = (name, blocked, label) => {
+    const button = $('#tankSetup [data-act="' + name + '"]')
+    button.disabled = scanner.active || !!blocked
+    if (label) button.textContent = label
+  }
+  const { riseX, riseY } = s.objects.water
+  const angle = Math.acos(tankSlope(s.objects.water).y) / rad
+  $('#levelStatus').textContent = tilted(s) ? angle.toFixed(3) + '° tilt' : 'Level'
+  $('#levelStatus').classList.toggle('warning', tilted(s))
+  $('#bubble').setAttribute('cx', 8 * riseX)
+  $('#bubble').setAttribute('cy', -8 * riseY)
+  const high = (rise, axis) => rise ? (rise > 0 ? '+' : '−') + axis : ''
+  $('#highSide').textContent = [high(riseX, 'X'), high(riseY, 'Y')].filter(Boolean).join(' and ') || 'None'
+  const setup = waterSetup(s)
+  $('#levelOffset').textContent = setup?.offset != null
+    ? 'Axis offset ' + (Math.round(setup.offset * 1000 + 1e-8) / 100).toFixed(2) + ' mm'
+    : 'Bubble moves uphill'
+  action('tiltTank', false)
+  action('levelTank', !tilted(s))
+  action('drain', !fill)
+  action('fillTank', fill === waterDepth)
+  action('mount', false, mounted ? 'Unmount' : 'Mount chamber')
+  action('plug', !mounted, connected ? 'Disconnect' : 'Connect cable')
+  action('alignTank', !fill || tilted(s))
+  const { error } = sample(s, setup)
+  const hint = $('#tankHint')
+  const message = error || 'Ready to measure. Adjust cavity depth below.'
+  if (hint.textContent !== message) hint.textContent = message
+}
+
 function recordDepth() {
   const setup = waterSetup(s)
   const point = electrometer ? expose(s, setup, mu) : sample(s, setup)
@@ -430,6 +556,7 @@ function recordDepth() {
     held = point
     exposures.push(point)
   } else readings.set(point.depth, point.reading)
+  audio.reading(s)
   return true
 }
 
@@ -620,8 +747,20 @@ function syncScan() {
   const distance = (d) => (d == null ? '—' : fmt(d) + ' cm')
   $('#ssd').textContent = distance(ssd)
   $('#axisOffset').textContent = distance(offset)
-  $('#depthControl').hidden = !submerged
-  $('[data-act="immerse"]').hidden = submerged || depth == null
+  $('#depthControl').hidden = !submerged || tilted(s)
+  const fill = waterFill(s)
+  const immerse = $('[data-act="immerse"]')
+  immerse.hidden = submerged || depth == null || tilted(s)
+  if (!immerse.hidden) immerse.textContent = 'Move cavity to ' + Math.min(5, fill) + ' cm depth'
+  if (!fill) {
+    $('#scanStatus').textContent = 'Tank empty. The chamber stays at its current height during filling.'
+    return
+  }
+  if (tilted(s)) {
+    $('#scanStatus').textContent = 'Water stays horizontal. Vertical depth = ' + distance(depth) +
+      '. Level the tank to use the depth control.'
+    return
+  }
   let messages = []
   if (!vertical) messages.push('Set gantry to 0° for the fixed-SSD exercise. Depth is vertical.')
   else if (ssd == null) messages.push('The central axis misses the water surface.')
@@ -630,7 +769,7 @@ function syncScan() {
     messages.push(
       depth < 0
         ? distance(-depth) + ' above water.'
-        : distance(depth - waterDepth) + ' below the water volume.',
+        : distance(depth - fill) + ' below the water volume.',
     )
   else if (offset > 1e-7) messages.push('Cavity off axis. Check the chamber and couch offsets.')
   else if (vertical && ssd != null)
@@ -651,12 +790,12 @@ function leaveBench() {
   $('#view').value = savedVault.view
   bench = savedVault = null
 }
-function chooseProcedure(id) {
+function chooseProcedure(id, station) {
   unknownShift = null
   if (id === 'laser') leaveBench()
   else {
     if (!savedVault) savedVault = { state: s, camera: cam, view: $('#view').value }
-    bench = { id, values: defaults(id) }
+    bench = station ?? { id, values: defaults(id) }
     refreshBench()
     fit(['angles', 'wl'].includes(id) ? 'Perspective' : 'Isocenter')
     if (id === 'output') {
@@ -666,6 +805,20 @@ function chooseProcedure(id) {
   }
   show()
   panel.scrollTop = 0
+}
+function practicePanel() {
+  if (!bench?.seed) return `<details id="practice">
+    <summary>Repeatable QA practice</summary>
+    <p>Investigate one hidden fault at each of ${stations.length} stations. Share the set number to repeat the same sequence.</p>
+    <label class="line">Set number <span class="numbers"><input id="setNumber" type="number" min="1" max="999999" step="1" required value="${1+Math.floor(Math.random()*999999)}"></span></label>
+    ${btn('startSet','Start practice','action')}
+  </details>`
+  return `<div id="practice">Set ${bench.seed} · Station ${bench.index+1} / ${stations.length}
+    ${row(btn('retrySet','Retry'),btn('endSet','End set'),
+      !bench.hidden && bench.index+1 < stations.length ? btn('nextSet','Next →','on') : '')}
+    ${bench.hidden ? 'Investigate the reading, then reveal the error.' :
+      'Record the result before leaving this station.'}
+  </div>`
 }
 function saveQA() {
   if (bench) qaLog.push(snapshot(bench))
@@ -750,12 +903,14 @@ function syncQA() {
 
 const tabs = ['Machine', 'Field', 'Couch', 'Equipment', 'QA']
 function show() {
+  audio.forget()
+  placement.reset()
   scanner.reset()
   $('nav').innerHTML = tabs
     .map((t) => btn(t, icon(t) + t, tab === t ? 'on' : ''))
     .join('')
   if (tab === 'QA') {
-    panel.innerHTML = qaMenu(bench?.id ?? 'laser', qaLog.length) +
+    panel.innerHTML = qaMenu(bench?.id ?? 'laser', qaLog.length) + practicePanel() +
       (bench ? benchPanel(bench, slider, btn, row) : qaPanel())
     $('#procedure').onchange = e => chooseProcedure(e.target.value)
   }
@@ -816,8 +971,12 @@ function show() {
   if (tab === 'Equipment') {
     let key = s.active,
       o = s.objects[key]
+    const assembly = tankExercise(s)
     const placed = s.objects.water && s.objects.chamber
     panel.innerHTML =
+      (key ? placement.panel() : '') +
+      (assembly ? tankPanel() + detectorPanel(s, slider, btn, row)
+        : detectorLog.length ? btn('reviewPairs', 'Reference pairs (' + detectorLog.length + ')', 'action') : '') +
       (placed ? scanPanel() : '') +
       section(
         'Equipment',
@@ -843,14 +1002,14 @@ function show() {
           )
           .join(''),
       ) +
-      (placed ? '' : scanPreset()) +
+      (assembly ? '' : placed ? btn('buildTank', 'Build water setup', 'action') : scanPreset()) +
       (o
         ? section(
             'move',
             items[key][0],
             '<p>Room X / Y / Z at ' +
               {
-                water: 'water surface',
+                water: '<span id="tankReference"></span>',
                 slabs: 'top center',
                 bb: 'ball center',
                 chamber: 'cavity center',
@@ -879,6 +1038,7 @@ function show() {
 }
 function modal(title, html) {
   scanner.pause()
+  walk.stop()
   $('#content').innerHTML =
     '<h2>' +
     title +
@@ -923,6 +1083,14 @@ function editor() {
   sync()
 }
 function act(a) {
+  if (a === 'endSet') return chooseProcedure('laser')
+  if (['startSet','retrySet','nextSet'].includes(a)) {
+    const input = $('#setNumber')
+    if (input && !input.reportValidity()) return
+    const seed = input ? input.valueAsNumber : bench.seed
+    const index = input ? 0 : bench.index + Number(a === 'nextSet')
+    return chooseProcedure(stations[index], practiceStation(seed,index))
+  }
   if (a === 'saveQA') return saveQA()
   if (a === 'logQA') return modal('Synthetic QA log', logPanel(qaLog, btn, row))
   if (a === 'csvQA') return downloadCsv('mpvl-synthetic-qa.csv', logCsv(qaLog))
@@ -1008,6 +1176,15 @@ function act(a) {
     scanner.reset()
     recordDepth()
   }
+  if (a === 'reviewPairs') return modal('Reference detector pairs', reviewPairs(detectorLog, btn, row))
+  if (a === 'exportPairs') return downloadCsv('mpvl-synthetic-reference.csv', comparisonCsv(detectorLog))
+  if (a === 'clearPairs') return modal('Clear reference pairs?',
+    '<p>The signal and exposure logs will stay unchanged.</p>' + btn('confirmPairs', 'Clear pairs', 'action'))
+  if (a === 'confirmPairs') {
+    detectorLog.length = 0
+    dialog.close()
+    if (!tankExercise(s)) show()
+  }
   if (a === 'review') return reviewScan()
   if (a === 'export') return downloadScan()
   if (a.startsWith('drop-')) {
@@ -1032,18 +1209,69 @@ function act(a) {
     } else readings.clear()
     dialog.close()
   }
-  if (a === 'scan') {
-    setupWaterScan(s)
+  if (['attachRef', 'plugRef', 'homeRef', 'savePair'].includes(a)) {
+    if (scanner.active) return
+    const water = s.objects.water
+    if (a === 'attachRef') {
+      if (water.detector) delete water.detector
+      else water.detector = { ...detectorHome, connected: false }
+      s.refDrift = 0
+    }
+    if (a === 'plugRef') water.detector.connected = !water.detector.connected
+    if (a === 'homeRef') Object.assign(water.detector, detectorHome)
+    if (a === 'savePair') {
+      const pair = compareSignals(s)
+      if (!pair.error) {
+        detectorLog.push(pair)
+        audio.reading(s)
+      }
+    }
+  }
+  if (['drain', 'fillTank', 'mount', 'plug', 'alignTank', 'tiltTank', 'levelTank'].includes(a)) {
+    if (scanner.active) return
+    scanner.reset()
+    if (a === 'drain' || a === 'fillTank') change('fill', a === 'drain' ? 0 : waterDepth)
+    if (a === 'tiltTank' || a === 'levelTank') {
+      const fault = a === 'tiltTank'
+      Object.assign(s.objects.water, { riseX: fault ? 2.4 : 0, riseY: fault ? -1.8 : 0 })
+    }
+    if (a === 'alignTank') align(s, 'water')
+    if (a === 'plug') s.objects.chamber.connected = !s.objects.chamber.connected
+    if (a === 'mount') {
+      if (s.objects.chamber?.mounted) delete s.objects.chamber
+      else mountChamber(s)
+      s.active = 'water'
+      show()
+    }
+  }
+  if (a === 'scan' || a === 'buildTank') {
+    if (a === 'scan') setupWaterScan(s)
+    else setupTank(s)
     show()
     panel.scrollTop = 0
   }
-  if (a === 'scan' || a === 'tank') {
+  if (a === 'inspectRef' || a === 'inspectLevel' || a === 'tank') walk.exit()
+  if (a === 'inspectRef') {
+    fit('Custom')
+    cam.target = detectorPosition(s)
+    cam.az = (s.rot + s.objects.water.r - 20) * rad
+    cam.el = 29 * rad
+    cam.dist = 72 * Math.max(1, scene.clientHeight / scene.clientWidth)
+  }
+  if (a === 'inspectLevel') {
+    fit('Custom')
+    cam.target = new Vector3(...vialCenter).applyMatrix4(equipment(s, 'water'))
+    cam.az = (s.rot + s.objects.water.r) * rad
+    cam.el = 85 * rad
+    cam.dist = 24 * Math.max(1, scene.clientHeight / scene.clientWidth)
+  }
+  if (a === 'scan' || a === 'buildTank' || a === 'tank') {
     fit('Custom')
     cam.target = reference(s, 'water')
-    cam.target.y -= waterDepth / 2
+    cam.target.y += waterDepth / 2 - waterFill(s)
     cam.az = -18 * rad
     cam.el = 12 * rad
-    cam.dist = 118 * Math.max(1, scene.clientHeight / scene.clientWidth)
+    cam.dist = (tankExercise(s) ? 138 : 118) * Math.max(1, scene.clientHeight / scene.clientWidth)
   }
   if (a === 'immerse') setWaterDepth(s, 5)
   if (a === 'iso') fit('Isocenter')
@@ -1052,7 +1280,17 @@ function act(a) {
   if (a === 'align') {
     align(s, s.active)
   }
-  if (a === 'center') Object.assign(s.objects[s.active], { x: 0, y: 0, r: 0 })
+  if (a === 'center') {
+    placement.reset()
+    Object.assign(s.objects[s.active], { x:0, y:0, r:0 })
+    updateMount(s)
+  }
+  // Replacing the rail leaves the chamber available for free placement.
+  if (tankExercise(s) && s.objects.chamber &&
+      ((a === 'remove' && s.active === 'water') || a === 'add-bb' || a === 'add-slabs')) {
+    delete s.objects.chamber.mounted
+    delete s.objects.chamber.connected
+  }
   if (a === 'remove') {
     if (['water', 'slabs', 'bb'].includes(s.active)) for (let o of Object.values(s.objects)) o.h = 0
     delete s.objects[s.active]
@@ -1089,6 +1327,7 @@ function act(a) {
     dialog.close()
     readings.clear()
     exposures.length = 0
+    detectorLog.length = 0
     held = null
     mu = 100
     scanSettings = { ...defaultScan }
@@ -1096,6 +1335,9 @@ function act(a) {
     qaLog.length = 0
     leaveBench()
     unknownShift = null
+    $('#door').checked = render.stats.door = false
+    $('#lighting').value = render.stats.lighting = 1
+    walk.reset()
     s = initial()
     tab = 'Machine'
     show()
@@ -1107,6 +1349,11 @@ function act(a) {
 document.addEventListener('click', (e) => {
   let b = e.target.closest('button')
   if (!b) return
+  if (b.dataset.place) {
+    placement.act(b.dataset.place)
+    if (b.dataset.place !== 'toggle') audio.placement(s)
+    return
+  }
   if (b.dataset.act) act(b.dataset.act)
   if (b.dataset.key) {
     s[b.dataset.key] = !s[b.dataset.key]
@@ -1122,7 +1369,7 @@ document.addEventListener('input', (e) => {
     syncMeter(waterSetup(s))
     return
   }
-  if (el.type !== 'range') return
+  if (el.type !== 'range' || !el.dataset.key) return
   change(el.dataset.key, +el.value)
   sync(true)
 })
@@ -1135,7 +1382,7 @@ document.addEventListener('change', (e) => {
     sync()
     return
   }
-  if (el.type !== 'number' || el.dataset.scan) return
+  if (el.type !== 'number' || !el.dataset.key) return
   if (el.value !== '') change(el.dataset.key, clamp(+el.value, +el.min, +el.max))
   el.value = get(el.dataset.key)
   sync()
@@ -1156,6 +1403,9 @@ $('#help').onclick = () =>
 <p>Simulation results may contain approximations and must not be relied upon for patient care.</p>
 <p>Explore a generic C-arm LINAC. Drag to orbit, right-drag or Shift-drag to pan, and scroll to zoom. Use the camera menu for a close view. Type a value and press Enter for precise motion.</p>
 <p><a href="LINAC-Vault.html" download="LINAC-Vault.html" class="offline">Download offline lab</a></p>
+<h3>Walk through the vault</h3>
+<p>Choose Walk and use WASD or the step buttons. Drag or use the arrows to look. C toggles crouching. Mouse lock is optional. Press Escape to unlock. Exit walk returns to your orbit view. Studio adjusts eye height, speed, keyboard layout, field of view, illumination, display budget, sound and diagnostics. Navigation limits are approximate.</p>
+<p>In Equipment choose Position in vault. Drag the handle or focus it and press the arrows. Shift steps by 1 cm. Center, rotate and undo changes within the positioning session. Use the numeric controls for height. The vault door and procedural sounds are illustrative.</p>
 <h3>Try a surface setup</h3>
 <p>Reset the lab. The 10 cm stack starts with its top at isocenter. Lower the couch from −10 to −15 cm. ODI should change from 100 to 105 cm. The 10 cm jaw opening projects to 10.5 cm there. Turn off room lasers to inspect the light field.</p>
 <h3>Move a chamber at fixed water SSD</h3>
@@ -1171,6 +1421,7 @@ $('#help').onclick = () =>
 <p>In either measurement mode, open Auto scan. Try 0 to 30 cm in 1 cm steps and choose Start scan. Watch the chamber and the plot. Each step uses the same setup checks as a manual reading. Electrometer uses the selected MU at every depth. For a reverse scan, enter a larger start than end. The final step shortens if needed to reach the end.</p>
 <p>Pause and Resume continue from the next depth. Stop keeps acquired readings. Changing tabs or the setup ends the run. Signal keeps one value per depth and Electrometer logs every exposure. Review and export include earlier readings too. Clear the current log first for an isolated run.</p>
 <h3>Run a QA exercise</h3>
+<p>Choose Repeatable QA practice and enter a set number to investigate ten hidden faults. Record observations, reveal the fault and retry or advance. Share a set number with another learner using the same version to reproduce the faults.</p>
 <p>Open QA and choose a procedure at the top. The laser check uses your vault. Other tests load a temporary setup and restore your vault when you leave. Use the controls inside QA to change the apparatus.</p>
 <p>Record a baseline, choose Add fault and record again. Or try a hidden error and vary the controls before selecting Reveal. The log keeps earlier readings when you reset a test. Export CSV before reloading or resetting the lab.</p>
 <p>For star shots and pickets, the vault shows one exposure and the diagram combines all exposures. Winston–Lutz uses four cardinal projections plus the selected gantry angle. These are geometric teaching diagrams. Signals are synthetic. No clinical tolerances are applied.</p>
@@ -1181,11 +1432,16 @@ $('#help').onclick = () =>
 <p>Choose Field and try Head cutaway to see the jaw and leaf banks. Set 10 × 10 cm. Use Circle for a 10 cm diameter MLC aperture, then select a leaf pair and adjust either bank. The inset follows collimator rotation. Click the inset for a larger editor with fixed leaf axes.</p>
 <h3>Coordinate conventions</h3>
 <p>Viewed from the foot at zero, +X points right, +Y toward the gantry and +Z up. Gantry 90° places the source on +X. Collimator angles increase clockwise looking from the source. Positive couch rotation is counterclockwise viewed from above. Offsets use the rotated tabletop axes.</p>
+<h3>Build a water setup</h3>
+<p>In Equipment, choose Build water setup. Fill to 30 cm, mount the chamber and connect its cable. Check the 105 cm water SSD before aligning the surface to isocenter. Move the cavity with the depth control. Try draining 2 cm and observe the change in depth without moving the chamber. Restore a full tank before recording.</p>
+<p>With the chamber mounted, open Leveling and choose Add tilt. The bubble points uphill. The water stays horizontal while the rail and chamber tilt. Compare the axis offset before and after centering the bubble with both screw pairs. Auto level sets both differences to zero.</p>
+<h3>Compare the two detectors</h3>
+<p>After building and aligning the tank, open Reference detector and choose Mount detector, then Connect cable. The violet dot in the beam’s-eye view marks the fixed point above the water. Try moving it outside the jaws. Choose Reset position, change output by +5% and save a pair. Compare the moving and fixed readings as you change depth. Output variation affects only the paired exercise. Open Pairs for its separate CSV.</p>
 <h3>Equipment and readouts</h3>
 <p>Selecting a new phantom replaces the previous phantom and sets the couch height for its reference. Add a chamber or ruler afterward. Offsets and base height are independent. A gold dot marks the chamber cavity when hidden. Align to iso moves the couch to put the selected reference at room zero.</p>
 <p>SAD stays fixed. ODI reports the first central-axis intersection with the idealized couch or equipment, including the entry side at oblique angles. A dash means no intersection. The yellow field dimensions are jaw widths at isocenter.</p>
 <h3>Model limits</h3>
-<p>Training only. No dose calculation, image acquisition, mechanical interlocks or collision testing. Equipment can overlap. Laser traces and beam guides are illustrative. The light field is a geometric projection onto the setup. Internal device positions and travel limits are illustrative. ODI uses rectangular envelopes. The water level is 31 cm above the tank base.</p>
+<p>Training only. No dose calculation, image acquisition, mechanical interlocks or collision testing. Equipment can overlap. Laser traces and beam guides are illustrative. The light field is a geometric projection onto the setup. Internal device positions and travel limits are illustrative. ODI uses rectangular envelopes. A full tank has a 30 cm column above a 1 cm floor.</p>
 <h3>License and third-party notices</h3>
 <p class="offline"><a href="LICENSE.txt">Project license</a> · <a href="THIRD_PARTY_NOTICES.txt">Component notices</a> · <a href="three.txt">Three.js</a> · <a href="lucide.txt">Lucide</a> · <a href="feather.txt">Feather</a> · <a href="inter.txt">Inter</a></p>
 <p>The standalone HTML includes the project license and third-party notices in its source.</p>
@@ -1212,6 +1468,11 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) scanner.pause()
 })
 function zoom(v) {
+  if (walk.pose) {
+    $('#walkFov').value = Math.round(walk.pose.fov * v)
+    $('#walkFov').oninput()
+    return
+  }
   cam.dist = clamp(cam.dist * v, 24, 1480)
   invalidate(true)
 }
@@ -1224,6 +1485,7 @@ scene.onwheel = (e) => {
 scene.oncontextmenu = (e) => e.preventDefault()
 let last
 scene.onpointerdown = (e) => {
+  if (document.pointerLockElement) return
   scene.setPointerCapture(e.pointerId)
   last = e
 }
@@ -1232,6 +1494,10 @@ scene.onpointermove = (e) => {
   if (!last || !(e.buttons & 3)) return
   let x = e.clientX - last.clientX,
     y = e.clientY - last.clientY
+  if (walk.pose) {
+    last = e
+    return walk.drag(x,y)
+  }
   if (e.buttons === 2 || e.shiftKey) {
     let scale = (cam.dist * 0.59) / scene.clientHeight
     cam.target.addScaledVector(new Vector3(Math.cos(cam.az), 0, -Math.sin(cam.az)), -x * scale)

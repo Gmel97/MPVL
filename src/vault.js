@@ -1,14 +1,22 @@
+import { detectorHeight } from './detector.js'
 import {
   Group,
   Mesh,
   BoxGeometry,
+  BufferGeometry,
+  BufferAttribute,
+  DynamicDrawUsage,
   CylinderGeometry,
   SphereGeometry,
   TorusGeometry,
+  CatmullRomCurve3,
+  TubeGeometry,
   Vector3,
 } from 'three'
+import { tankFloor, tilted, wetFootprint, tankSlope, vialCenter } from './level.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { floor, pairs, gantry, beamFrame, couch, equipment, rad, items, waterDepth, waterWidth } from './geometry.js'
+import { floor, pairs, gantry, beamFrame, couch, equipment, rad, items, waterDepth, waterWidth, tankExercise, waterFill } from './geometry.js'
 const white = 0xe5ecf2,
   silver = 0x9baebb,
   gray = 0x647582,
@@ -65,8 +73,39 @@ const frame = (o, m) => {
   o.matrix.copy(m)
   o.matrixWorldNeedsUpdate = true
 }
+// Bake only static markings into their parent's frame. Keep material groups separate.
+function batchMarks(parent, start) {
+  const groups = new Map()
+  for (const child of parent.children.slice(start)) {
+    child.updateMatrixWorld(true)
+    child.traverse(o => {
+      if (!o.isMesh) return
+      const { c } = o.userData
+      if (!groups.has(c)) groups.set(c, [])
+      groups.get(c).push(o.geometry.clone().applyMatrix4(o.matrixWorld))
+    })
+    child.removeFromParent()
+  }
+  for (const [c, parts] of groups) {
+    const marks = new Mesh(mergeGeometries(parts), null)
+    marks.userData.c = c
+    parent.add(marks)
+  }
+}
 function room(root) {
   box(root, 0x526477, 0, floor - 1, 60, 850, 2, 950, 0, 'floor')
+  const ceiling = group(root)
+  box(ceiling, 0x8395a7, 0, 185, 97, 810, 8, 796)
+  for (let x = -3; x <= 3; x++) {
+    box(ceiling, gray, x*108, 180, 97, 1, 2, 796)
+    box(ceiling, gray, 0, 180, 97+x*108, 810, 2, 1)
+    for (let z of [-140, 95, 328]) {
+      box(ceiling, dark, x*108+45, 179, z, 42, 3, 95)
+      box(ceiling, 0xd5f7ff, x*108+45, 177, z, 38, 2, 91)
+    }
+  }
+  batchMarks(ceiling, 0)
+  let door, beacon
   let walls = []
   for (let i = 0; i < 4; i++) {
     let w = group(root)
@@ -76,14 +115,58 @@ function room(root) {
     box(w, 0x273648, 0, 55, -d - 3, 1000, 420, 5)
     for (let j = -6; j <= 6; j++) {
       let x = j * 85
-      box(w, 0x485b70, x, 53, -d, 84.4, 350, 1)
-      box(w, 0x34465a, x, -70, -d + 1, 84.5, 99, 2)
+      const alcove = i === 3 && (j === 2 || j === 3)
+      if (alcove) {
+        box(w, 0x536778, x, 166, -d, 85, 120, 1)
+        continue
+      }
+      box(w, 0x72899b, x, 53, -d, 84.4, 350, 1)
+      box(w, 0x405469, x, -70, -d + 1, 84.5, 99, 2)
       box(w, dark, x, -124, -d + 2, 85, 11, 3)
       box(w, 0xabbecb, x, 151, -d + 1, 85, 2, 2)
+      box(w, silver, x, -19, -d + 2, 85, 3, 2)
+      box(w, teal, x, 105, -d + 1, 85, 5, 1)
       if (Math.abs(j) % 3 === 2) {
         box(w, dark, x, 55, -d + 1, 6, 142, 2)
         box(w, 0xe0faff, x, 56, -d + 2.1, 2.8, 136, 0.4, 0, 'lit')
       }
+    }
+    // High level air return, recessed utility sockets and a cable rail.
+    for (const x of [-85,85]) {
+      box(w, dark, x, 125, -d+2, 57, 16, 2)
+      for (let slot=-2; slot<=2; slot++) box(w, gray, x,125+slot*3,-d+3,55,1,1)
+      box(w, white, x,-48,-d+3,26,10,2)
+      for (let j=-1;j<=1;j++) box(w, dark, x+8*j,-48,-d+4,5,6,2)
+    }
+    if (i === 0 || i === 2) {
+      for (const x of [-310,-255,-200]) {
+        box(w, 0x273746, x,-83,-d+29,55,92,54)
+        for (const y of [-106,-72,-48]) {
+          box(w, y===-48 ? silver : 0x71899d, x,y,-d+57,54,y===-106?42:22,2)
+          box(w, black,x,y+6,-d+59,23,2,3)
+        }
+        box(w,white,x,-35,-d+31,55,4,60)
+        box(w,dark,x,40,-d+4,53,80,6)
+        box(w,0x456471,x,40,-d+9,52,78,5)
+        box(w,silver,x,8,-d+13,24,2,3)
+      }
+      box(w,black,-238,-31,-d+24,9,8,16)
+      box(w,dark,-238,-8,-d+19,42,29,4)
+      box(w,0x173543,-238,-8,-d+22,39,26,2)
+      for (let j=0;j<4;j++) box(w,teal,-248+j*2,-2-j*4,-d+24,12+j*4,1,1)
+    }
+    batchMarks(w, 0)
+    if (i === 3) {
+      box(w, black,212.5,-12,-d+1,172,236,2)
+      box(w, silver,212.5,108,-d+5,185,9,12)
+      door = group(w,0,0,-d+9)
+      box(door,dark,212.5,-12,0,170,232,8)
+      box(door,0x8ba5b5,212.5,-10,5,165,220,2)
+      box(door,teal,212.5,42,7,165,10,2)
+      box(door,gray,212.5,-97,7,165,46,2)
+      box(door,black,145,-13,9,5,42,5,1)
+      box(w,dark,212.5,123,-d+4,48,14,8)
+      beacon = box(w,aqua,212.5,123,-d+9,40,7,2,0,'lit')
     }
     box(w, black, 0, 0, -d + 3, 12, 23, 5, 1)
     box(w, 0x48ff99, 0, 0, -d + 6, 6, 1.2, 1, 0, 'lit')
@@ -95,12 +178,20 @@ function room(root) {
   cyl(root, 0x516172, 0, floor + 0.8, 0, 173, 0.3)
   for (let r of [132, 133, 164, 170])
     ring(root, r === 133 ? silver : dark, 0, floor + 1, 0, r, 0.26, 'y')
+  const ticks = root.children.length
   for (let i = 0; i < 120; i++) {
     let a = group(root)
     a.rotation.y = (i * pi) / 60
     box(a, i % 5 ? gray : silver, 0, floor + 1.1, 167, 0.45, 0.1, i % 5 ? 1.7 : 4)
   }
-  return walls
+  batchMarks(root, ticks)
+  return (eye, open) => {
+    ceiling.visible = eye.y < 176 && Math.abs(eye.x)<405 && eye.z > -300 && eye.z < 495
+    for (const [w,d] of walls)
+      w.visible = eye.x*Math.sin(w.rotation.y) + eye.z*Math.cos(w.rotation.y) > -d
+    door.position.x = open ? 172 : 0
+    beacon.userData.c = open ? 0xffbc64 : aqua
+  }
 }
 function accelerator(root) {
   let back = group(root)
@@ -123,11 +214,13 @@ function accelerator(root) {
   cyl(g, 0x364958, 0, 0, -76, 79, 3, 'z')
   cyl(g, 0x213443, 0, 0, -74, 60, 3, 'z')
   ring(g, gray, 0, 0, -72, 53, 0.6)
+  const ticks = g.children.length
   for (let i = 0; i < 72; i++) {
     let a = group(g)
     a.rotation.z = (i * pi) / 36
     box(a, i % 3 ? silver : dark, 0, 100, -80.1, i % 3 ? 0.43 : 1, 0.5 + (i % 3 ? 2 : 5), 1)
   }
+  batchMarks(g, ticks)
   // Counterweight and service covers
   box(g, silver, 0, -86, -75, 74, 38, 27, 10)
   box(g, white, 0, -84, -70, 67, 35, 28, 8)
@@ -166,11 +259,13 @@ function accelerator(root) {
   cyl(col, black, 0, 50, 0, 26, 4)
   cyl(col, 0x8b9ca4, 0, 48, 0, 22, 1)
   box(col, black, 0, 47.3, 0, 21, 0.8, 21)
+  const scale = col.children.length
   for (let j = 0; j < 36; j++) {
     let a = group(col)
     a.rotation.y = (j * pi) / 18
     box(a, j === 0 ? teal : gray, 0, 57, 31.5, j === 0 ? 2.7 : 0.65, j % 3 ? 2 : 5, 1)
   }
+  batchMarks(col, scale)
   let lamp = box(col, 0xffedaf, 0, 46.8, 0, 5, 0.2, 5, 0, 'lit')
   let internals = group(root)
   // Divergent scaling is defined at each idealized device midplane.
@@ -286,6 +381,159 @@ function table(root) {
     frame(top, couch(s))
   }
 }
+// One reusable assembly. The rail sits beside the beam and the pointer
+// follows the cavity on the front face, even behind opaque water.
+function scanningRail(water) {
+  const kit = group(water)
+  box(kit, silver, 15, 33, 0, 2.5, 2, 43)
+  box(kit, dark, 15, 17, 0, 1, 32, 1)
+  box(kit, gray, 15, 17, 21.5, 1.2, 34, 0.7)
+  const carriage = group(kit, 15)
+  box(carriage, teal, 0, 0, 0, 3, 1.3, 2)
+  box(carriage, silver, -3.5, 0, 0, 7, 0.6, 0.7)
+  cyl(carriage, teal, -7.4, 0, 0, 0.7, 1, 'x')
+  box(carriage, 0xffca73, 1, 0, 22, 3.4, 0.5, 0.6)
+
+  box(kit, dark, 15, 35, 19, 9, 5, 5, 0.45)
+  box(kit, black, 14, 35, 21.54, 5, 2.6, 0.12)
+  const lamp = box(kit, gray, 14, 35, 21.64, 4, 0.65, 0.12)
+  cyl(kit, silver, 18, 35, 21.6, 0.75, 0.4, 'z')
+  const cable = group(kit)
+  const lead = cyl(cable, black, 16, 0, 0, 0.25, 1)
+  const path = new CatmullRomCurve3([
+    [16, 34, 0], [16, 36, 3], [16, 36, 10], [17, 39, 17],
+    [18, 39, 23], [18, 35.5, 24.5], [18, 35, 22.5],
+  ].map(point => new Vector3(...point)))
+  const loop = new Mesh(new TubeGeometry(path, 24, 0.25, 6), null)
+  loop.userData = { c: black }
+  cable.add(loop)
+  cyl(cable, teal, 18, 35, 22.3, 0.45, 1.6, 'z')
+  return s => {
+    const { water, chamber } = s.objects
+    kit.visible = tankExercise(s)
+    if (!kit.visible) return
+    carriage.visible = !!chamber?.mounted
+    cable.visible = carriage.visible && chamber.connected
+    lamp.userData.c = cable.visible ? aqua : 0xffae53
+    if (!carriage.visible) return
+    const height = chamber.h + items.chamber[4] - water.h
+    carriage.position.y = height
+    lead.position.y = (34 + height) / 2
+    lead.scale.y = 34 - height
+  }
+}
+
+// A single mutable mesh covers up to five wet corners, including the two
+// intersections with a partially dry floor. Keep the flat preset on its box.
+function tiltedLiquid(water) {
+  const geometry = new BufferGeometry()
+  const position = new BufferAttribute(new Float32Array(16 * 9), 3).setUsage(DynamicDrawUsage)
+  geometry.setAttribute('position', position)
+  const mesh = new Mesh(geometry, null)
+  mesh.userData = { c: 0x42c4e3, tag: 'water' }
+  water.add(mesh)
+  let previous
+  return s => {
+    mesh.visible = tilted(s) && waterFill(s) > 0
+    if (!mesh.visible) return
+    const w = s.objects.water
+    const key = [w.fill, w.riseX, w.riseY].join()
+    if (key === previous) return
+    previous = key
+    const wet = wetFootprint(w)
+    const top = wet.map(p => [p.x, tankFloor + p.h, p.z])
+    const bottom = wet.map(p => [p.x, tankFloor, p.z])
+    let n = 0
+    const tri = (a, b, c) => {
+      position.setXYZ(n++, ...a)
+      position.setXYZ(n++, ...b)
+      position.setXYZ(n++, ...c)
+    }
+    for (let i = 0; i < wet.length; i++) {
+      const j = (i + 1) % wet.length
+      if (i >= 2) {
+        tri(top[0], top[i-1], top[i])
+        tri(bottom[0], bottom[i], bottom[i-1])
+      }
+      tri(bottom[i], bottom[j], top[j])
+      tri(bottom[i], top[j], top[i])
+    }
+    // Unused triangles collapse to a point within the tank.
+    while (n < position.count) position.setXYZ(n++, ...bottom[0])
+    position.needsUpdate = true
+    geometry.computeVertexNormals()
+    geometry.attributes.normal.setUsage(DynamicDrawUsage)
+  }
+}
+
+function levelingHardware(water) {
+  const kit = group(water)
+  // A bull's-eye vial on the front left corner, read from above.
+  const vial = group(kit, ...vialCenter)
+  mesh(vial, 'cyl', [3.7,3.7,1,48], dark, 0,-0.6,0)
+  mesh(vial, 'cyl', [3.2,3.2,0.15,48], 0x9acf73, 0,-0.05,0)
+  cyl(vial, black, 0, 0.04, 0, 1, 0.06)
+  cyl(vial, 0x9acf73, 0, 0.075, 0, 0.89, 0.025)
+  for (const side of [-1,1]) {
+    box(vial, dark, side*2.5, 0.05, 0, 1.4, 0.04, 0.065)
+    box(vial, dark, 0, 0.05, side*2.5, 0.065, 0.04, 1.4)
+  }
+  const bubble = mesh(vial, 'sphere', [0.7,24,12], 0xf8ffd2, 0,0.11,0)
+  bubble.scale.y = 0.32
+  const feet = []
+  for (const x of [-20, 20]) for (const z of [-20, 20]) {
+    const foot = cyl(kit, dark, x, 0, z, 0.95, 1)
+    feet.push(foot)
+  }
+  return s => {
+    kit.visible = tankExercise(s)
+    if (!kit.visible) return
+    const w = s.objects.water
+    bubble.position.x = 0.55*w.riseX
+    bubble.position.z = -0.55*w.riseY
+    const up = tankSlope(w)
+    for (const foot of feet) {
+      const { x, z } = foot.position
+      const bottom = tankFloor - (tankFloor + x*up.x + z*up.z) / up.y
+      foot.scale.y = 0.45 - bottom
+      foot.position.y = bottom + foot.scale.y / 2
+    }
+  }
+}
+
+// Telescoping reference arm. The clamp slides on the opposite rim from
+// the scanning rail and the sensitive point stays fixed during depth scans.
+function referenceArm(water) {
+  const arm = group(water)
+  const violet = 0xbc85ff
+  box(arm, dark, -20.7, 32, 0, 2.6, 1.9, 2.8)
+  box(arm, silver, -20.7, 33.7, 0, 1.3, 3.6, 1.6)
+  const stem = cyl(arm, dark, 0, detectorHeight, 0, 0.26, 1, 'x')
+  const tip = group(arm, 0, detectorHeight)
+  cyl(tip, white, -1.35, 0, 0, 0.43, 1.8, 'x')
+  cyl(tip, violet, -2.25, 0, 0, 0.48, 0.4, 'x')
+  mesh(tip, 'sphere', [0.65,16,10], violet, 0,0,0, 'lit')
+  cyl(arm, black, -21.55, detectorHeight, 0, 0.42, 0.6, 'x')
+  const plug = group(arm)
+  cyl(plug, violet, -22.4, detectorHeight, 0, 0.52, 1.4, 'x')
+  const path = new CatmullRomCurve3([
+    [-23,35,0],[-25,34,0],[-25,29,0],[-23,29,0],[-22,32,0],
+  ].map(p => new Vector3(...p)))
+  const cable = new Mesh(new TubeGeometry(path, 16, 0.21, 6), null)
+  cable.userData = { c: black }
+  plug.add(cable)
+  return s => {
+    const detector = s.objects.water?.detector
+    arm.visible = !!detector
+    if (!detector) return
+    arm.position.z = -detector.y
+    tip.position.x = detector.x
+    stem.scale.y = detector.x + 20.7
+    stem.position.x = (detector.x - 20.7) / 2
+    plug.visible = detector.connected
+  }
+}
+
 function equipmentModels(root) {
   let models = {}
   for (let key in items) models[key] = group(root)
@@ -302,11 +550,15 @@ function equipmentModels(root) {
     box(a, dark, 0, 0, 5, 0.07, 9, 0.05)
     box(a, dark, 0, 0, 5, 9, 0.07, 0.05)
   }
-  box(water, white, 0, 0.5, 0, 42, 1, 42)
-  box(water, 0x42c4e3, 0, items.water[4] - waterDepth / 2, 0, waterWidth, waterDepth, waterWidth, 0, 'water')
+  const base = box(water, white, 0, 0.5, 0, 42, 1, 42)
+  const updateLevel = levelingHardware(water)
+  const updateLiquid = tiltedLiquid(water)
+  const updateRail = scanningRail(water)
+  const updateReference = referenceArm(water)
+  const liquid = box(water, 0x42c4e3, 0, items.water[4] - waterDepth / 2, 0, waterWidth, waterDepth, waterWidth, 0, 'water')
   for (let s of [-1, 1]) {
-    box(water, silver, s * 20.8, 16, s * 20.8, 0.6, 32, 0.6)
-    box(water, silver, s * 20.8, 16, -s * 20.8, 0.6, 32, 0.6)
+    box(water, silver, s * 20.8, 16.3, s * 20.8, 0.6, 31.4, 0.6)
+    box(water, silver, s * 20.8, 16.3, -s * 20.8, 0.6, 31.4, 0.6)
     box(water, white, s * 20.8, 31.7, 0, 0.6, 0.6, 42)
     box(water, white, 0, 31.7, s * 20.8, 42, 0.6, 0.6)
     for (let j = 0; j < 30; j++)
@@ -319,24 +571,39 @@ function equipmentModels(root) {
   box(ruler, 0xffce61, 0, 0.15, 0, 30, 0.3, 3, 0, 'target')
   for (let i = 0; i < 301; i++)
     box(ruler, black, -15 + i * 0.1, 0.31, -1, 0.034, 0.025, i % 10 ? (i % 5 ? 0.5 : 0.8) : 1.5)
-  return models
+  batchMarks(ruler, 1)
+  return s => {
+    const fill = waterFill(s)
+    base.scale.y = tankExercise(s) ? 0.55 : 1
+    base.position.y = tankFloor - base.scale.y / 2
+    updateLevel(s)
+    updateLiquid(s)
+    liquid.visible = fill > 0 && !tilted(s)
+    liquid.scale.y = fill / waterDepth
+    liquid.position.y = 1 + fill / 2
+    updateRail(s)
+    updateReference(s)
+    for (let key in models) {
+      models[key].visible = !!s.objects[key]
+      if (s.objects[key]) frame(models[key], equipment(s, key))
+    }
+  }
 }
 export function createVault() {
   let root = new Group(),
-    walls = room(root),
+    updateRoom = room(root),
     { g, col, lamp, cut } = accelerator(root)
   let mv = imager(g, 'mv'),
     tube = imager(g, 'tube'),
     panel = imager(g, 'panel')
   let setup = group(root),
     updateTable = table(setup),
-    models = equipmentModels(setup)
+    updateEquipment = equipmentModels(setup)
   return {
     root,
     setup,
-    update(s, eye, m, k) {
-      for (let [w, d] of walls)
-        w.visible = eye.clone().applyAxisAngle(new Vector3(0, 1, 0), -w.rotation.y).z > -d
+    update(s, eye, m, k, open = false) {
+      updateRoom(eye, open)
       cut(s)
       frame(g, gantry(s))
       frame(col, beamFrame(s))
@@ -347,10 +614,7 @@ export function createVault() {
       tube(k)
       panel(k)
       updateTable(s)
-      for (let key in models) {
-        models[key].visible = !!s.objects[key]
-        if (s.objects[key]) frame(models[key], equipment(s, key))
-      }
+      updateEquipment(s)
       root.updateMatrixWorld(true)
     },
   }

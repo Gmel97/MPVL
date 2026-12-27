@@ -1,6 +1,6 @@
 // WebGL 2 consumes the same Three.js meshes and transforms as the software renderer.
 // No scene pixels are read back. The only offscreen pass masks the optical field.
-import { Matrix4 } from 'three'
+import { Matrix4, DynamicDrawUsage } from 'three'
 import { beamFrame, floor, laserIntersection, rad, SAD } from './geometry.js'
 
 const vertex = `#version 300 es
@@ -33,7 +33,7 @@ uniform vec4 jaws;
 uniform vec2 tips[60];
 uniform sampler2D entry;
 uniform vec2 viewport, yaw;
-uniform float focal, sad, floorY;
+uniform float focal, sad, floorY, roomLight;
 out vec4 pixel;
 
 bool illuminated(vec2 uv, float depth) {
@@ -51,7 +51,7 @@ void main() {
   float unit = d/focal;
   float tag = material.w;
   vec2 screen = (gl_FragCoord.xy - viewport*.5)/focal;
-  float light = shade * (1. - .42*dot(screen,screen));
+  float light = roomLight * shade * (1. - .42*dot(screen,screen));
   vec2 xz = world.xz;
   if (world.y < floorY + 2.) {
     vec2 local = mat2(yaw.x,yaw.y,-yaw.y,yaw.x)*xz - vec2(0.,114.);
@@ -146,21 +146,24 @@ function upload(gl, geometry) {
   const vao = gl.createVertexArray()
   gl.bindVertexArray(vao)
   const { position, normal } = geometry.attributes
+  const dynamic = []
   for (const [slot, data] of [position, normal].entries()) {
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-    gl.bufferData(gl.ARRAY_BUFFER, data.array, gl.STATIC_DRAW)
+    const buffer = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+    gl.bufferData(gl.ARRAY_BUFFER, data.array, data.usage)
+    if (data.usage === DynamicDrawUsage) dynamic.push({ data, buffer, version: data.version })
     attribute(gl, slot, 3)
   }
   const index = geometry.index
-  if (!index) return { vao, count: position.count }
+  if (!index) return { vao, dynamic, count: position.count }
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer())
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index.array, gl.STATIC_DRAW)
-  return { vao, count: index.count, type: index.array instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT }
+  return { vao, dynamic, count: index.count, type: index.array instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT }
 }
 
 // Batch depth-tested beam and laser guides as screen-space quads. Their endpoints
 // already share the camera projection used by the 2D labels.
-function strokes(gl) {
+function strokes(gl, stats) {
   const { handle } = program(gl, strokeVertex, strokeFragment)
   const vao = gl.createVertexArray(), buffer = gl.createBuffer()
   gl.bindVertexArray(vao)
@@ -194,6 +197,8 @@ function strokes(gl) {
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
     gl.depthMask(false)
+    stats.calls++
+    stats.triangles += data.length / 24
     gl.drawArrays(gl.TRIANGLES, 0, data.length / 8)
     gl.depthMask(true)
     gl.disable(gl.BLEND)
@@ -203,10 +208,25 @@ function strokes(gl) {
   return { line, flush }
 }
 
-export function webglRenderer(gl, scene, tags) {
+export function webglRenderer(gl, scene, tags, stats) {
   const main = program(gl, vertex, fragment)
   const depth = program(gl, vertex, '#version 300 es\nvoid main() {}')
-  const guides = strokes(gl)
+  const guides = strokes(gl, stats)
+  const timer = gl.getExtension('EXT_disjoint_timer_query_webgl2')
+  let pending = null, sampling = false
+  function begin() {
+    if (!timer || !stats.enabled) return
+    if (pending) {
+      const invalid = gl.getParameter(timer.GPU_DISJOINT_EXT)
+      if (!invalid && !gl.getQueryParameter(pending, gl.QUERY_RESULT_AVAILABLE)) return
+      stats.gpu = invalid ? null : gl.getQueryParameter(pending, gl.QUERY_RESULT) / 1e6
+      gl.deleteQuery(pending)
+    }
+    pending = gl.createQuery()
+    gl.beginQuery(timer.TIME_ELAPSED_EXT, pending)
+    sampling = true
+  }
+  let bytes = 0
   const meshes = new Map()
   const projection = new Matrix4()
   const tips = new Float32Array(120)
@@ -231,8 +251,21 @@ export function webglRenderer(gl, scene, tags) {
     root.traverseVisible(o => {
       if (!o.isMesh) return
       const { geometry, userData } = o
-      if (!meshes.has(geometry)) meshes.set(geometry, upload(gl, geometry))
+      if (!meshes.has(geometry)) {
+        meshes.set(geometry, upload(gl, geometry))
+        bytes += geometry.attributes.position.array.byteLength + geometry.attributes.normal.array.byteLength
+          + (geometry.index?.array.byteLength ?? 0)
+      }
       const mesh = meshes.get(geometry)
+      for (const attr of mesh.dynamic) {
+        if (attr.version === attr.data.version) continue
+        gl.bindBuffer(gl.ARRAY_BUFFER, attr.buffer)
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, attr.data.array)
+        attr.version = attr.data.version
+      }
+      stats.calls++
+      stats.triangles += mesh.count / 3
+      if (uniforms.material) stats.visible++
       gl.bindVertexArray(mesh.vao)
       gl.uniformMatrix4fv(uniforms.model, false, o.matrixWorld.elements)
       if (uniforms.material) {
@@ -246,6 +279,7 @@ export function webglRenderer(gl, scene, tags) {
 
   let lastMask
   function render(s, camera, focal, maskKey, sourceView) {
+    begin()
     const { width, height } = gl.canvas
     if (s.light && lastMask !== maskKey) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, mask)
@@ -270,6 +304,7 @@ export function webglRenderer(gl, scene, tags) {
     gl.uniform1f(u.focal, focal)
     gl.uniform1f(u.sad, SAD)
     gl.uniform1f(u.floorY, floor)
+    gl.uniform1f(u.roomLight, stats.lighting)
     gl.uniform3fv(u.laser, laserIntersection(s).toArray())
     gl.uniform1i(u.lasersOn, s.laser)
     gl.uniform1i(u.lightOn, s.light)
@@ -278,5 +313,11 @@ export function webglRenderer(gl, scene, tags) {
     gl.uniform2fv(u.tips, tips)
     draw(scene.root, u)
   }
-  return { render, ...guides }
+  function flush() {
+    guides.flush()
+    stats.bytes = bytes + resolution * resolution * 4
+    if (sampling) gl.endQuery(timer.TIME_ELAPSED_EXT)
+    sampling = false
+  }
+  return { render, line: guides.line, flush }
 }

@@ -1,3 +1,6 @@
+import { tilted } from './level.js'
+import { waterDepth, tankExercise, waterFill } from './geometry.js'
+
 // Invented training readings [depth in cm, arbitrary units]. No machine or energy calibration.
 const profile = [
   [0, 50], [0.5, 175], [1, 225], [1.5, 245], [2, 250], [3, 244],
@@ -18,6 +21,12 @@ export function signal(depth) {
 
 // One fixed setup per profile. Never extrapolate a different field or SSD.
 export function sample(s, setup) {
+  if (tankExercise(s)) {
+    if (tilted(s)) return { error: 'Level the tank using the X and Y screw pairs before recording.' }
+    if (waterFill(s) !== waterDepth) return { error: 'Fill the tank to 30 cm for the synthetic profile.' }
+    if (!s.objects.chamber?.mounted) return { error: 'Mount the chamber on the scanning rail.' }
+    if (!s.objects.chamber.connected) return { error: 'Connect the chamber cable to the meter.' }
+  }
   if (!setup?.vertical) return { error: 'Use the tank and chamber at gantry 0°.' }
   if (!setup.submerged) return { error: 'Move the cavity center into the water.' }
   if (setup.offset > 1e-7) return { error: 'Center the cavity on the beam axis.' }
