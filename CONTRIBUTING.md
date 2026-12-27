@@ -29,3 +29,7 @@ Develop original code, generic equipment, interfaces, diagrams, animations and t
 Identify third-party origins, exact versions, changes, permissions, license text and redistribution duties in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Include all required notices in both builds. Prefer permissive licenses. Seek human review before integrating restricted, copyleft, ambiguous or potentially incompatible materials. Cite facts separately from incorporated assets. Review AI-assisted work for originality, licensing, accuracy and reproducibility and describe its use in the PR.
 
 For novel workflows, especially automated assessment, patient simulation, planning optimization and troubleshooting, review public patent claims where practical. Record jurisdiction, status, similarities, differences and unresolved issues in [IP_AUDIT.md](IP_AUDIT.md). Escalate concerns before integration. Independent creation and free access do not establish patent clearance.
+
+## Publishing updates
+
+See the [Pages release procedure](.github/PAGES.md) for branch protection, verification and manual publication from main.

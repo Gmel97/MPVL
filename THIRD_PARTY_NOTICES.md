@@ -14,4 +14,4 @@ The [lockfile](package-lock.json) identifies each platform alternative and integ
 
 For build and CI tooling, Node.js, npm, the hosted runner and GitHub checkout are used externally. They are not packaged with the simulator. Review upstream notices if distributing a toolchain or runner image.
 
-[actions/checkout v4.2.2](https://github.com/actions/checkout/blob/11bd71901bbe5b1630ceea73d27597364c9af683/LICENSE) is MIT licensed. Preserve its copyright and permission notice if redistributing copies or substantial portions.
+The CI workflows use MIT-licensed [checkout](https://github.com/actions/checkout/blob/v7.0.1/LICENSE), [setup-node](https://github.com/actions/setup-node/blob/v7.2.0/LICENSE), [upload-pages-artifact](https://github.com/actions/upload-pages-artifact/blob/v5.0.1/LICENSE) and [deploy-pages](https://github.com/actions/deploy-pages/blob/v5.0.1/LICENSE). The workflow files pin the versions. Preserve upstream copyright and permission notices if redistributing copies or substantial portions.
