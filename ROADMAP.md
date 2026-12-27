@@ -71,3 +71,7 @@ Explore a simulated charge readout in nanocoulombs (nC). Define the chamber resp
 ## Continuing development
 
 Record milestones here when the model changes. Include what now works, what was tested, remaining limitations and the next open decision.
+
+## Current development priority and temporary limits
+
+Prioritize advanced water dosimetry and the virtual electrometer. Equipment mechanics, QA and imaging, shielding and fundamental physics remain candidates. Limit Phase 4A to manually arranged beams on geometric phantoms. Defer automated clinical assessment, planning optimization (Phase 4B) and integrated patient cases (Phase 5) pending human review and maintainer approval. See [AGENTS.md](AGENTS.md#temporary-scope-for-future-work) for the full boundary and [IP_AUDIT.md](IP_AUDIT.md) for review questions.

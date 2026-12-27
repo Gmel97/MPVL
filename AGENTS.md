@@ -8,6 +8,16 @@ The lab helps medical physics learners practice setting up equipment, making mea
 
 The vault, water scan, QA exercises and dual renderers are implemented. Follow the current user request. The roadmap records future ideas and does not authorize implementing all phases at once.
 
+## Temporary scope for future work
+
+Prioritize advanced water dosimetry and the virtual electrometer next. Keep experiments centered on generic equipment, synthetic measurements and learner interpretation. Other candidates include mechanical realism, accessories, equipment QA and imaging, shielding and fundamental physics. Preserve existing exercises and feedback. Automated sampling, plotting and numerical comparisons are within scope.
+
+For Phase 4A, limit exploration to geometric phantoms, manually arranged beams, field shaping and illustrative coverage or dose displays. Keep phantom studies independent of patient records and clinical workflows.
+
+Defer Phase 4B and Phase 5, including virtual patient charts (even synthetic ones), patient-specific planning, automated plan optimization or assessment, integrated treatment courses, automated clinical error diagnosis and competency scoring. Do not recreate commercial interfaces.
+
+If a proposal crosses this boundary or its scope is unclear, continue separable equipment work. Before implementing the uncertain portion, document the workflow and relevant patent claims in IP_AUDIT.md and obtain explicit maintainer approval after human review. These priorities guide development and do not establish legal clearance.
+
 ## Design priorities
 
 - Start each learning activity with the apparatus and the task. Make it clear what moves, what stays fixed, what the instrument reads and how the learner can check the result. Introduce equations alongside the observation they explain.
