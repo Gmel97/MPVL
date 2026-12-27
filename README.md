@@ -12,7 +12,7 @@ We welcome [contributions](CONTRIBUTING.md) and scientific corrections. See the 
 
 ### Background and purpose
 
-My background is a PhD in Physics & Biology in Medicine from the University of California, Los Angeles. I vibe-coded MPVL for my own practice while preparing for a residency in therapeutic medical physics. I wanted a way to work through equipment setups and troubleshoot measurements without access to a treatment machine. I’m sharing the lab so anyone interested in medical physics can use it for free for personal study and noncommercial learning.
+My background is a PhD in Physics & Biology in Medicine from the University of California, Los Angeles. I vibe coded MPVL for my own practice while preparing for a residency in therapeutic medical physics. I wanted a way to work through equipment setups and troubleshoot measurements without access to a treatment machine. I’m sharing the lab so anyone interested in medical physics can use it for free for personal study and noncommercial learning.
 
 ### Clinical limitations
 

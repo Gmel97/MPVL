@@ -2,15 +2,29 @@
 
 ## Start here
 
-Read ROADMAP.md for project intent and current scope, PHYSICS.md for coordinate conventions and model limits, and README.md for setup. Inspect the current source, tests and Git changes before editing.
+Read README.md for setup, ROADMAP.md for implemented milestones, [IMMERSIVE_ROADMAP.md](IMMERSIVE_ROADMAP.md) for future development, PHYSICS.md for scientific conventions and IP_AUDIT.md for review boundaries. Inspect Git changes, relevant source modules, tests and build configuration before editing. Resolve stale roadmap assumptions against the current implementation and documentation.
 
 The lab helps medical physics learners practice setting up equipment, making measurements and troubleshooting clinical procedures without access to a treatment machine. Assume a technically experienced learner. Keep explanations concise and make the physical experiment visible.
 
-The vault, water scan, QA exercises and dual renderers are implemented. Follow the current user request. The roadmap records future ideas and does not authorize implementing all phases at once.
+The vault, automated water scan, virtual electrometer, QA exercises and dual renderers are implemented. Follow the current user request. Treat both roadmaps as guidance. Complete, test and document one milestone before moving to the next.
+
+## Immersive development sequence
+
+Start immersive work with **Phase 3.8, performance profiling**, before adding substantial visual complexity. Follow sections 5, 6 and 13 of IMMERSIVE_ROADMAP.md. Audit the architecture, distinguish existing features from gaps, propose modular changes and establish a repeatable baseline. Add developer diagnostics and run the nine benchmark scenarios. Apply only low-risk optimizations supported by measurements and repeat the benchmarks.
+
+Record procedures, hardware, renderer, frame-time percentiles, resource use, idle activity and limitations in PERFORMANCE.md. Label estimates and unavailable metrics. Low, Standard and High are proposed targets distinct from the existing Auto, Smooth and CPU choices. Never report software WebGL results as physical GPU measurements.
+
+Later milestones cover visual realism (3.9), optional first-person navigation (3.10), equipment handling (3.11), procedural troubleshooting (3.12) and spatial audio (3.13). Keep the following constraints throughout.
+
+- Separate science, rendering and interaction. Laboratory and immersive modes must share one authoritative setup and measurement history. Preserve orbital and preset views, accessible controls, precise numeric entry, plots, QA and exports when switching modes.
+- Keep equipment placement deterministic. Model reproducible faults through documented physical quantities. Run expensive calculations independently of frame timing, using workers where beneficial. Camera, graphics quality, audio and input mode must never change measurements or acquisition timing.
+- Target integrated graphics. Preserve event-driven rendering, stable resolution during WebGL motion, laser thickness and optical accuracy. Suspend invisible secondary views and idle processing. Prefer simple water and lighting effects with demonstrated educational value.
+- Provide alternatives to pointer lock. Use opt-in positional audio synchronized with equipment state and provide a master mute. Pair operational and warning tones with visual indicators. Document original or licensed visual and audio assets in ASSETS.md.
+- Keep the browser architecture, WebGL 2, CPU fallback, static hosting and offline build. Compare renderer alternatives through controlled prototypes and profiling. Major architectural replacements or platform migrations require documented technical justification and maintainer approval.
 
 ## Temporary scope for future work
 
-Continue advanced water dosimetry using the implemented virtual electrometer. Keep experiments centered on generic equipment, synthetic measurements and learner interpretation. Other candidates include mechanical realism, accessories, equipment QA and imaging, shielding and fundamental physics. Preserve existing exercises and feedback. Automated sampling, plotting and numerical comparisons are within scope.
+Advanced water dosimetry remains in scope alongside the immersive roadmap. Keep experiments centered on generic equipment, synthetic measurements and learner interpretation. Other candidates include mechanical realism, accessories, equipment QA and imaging, shielding and fundamental physics. Preserve existing exercises and feedback. Automated sampling, plotting and numerical comparisons are within scope.
 
 For Phase 4A, limit exploration to geometric phantoms, manually arranged beams, field shaping and illustrative coverage or dose displays. Keep phantom studies independent of patient records and clinical workflows.
 
@@ -23,7 +37,6 @@ If a proposal crosses this boundary or its scope is unclear, continue separable 
 - Start each learning activity with the apparatus and the task. Make it clear what moves, what stays fixed, what the instrument reads and how the learner can check the result. Introduce equations alongside the observation they explain.
 - Preserve free exploration and precise numeric entry. Keep automatic alignment available as a convenience. Learners should also be able to position equipment manually and inspect residual offsets.
 - Prefer a smaller, testable model with explicit assumptions. Distinguish geometric projections, synthetic signals and measured data. Never present illustrative output as a clinical measurement or patient treatment recommendation.
-- The browser was chosen for easy distribution. Consider a standalone application if a concrete need arises. Preserve offline use when practical. Explain tradeoffs before a major platform change.
 
 ## Code map
 
@@ -40,7 +53,9 @@ Use Node.js 24 and npm. Run `npm ci` on a clean clone and `npm test` after chang
 
 For geometry changes, add numerical tests with independently calculated expectations in `test/`. Include off-axis or rotated cases where relevant. Check PHYSICS.md before changing signs, units or reference planes. Cite reliable public references for new clinical parameters and explicitly label approximations.
 
-For UI or renderer changes, exercise the affected controls in the browser. Check the regular build and `dist/LINAC-Vault.html`. Verify a reset, the relevant numerical readout and the visible physical motion. State which checks were actually run and any remaining limitations.
+For every immersive milestone, add regression tests and check coordinate transforms, equipment placement and identical scientific results across graphics settings and supported interaction modes. Check resource disposal and memory growth during repeated equipment changes. Compare with the performance baseline. Record architecture decisions and extension points in ARCHITECTURE.md as they arise.
+
+For UI or renderer changes, exercise the affected controls in the browser. Check the regular build and offline `dist/LINAC-Vault.html` with WebGL 2 and CPU fallback. Verify a reset, the relevant numerical readout and the visible physical motion. State which checks were actually run and any remaining limitations.
 
 Keep the current user’s changes intact. Update the relevant documentation when behavior or scope changes. Record major decisions and unresolved issues in ROADMAP.md so subsequent sessions can continue from the repository. Keep verification separate from publication. Only `dist/` is intended for GitHub Pages.
 
