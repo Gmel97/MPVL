@@ -1,0 +1,10 @@
+# MPVL release procedure
+
+1. Push the initial main branch and check **Actions → MPVL checks and Pages → Verify MPVL**. Normal pushes and pull requests only test the site. Review the license report separately.
+2. Under **Settings → Rules → Rulesets → New ruleset → Import a ruleset**, import [main-ruleset.json](main-ruleset.json). Confirm active enforcement for main, no bypass, required PRs, resolved conversations, an up-to-date branch and the GitHub Actions check **Verify MPVL**. Confirm deletion and force pushes are blocked. Save and test with a feature branch. Zero required approvals lets a sole maintainer merge their own PR. Keep write access limited to trusted maintainers. Require another reviewer when the team grows.
+3. Under **Settings → Pages**, select **GitHub Actions**. In **Settings → Environments**, create or edit **github-pages**. Choose selected branches and tags, add a branch rule for main only and leave tags out. Keep the repository token read-only by default. Never send secrets or write tokens to fork PR workflows.
+4. Review the changes to workflows, tests, scripts and dependencies as well as application code. Check the lab locally in a browser. Confirm that a normal PR run skips Publish MPVL. Never approve a workflow from an unfamiliar contributor without reviewing its changes.
+5. To publish, open **Actions → MPVL checks and Pages → Run workflow** and select main. Check the commit and deployment URL. Verify the initial 100 cm readings, a water scan and the standalone download. A failed verification prevents the publish job. Merging alone leaves the current site unchanged.
+6. For a regression, revert the affected changes in a PR, merge after verification and publish again. To take the site offline immediately, use the unpublish option under Settings → Pages.
+
+The workflow expects Gmel97/MPVL. Review the repository guard and documentation links before moving it. Only the contents of dist are uploaded. GitHub repository visibility controls source and history separately.
