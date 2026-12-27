@@ -47,3 +47,35 @@ export function scanCsv(points) {
       [depth.toFixed(1), reading.toFixed(2), pdd?.toFixed(2) ?? '', 100, 10, 10].join(',')),
   ].join('\r\n') + '\r\n'
 }
+
+// Invented response at the profile peak in nC per monitor unit. No dose calibration.
+export const peakResponse = 0.2
+export const maxMU = 500
+
+export function expose(s, setup, mu) {
+  if (!Number.isInteger(mu) || mu < 1 || mu > maxMU)
+    return { error: 'Select 1–' + maxMU + ' whole monitor units.' }
+  const point = sample(s, setup)
+  if (point.error) return point
+  const response = peakResponse * point.reading / signal(peakDepth)
+  return { depth: point.depth, mu, charge: mu * response }
+}
+
+// Keep repeats in exposure order. Normalize charge per MU, never raw charge.
+export function exposureSeries(exposures) {
+  const reference = exposures.find(point => point.depth === peakDepth)
+  const peak = reference && reference.charge / reference.mu
+  return exposures.map(({ depth, mu, charge }) => {
+    const reading = charge / mu
+    return { depth, mu, charge, reading, pdd: peak == null ? null : 100 * (reading / peak) }
+  })
+}
+
+export function exposureCsv(points) {
+  return [
+    'exposure,depth_cm,mu,synthetic_charge_nc,synthetic_nc_per_mu,synthetic_pdd_percent,ssd_cm,field_width_cm,field_height_cm',
+    ...points.map(({ depth, mu, charge, reading, pdd }, i) =>
+      [i + 1, depth.toFixed(1), mu, charge.toFixed(6), reading.toFixed(6),
+        pdd?.toFixed(2) ?? '', 100, 10, 10].join(',')),
+  ].join('\r\n') + '\r\n'
+}

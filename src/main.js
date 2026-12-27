@@ -55,7 +55,7 @@ import {
   clamp,
   rad,
 } from './geometry.js'
-import { peakDepth, sample, series, scanCsv } from './dosimetry.js'
+import { sample, series, scanCsv, maxMU, expose, exposureSeries, exposureCsv } from './dosimetry.js'
 import { checks, defaults, applyFault, hiddenFault, runCheck } from './qa.js'
 import { qaMenu, benchPanel, readingsPanel, snapshot, logPanel, logCsv } from './qaPanel.js'
 import { laserPlot } from './laserPlot.js'
@@ -133,6 +133,8 @@ const scene = $('#scene'),
   panel = $('#panel'),
   dialog = $('dialog')
 const readings = new Map()
+const exposures = []
+let electrometer = false, mu = 100, held = null
 let s = initial(),
   tab = 'Machine',
   unknownShift = null,
@@ -328,6 +330,7 @@ function sync(quick = false) {
   invalidate(quick)
 }
 function get(key) {
+  if (key === 'mu') return mu
   if (key.startsWith('test.')) return bench.values[key.slice(5)]
   if (key.startsWith('laser.')) return s.laserMm[key.slice(6)]
   if (key === 'depth') return num(waterSetup(s).depth ?? 0)
@@ -338,7 +341,8 @@ function get(key) {
 }
 function change(key, v) {
   v = Math.round(v * 10) / 10
-  if (key.startsWith('test.')) {
+  if (key === 'mu') mu = Math.round(v)
+  else if (key.startsWith('test.')) {
     const name = key.slice(5)
     bench.values[name] = checks[bench.id].inputs[name].step === 1 ? Math.round(v) : v
     refreshBench()
@@ -411,7 +415,19 @@ function scanPreset() {
 }
 function meterPanel() {
   return `<div id="meter">
-    <div class="line"><strong>Synthetic signal</strong><output id="signal"></output></div>
+    <div class="row" role="group" aria-label="Measurement mode">
+      <button data-act="signalMode">Signal</button>
+      <button data-act="chargeMode">Electrometer</button>
+    </div>
+    <div id="liveSignal" class="line"><strong>Synthetic signal</strong><output id="signal"></output></div>
+    <div id="electrometer" hidden>
+      ${slider('mu', 'Monitor units', 1, maxMU, 'MU', false, 1)}
+      <div class="chargeDisplay" aria-live="polite">
+        <div class="line"><strong>Simulated charge</strong><output id="charge"></output></div>
+        <div id="held"></div>
+      </div>
+      ${row(btn('expose', 'Expose & log'), btn('zeroMeter', 'Zero display'))}
+    </div>
     ${row(btn('record', 'Record point'), btn('review', 'Review'))}
     <p id="recordHint"></p>
     <div id="trace"></div>
@@ -420,41 +436,74 @@ function meterPanel() {
 
 function syncMeter(setup) {
   const { error, depth, reading } = sample(s, setup)
-  const recorded = readings.has(depth)
-  $('#signal').textContent = error ? '—' : fmt(reading) + ' a.u.'
+  const points = electrometer ? exposureSeries(exposures) : series(readings)
+  for (const [mode, active] of [['chargeMode', electrometer], ['signalMode', !electrometer]]) {
+    const button = $('[data-act="' + mode + '"]')
+    button.classList.toggle('on', active)
+    button.setAttribute('aria-pressed', active)
+  }
+  $('#electrometer').hidden = !electrometer
+  $('#liveSignal').hidden = electrometer
   const record = $('[data-act="record"]')
-  record.disabled = !!error || recorded
-  record.textContent = recorded ? 'Recorded ✓' : 'Record point'
+  record.hidden = electrometer
+  const normalized = points[0]?.pdd != null
+  let hint
+  if (electrometer) {
+    $('#charge').textContent = (held?.charge ?? 0).toFixed(3) + ' nC'
+    $('#held').textContent = held
+      ? 'Held · ' + fmt(held.depth) + ' cm · ' + held.mu + ' MU · ' + (held.charge / held.mu).toFixed(5) + ' nC/MU'
+      : 'Each exposure starts at zero.'
+    $('[data-act="expose"]').disabled = !!error
+    $('[data-act="zeroMeter"]').disabled = !held
+    hint = normalized
+      ? 'PDD uses charge per MU. Try doubling the monitor units at the same depth.'
+      : 'Expose at 2 cm to normalize charge per MU to 100%.'
+  } else {
+    $('#signal').textContent = error ? '—' : fmt(reading) + ' a.u.'
+    const recorded = readings.has(depth)
+    record.disabled = !!error || recorded
+    record.textContent = recorded ? 'Recorded ✓' : 'Record point'
+    hint = normalized
+      ? 'PDD normalized at 2 cm. Try depths of 0, 1, 5, 10, 20 and 30 cm.'
+      : 'Record the peak at 2 cm to normalize your readings to 100%.'
+  }
   const review = $('[data-act="review"]')
-  review.disabled = !readings.size
-  review.textContent = 'Review (' + readings.size + ')'
-  $('#recordHint').textContent = error || (readings.has(peakDepth)
-    ? 'PDD normalized at 2 cm. Try depths of 0, 1, 5, 10, 20 and 30 cm.'
-    : 'Record the peak at 2 cm to normalize your readings to 100%.')
-  $('#trace').innerHTML = readings.size ? plot(series(readings), depth) : ''
+  review.disabled = !points.length
+  review.textContent = 'Review (' + points.length + ')'
+  $('#recordHint').textContent = error || hint
+  $('#trace').innerHTML = points.length ? plot(points, depth) : ''
 }
 
 function reviewScan() {
-  const points = series(readings)
+  const points = electrometer ? exposureSeries(exposures) : series(readings)
+  const description = electrometer
+    ? 'Each row is a separate exposure. The plot combines repeats at the same depth. PDD uses charge per MU relative to 2 cm.'
+    : 'PDD (%) = 100 × signal at depth / signal at 2 cm.'
   modal(
-    'Synthetic depth scan',
+    electrometer ? 'Simulated electrometer log' : 'Synthetic depth scan',
     `<p>100 cm water SSD · 10 × 10 cm field · On axis<br>
-      ${readings.has(peakDepth)
-        ? 'PDD (%) = 100 × signal at depth / signal at 2 cm.'
-        : 'Record the model peak at 2 cm to calculate percentage depth dose (PDD).'}</p>
+      ${description}
+      ${points[0]?.pdd == null ? 'Record the peak at 2 cm to calculate PDD.' : ''}</p>
     ${plot(points)}
     ${row(btn('export', 'Download CSV'), btn('clear', 'Clear readings'))}
     <table id="samples">
-      <thead><tr><th>Depth (cm)</th><th>Signal (a.u.)</th><th>PDD (%)</th><th></th></tr></thead>
-      <tbody>${points.map(({ depth, reading, pdd }) => `
-        <tr><td>${fmt(depth)}</td><td>${fmt(reading)}</td><td>${pdd == null ? '—' : fmt(pdd)}</td>
-        <td><button data-act="drop-${depth}" aria-label="Delete point at ${depth} cm">${icon('remove')}</button></td></tr>`).join('')}
+      <thead><tr><th>Depth (cm)</th>
+        ${electrometer ? '<th>MU</th><th>nC</th><th>nC/MU</th>' : '<th>Signal (a.u.)</th>'}
+        <th>PDD (%)</th><th></th></tr></thead>
+      <tbody>${points.map(({ depth, reading, pdd, mu, charge }, i) => `
+        <tr><td>${fmt(depth)}</td>
+          ${electrometer
+            ? `<td>${mu}</td><td>${charge.toFixed(3)}</td><td>${reading.toFixed(5)}</td>`
+            : `<td>${fmt(reading)}</td>`}
+          <td>${pdd == null ? '—' : fmt(pdd)}</td>
+          <td><button data-act="drop-${electrometer ? i : depth}" aria-label="Delete reading ${i + 1} at ${depth} cm">${icon('remove')}</button></td></tr>`).join('')}
       </tbody>
     </table>`,
   )
 }
 
 function downloadScan() {
+  if (electrometer) return downloadCsv('mpvl-synthetic-charge.csv', exposureCsv(exposureSeries(exposures)))
   downloadCsv('mpvl-synthetic-depth-scan.csv', scanCsv(series(readings)))
 }
 function downloadCsv(name, csv) {
@@ -851,6 +900,15 @@ function act(a) {
     editor()
     return
   }
+  if (a === 'chargeMode' || a === 'signalMode') electrometer = a === 'chargeMode'
+  if (a === 'zeroMeter') held = null
+  if (a === 'expose') {
+    const point = expose(s, waterSetup(s), mu)
+    if (!point.error) {
+      held = point
+      exposures.push(point)
+    }
+  }
   if (a === 'record') {
     const point = sample(s, waterSetup(s))
     if (!point.error) readings.set(point.depth, point.reading)
@@ -858,17 +916,25 @@ function act(a) {
   if (a === 'review') return reviewScan()
   if (a === 'export') return downloadScan()
   if (a.startsWith('drop-')) {
-    readings.delete(Number(a.slice(5)))
-    if (readings.size) return reviewScan()
+    const key = Number(a.slice(5))
+    if (electrometer) {
+      if (exposures[key] === held) held = null
+      exposures.splice(key, 1)
+    } else readings.delete(key)
+    if (electrometer ? exposures.length : readings.size) return reviewScan()
     dialog.close()
   }
   if (a === 'clear') {
-    modal('Clear all readings?', '<p>The tank and chamber will stay in place.</p>' +
-      btn('clearConfirmed', 'Clear all readings', 'action'))
+    modal(electrometer ? 'Clear electrometer log?' : 'Clear signal readings?',
+      '<p>The other measurement mode and tank setup will stay unchanged.</p>' +
+      btn('clearConfirmed', 'Clear readings', 'action'))
     return
   }
   if (a === 'clearConfirmed') {
-    readings.clear()
+    if (electrometer) {
+      exposures.length = 0
+      held = null
+    } else readings.clear()
     dialog.close()
   }
   if (a === 'scan') {
@@ -927,6 +993,10 @@ function act(a) {
   if (a === 'confirm') {
     dialog.close()
     readings.clear()
+    exposures.length = 0
+    held = null
+    mu = 100
+    electrometer = false
     qaLog.length = 0
     leaveBench()
     unknownShift = null
@@ -992,6 +1062,9 @@ $('#help').onclick = () =>
 <h3>Build a synthetic depth curve</h3>
 <p>Use 100 cm water SSD, the 10 × 10 cm jaw preset and fully retracted leaves. Remove the ruler. Record a point at 5 cm, then at 2 cm. The plot switches from arbitrary signal units to percentage depth dose (PDD) when you record the 2 cm peak. The gold line tracks current depth. Only recorded points form the curve.</p>
 <p>Try 0, 1, 10, 20 and 30 cm. Choose Review to inspect or delete points, clear the series or download CSV. Reset scan restores positioning and keeps the readings. Reset lab clears them. These invented values teach normalization and represent no particular beam or detector.</p>
+<h3>Compare charge at different monitor units</h3>
+<p>In the water scan select Electrometer. At 5 cm, choose Expose &amp; log for 100 MU, then 50 MU. The simulated charge halves from 17.600 to 8.800 nanocoulombs (nC). The response stays at 0.176 nC/MU. The display holds the last exposure as you move. Zero display keeps the log. Each new exposure starts at zero.</p>
+<p>Expose at 2 cm to normalize the plot. Review both 5 cm readings at 88% PDD. Signal and Electrometer have separate logs and CSV exports. The ideal chamber response of 0.200 nC/MU at the peak is invented for this exercise. No clinical calibration is implied.</p>
 <h3>Run a QA exercise</h3>
 <p>Open QA and choose a procedure at the top. The laser check uses your vault. Other tests load a temporary setup and restore your vault when you leave. Use the controls inside QA to change the apparatus.</p>
 <p>Record a baseline, choose Add fault and record again. Or try a hidden error and vary the controls before selecting Reveal. The log keeps earlier readings when you reset a test. Export CSV before reloading or resetting the lab.</p>

@@ -10,7 +10,7 @@ The vault, water scan, QA exercises and dual renderers are implemented. Follow t
 
 ## Temporary scope for future work
 
-Prioritize advanced water dosimetry and the virtual electrometer next. Keep experiments centered on generic equipment, synthetic measurements and learner interpretation. Other candidates include mechanical realism, accessories, equipment QA and imaging, shielding and fundamental physics. Preserve existing exercises and feedback. Automated sampling, plotting and numerical comparisons are within scope.
+Continue advanced water dosimetry using the implemented virtual electrometer. Keep experiments centered on generic equipment, synthetic measurements and learner interpretation. Other candidates include mechanical realism, accessories, equipment QA and imaging, shielding and fundamental physics. Preserve existing exercises and feedback. Automated sampling, plotting and numerical comparisons are within scope.
 
 For Phase 4A, limit exploration to geometric phantoms, manually arranged beams, field shaping and illustrative coverage or dose displays. Keep phantom studies independent of patient records and clinical workflows.
 
@@ -28,6 +28,7 @@ If a proposal crosses this boundary or its scope is unclear, continue separable 
 ## Code map
 
 - `src/geometry.js` owns state defaults, physical frames, aperture clipping, reference points and distance calculations. Keep new physical calculations independent of the camera and DOM.
+- `src/dosimetry.js` owns the synthetic water profile, chamber response and both scan exports. Preserve separate signal and exposure logs and normalize charge per MU before calculating PDD.
 - `src/vault.js` builds the Three.js scene hierarchy and moving components. Keep accessories attached to the appropriate parent frame.
 - `src/render.js` owns the shared camera, overlays and CPU fallback. `src/webgl.js` renders the same meshes with WebGL 2. `src/display.js` sets pixel budgets and defines the optical mask cache key. Pixel coordinates and display meshes are unsuitable as measurement inputs.
 - `src/main.js` connects controls and camera views to state, including the leaf editor and lab guide. Markup and styles are in `src/index.html` and `src/style.css`.

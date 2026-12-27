@@ -107,6 +107,18 @@ Recording requires an overhead beam, a cavity center in the water on the central
 
 Each depth on the 0.1 cm grid has one repeatable value. The model peak is at 2 cm. After recording that reference, **synthetic PDD(d) = 100 × signal(d) / signal(2 cm)**. For example, the 10 cm reading gives 100 × 170 / 250 = 68%. Using the largest available sample without the reference could incorrectly mark a deeper point as 100%. Lines between recorded points are visual guides only.
 
+## Virtual electrometer
+
+The electrometer uses the same fixed setup and synthetic profile as Signal mode. Let S(d) be the table value interpolated at depth d. For this exercise MPVL defines an ideal point chamber with peak response **R = 0.200 nC/MU**. This invented scale gives a convenient 20 nC at 100 monitor units (MU) at the 2 cm peak. It has no connection to a measured beam output, a Farmer chamber calibration or absorbed dose in Gy.
+
+Each **Expose & log** starts from zero and simulates instantaneous delivery of the selected whole number M of monitor units (1–500). The ideal integrator collects a positive charge magnitude with unity gain, complete collection and no leakage, saturation, noise, polarity, dose-rate or environmental effects. There is no delivery timer or cumulative charge across exposures.
+
+- **Charge** Q(d, M) = M × R × S(d) / S(2 cm), in nC.
+- **Response** r(d) = Q(d, M) / M, in nC/MU. At 5 cm and 50 MU this is 8.8 / 50 = 0.176 nC/MU.
+- **Synthetic PDD** = 100 × r(d) / r(2 cm). The reference comes from the first remaining exposure at 2 cm. At 5 cm this gives 100 × 0.176 / 0.200 = 88%, even when the reference used different MU.
+
+The display holds the original charge, depth and MU until the next exposure, zeroing, deletion of the held entry or clearing the log. Charge is displayed to 0.001 nC. The calculation uses unrounded values. CSV retains six decimal places for charge and response. The plot shows one point per depth since repeats share the same ideal response. Removing the last peak restores the nC/MU plot and leaves PDD blank in the export.
+
 ## Regression examples
 
 Start each check from reset unless specified otherwise.

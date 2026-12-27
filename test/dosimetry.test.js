@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { initial, setupWaterScan, setWaterDepth, waterSetup } from '../src/geometry.js'
-import { signal, sample, series, scanCsv } from '../src/dosimetry.js'
+import { signal, sample, series, scanCsv, expose, exposureSeries, exposureCsv } from '../src/dosimetry.js'
 
 function scan() {
   const s = initial()
@@ -62,4 +62,57 @@ test('Only the recorded reference enables normalization, including in CSV', () =
   assert.match(scanCsv(series(points)), /10.0,170.00,68.00,100,10,10/)
   points.delete(2)
   assert.equal(series(points)[0].pdd, null)
+})
+
+test('Ideal charge is linear in delivered MU and holds the exposed depth', () => {
+  const s = scan()
+  const first = expose(s, waterSetup(s), 100)
+  assert.equal(first.depth, 5)
+  assert.equal(first.mu, 100)
+  assert.ok(Math.abs(first.charge - 17.6) < 1e-12)
+  assert.equal(expose(s, waterSetup(s), 50).charge, first.charge / 2)
+  setWaterDepth(s, 2)
+  assert.equal(expose(s, waterSetup(s), 500).charge, 100)
+  setWaterDepth(s, 30)
+  assert.ok(Math.abs(expose(s, waterSetup(s), 1).charge - 0.0472) < 1e-12)
+  assert.equal(first.depth, 5)
+})
+
+test('Electrometer rejects invalid MU and unsupported scan geometry', () => {
+  const s = scan()
+  for (const mu of [-1, 0, 1.1, 501, Infinity, NaN, '100', null])
+    assert.ok(expose(s, waterSetup(s), mu).error)
+  s.z -= 5
+  assert.match(expose(s, waterSetup(s), 50).error, /SSD/)
+  setupWaterScan(s)
+  s.x1 = -10
+  assert.match(expose(s, waterSetup(s), 50).error, /jaw/)
+  assert.ok(expose(s, null, 50).error)
+})
+
+test('Mixed MU and repeat exposures preserve order and normalize only with a recorded peak', () => {
+  const s = scan()
+  const log = [expose(s, waterSetup(s), 100), expose(s, waterSetup(s), 50)]
+  assert.match(exposureCsv(exposureSeries(log)), /2,5.0,50,8.800000,0.176000,,100,10,10/)
+  setWaterDepth(s, 2)
+  log.push(expose(s, waterSetup(s), 25), expose(s, waterSetup(s), 200))
+  const points = exposureSeries(log)
+  assert.deepEqual(points.map(p => p.mu), [100, 50, 25, 200])
+  assert.deepEqual(points.map(p => Math.round(p.pdd)), [88, 88, 100, 100])
+  assert.match(exposureCsv(points), /1,5.0,100,17.600000,0.176000,88.00,100,10,10/)
+  log.pop()
+  assert.ok(Math.abs(exposureSeries(log)[0].pdd - 88) < 1e-12)
+  log.pop()
+  assert.deepEqual(exposureSeries(log).map(p => p.pdd), [null, null])
+})
+
+test('Charge per MU reproduces the original PDD curve across the full input grid', () => {
+  const s = scan()
+  const log = []
+  for (let i = 0; i <= 300; i++) {
+    setWaterDepth(s, i / 10)
+    log.push(expose(s, waterSetup(s), i + 1))
+  }
+  for (const { depth, pdd } of exposureSeries(log))
+    assert.ok(Math.abs(pdd - signal(depth) * 0.4) < 1e-10)
 })

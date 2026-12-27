@@ -121,6 +121,15 @@ For manual setup, select **Water phantom**, add **Farmer chamber** and choose **
 
 If recording pauses, follow the message below the meter. Moving off axis or changing the field leaves recorded points intact. **Reset scan** restores the tank and chamber while keeping the field and readings. **Clear readings** in Review leaves the setup intact. **Reset lab** and page reload clear both.
 
+## Try the virtual electrometer
+
+1. Choose **Equipment → Set up water scan → Electrometer**. Keep the default field, 5 cm depth and 100 monitor units (MU). Choose **Expose & log**. The display should hold **17.600 nC** (nanocoulombs).
+2. Change **Monitor units** to 50 and expose again. Charge halves to **8.800 nC**. Both readings give **0.176 nC/MU**.
+3. Move to 2 cm. The display still identifies the last exposure at 5 cm. Expose at 50 MU to record **10.000 nC** at the peak. Open **Review**. Both 5 cm exposures give **88% PDD** because the lab compares charge per MU.
+4. Use **Download CSV** to save each exposure in acquisition order. **Zero display** clears only the held reading. Each new exposure starts at zero. Signal and Electrometer have separate logs, so clearing one preserves the other.
+
+The [ideal chamber response](PHYSICS.md#virtual-electrometer) is invented for training. The 1–500 MU range is an exercise setting. No machine or detector calibration is supplied.
+
 ## Explore the vault
 
 1. Reset the lab. Open **Couch → Inspect isocenter**. The 10 cm solid-water stack starts with its surface at isocenter.

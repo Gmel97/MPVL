@@ -703,6 +703,30 @@ dialog canvas {
 #meter .row {
   margin: 11px 0;
 }
+#meter .row:first-child {
+  margin-top: 0;
+}
+.chargeDisplay {
+  margin-top: 10px;
+  padding: 10px;
+  background: #07131a;
+  border-radius: 6px;
+  border: 1px solid #21444b;
+  font-variant-numeric: tabular-nums;
+}
+.chargeDisplay strong {
+  color: #becfe1;
+}
+#charge {
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#held {
+  margin-top: 6px;
+  color: #b0c3d3;
+  font-size: 12px;
+}
 #recordHint {
   font-size: 13px;
   margin: 0;
@@ -711,7 +735,8 @@ dialog canvas {
   opacity: 0.6;
   cursor: default;
 }
-#meter [data-act="record"]:enabled {
+#meter [data-act="record"]:enabled,
+#meter [data-act="expose"]:enabled {
   color: #092524;
   background: var(--mint);
   font-weight: 650;
