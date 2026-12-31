@@ -2,4 +2,12 @@
 
 MPVL constructs the vault in src/vault.js from Three.js primitives and programmatic transforms. Wall panels, lights, ceiling, vents, cabinets, monitor, sockets, door, machine and instruments are illustrative project designs with no imported vendor models, textures or screenshots. The adjustable feet, bull’s-eye level, scanning rail, reference arm, holder, indicator and curved cables use original geometry, including a tube along a short spline. Display ticks and fixed trim are batched by color. See THIRD_PARTY_NOTICES.md for libraries, typography and icons.
 
-src/audio.js creates brief illustrative effects with Web Audio oscillators, gain envelopes and filters. The motor, door, handling, test and measurement cues were synthesized locally for MPVL. There are no audio files, recordings or external audio services.
+The couch pendant, cradle, keys and seven-segment readout are original procedural geometry. The mode selector and notebook use the existing Lucide icon library.
+
+src/audio.js creates brief illustrative effects with Web Audio oscillators, gain envelopes and filters. The motor, door, handling, test and measurement cues were synthesized locally for MPVL. The pendant uses the existing reading cue at its own position. There are no audio files, recordings or external audio services.
+
+The fictional access maze, storage cases, shelving, control desk, status lamps, access symbol and station signs in src/wing.js use original primitive meshes and programmatically drawn lettering. The map uses HTML and CSS. The console reuses MPVL’s laser projections, segmented readout and positional cues. The facility references describe design principles. No reference drawings, clinical screens, sound files or new packages were imported.
+
+The equipment rack, color-coded cases, bay number glyphs and inspection markers are original procedural elements. Connector, pump and simulated beam-start cues use short Web Audio oscillators. Ventilation uses a generated two-second mono noise buffer with a room-dependent low-pass filter. No recordings, external textures or models were added.
+
+The couch ticks and amber position tabs use merged Three.js box primitives in the tabletop frame.

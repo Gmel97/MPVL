@@ -1,10 +1,12 @@
 // Repeatable scene graph workload. Does not rasterize or measure browser FPS.
-import { Vector3 } from 'three'
+import { kitView } from '../src/kit.js'
+import { inView } from '../src/display.js'
+import { Frustum, Matrix4, PerspectiveCamera, Vector3 } from 'three'
 import { createVault } from '../src/vault.js'
-import { initial, setupWaterScan, setWaterDepth, setupTank, mountChamber, align } from '../src/geometry.js'
+import { initial, setupWaterScan, setWaterDepth, setupTank, mountChamber, align, measure } from '../src/geometry.js'
 const scene = createVault()
 const equipment = () => ({x:0,y:0,h:31,r:0})
-for (const name of ['idle','orbit','gantry','collimator','couch + arms','MLC','water','loaded','reload','assembly','leveling','detector']) {
+for (const name of ['idle','orbit','gantry','collimator','couch + arms','MLC','water','loaded','reload','assembly','leveling','detector','pendant','maze','control','rack','rack culled']) {
   const s = initial(), eye = new Vector3(-310,140,320)
   if (['water','loaded','reload'].includes(name)) setupWaterScan(s)
   if (['assembly','leveling','detector'].includes(name)) {
@@ -17,6 +19,17 @@ for (const name of ['idle','orbit','gantry','collimator','couch + arms','MLC','w
   }
   if (name === 'loaded') s.objects.ruler = equipment()
   const times = [], geometries = new Set()
+  const rack = name.startsWith('rack')
+  const frustum = new Frustum()
+  if (rack) {
+    const view = kitView('rack',s,1080,686)
+    eye.copy(view)
+    const camera = new PerspectiveCamera(view.fov,1080/686,1,2400)
+    camera.position.copy(eye)
+    camera.rotation.set(view.pitch,-view.yaw,0,'YXZ')
+    camera.updateMatrixWorld()
+    frustum.setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  }
   let peak = 0, triangles = 0
   for (let i = -60; i < 360; i++) {
     const j = Math.abs(i)
@@ -28,6 +41,9 @@ for (const name of ['idle','orbit','gantry','collimator','couch + arms','MLC','w
     if (name === 'MLC') { s.cut = true; s.leaves[30][0] = -20 + j % 20 }
     if (name === 'water' || name === 'assembly') setWaterDepth(s,j%31)
     if (name === 'detector') s.objects.water.detector.x = -1 - j%111 / 10
+    if (name === 'maze') eye.set(540,35,212-j)
+    if (name === 'control') eye.set(1155,35,-120)
+    if (name === 'pendant') s.z = -10 - j%51 / 10
     if (name === 'leveling') {
       s.objects.water.riseX = (j%61 - 30) / 10
       s.objects.water.riseY = 1.2
@@ -39,9 +55,10 @@ for (const name of ['idle','orbit','gantry','collimator','couch + arms','MLC','w
     }
     let count = 0, tris = 0
     const t = performance.now()
-    scene.update(s,eye,arms,arms)
+    if (name === 'pendant') scene.indicate(measure(s).distance)
+    scene.update(s,eye,arms,arms,rack || name==='maze',rack || name==='maze' || name==='control')
     scene.root.traverseVisible(o => {
-      if (!o.isMesh) return
+      if (!o.isMesh || (name==='rack culled' && !inView(o,frustum))) return
       count++
       geometries.add(o.geometry)
       tris += (o.geometry.index ?? o.geometry.attributes.position).count/3

@@ -10,13 +10,14 @@ The vault, automated water scan, virtual electrometer, QA exercises and dual ren
 
 ## Immersive development sequence
 
-Initial implementations of Phases 3.8–3.13 are recorded in ROADMAP.md. Read ARCHITECTURE.md, PERFORMANCE.md and ASSETS.md before extending them. Revisit Phase 3.8 profiling before adding substantial visual complexity. Follow sections 5, 6 and 13 of IMMERSIVE_ROADMAP.md. Audit the architecture, distinguish existing features from gaps, propose modular changes and establish a repeatable baseline. Add developer diagnostics and run the nine benchmark scenarios. Apply only low-risk optimizations supported by measurements and repeat the benchmarks.
+Initial implementations of Phases 3.8–3.15 are recorded in ROADMAP.md. Prioritize the remaining work in 3.8–3.13 before staff or additional rooms. Continue with Three.js. Read ARCHITECTURE.md, PERFORMANCE.md and ASSETS.md before extending them. Revisit Phase 3.8 profiling before adding substantial visual complexity. Follow sections 5–8 and 13 of IMMERSIVE_ROADMAP.md. Audit the architecture, distinguish existing features from gaps, propose modular changes and establish a repeatable baseline. Use Studio diagnostics and run all scenarios in `node scripts/benchmark.mjs`. Apply only low-risk optimizations supported by measurements and repeat the benchmarks.
 
 Record procedures, hardware, renderer, frame-time percentiles, resource use, idle activity and limitations in PERFORMANCE.md. Label estimates and unavailable metrics. Low, Standard and High are pixel budgets distinct from the existing Auto, Smooth and CPU choices. Never report software WebGL results as physical GPU measurements.
 
 Immersive milestones cover visual realism (3.9), optional first-person navigation (3.10), equipment handling (3.11), procedural troubleshooting (3.12) and spatial audio (3.13). Keep the following constraints throughout.
 
 - Separate science, rendering and interaction. Laboratory and immersive modes must share one authoritative setup and measurement history. Preserve orbital and preset views, accessible controls, precise numeric entry, plots, QA and exports when switching modes.
+- Preserve the offset vault entrance and the operator’s view of the access door. In Department, keep any future simulated beam-on work at an occupied external console. Require a fresh start after interruption. Keep laser and optical observations independent of the beam. Document omissions from real facility design and safety systems.
 - Keep equipment placement deterministic. Model reproducible faults through documented physical quantities. Run expensive calculations independently of frame timing, using workers where beneficial. Camera, graphics quality, audio and input mode must never change measurements or acquisition timing.
 - Target integrated graphics. Preserve event-driven rendering, stable resolution during WebGL motion, laser thickness and optical accuracy. Suspend invisible secondary views and idle processing. Prefer simple water and lighting effects with demonstrated educational value.
 - Provide alternatives to pointer lock. Use opt-in positional audio synchronized with equipment state and provide a master mute. Pair operational and warning tones with visual indicators. Document original or licensed visual and audio assets in ASSETS.md.
@@ -42,7 +43,10 @@ If a proposal crosses this boundary or its scope is unclear, continue separable 
 
 - `src/geometry.js` owns state defaults, physical frames, aperture clipping, reference points and distance calculations. Keep new physical calculations independent of the camera and DOM.
 - `src/dosimetry.js` owns the synthetic water profile, chamber response and both scan exports. Preserve separate signal and exposure logs and normalize charge per MU before calculating PDD.
+- `src/survey.js` owns the independent synthetic field survey. Keep output factors separate from the depth, charge and reference-detector logs. `src/keys.js` defines session-only navigation controls.
 - `src/vault.js` builds the Three.js scene hierarchy and moving components. Keep accessories attached to the appropriate parent frame.
+- `src/department.js` coordinates the mode switch, interaction prompts and notebook. `src/walk.js` keeps separate first-person poses. `src/pendant.js` defines instrument placement, reach and optical distance records. Keep both modes on the same experiment state.
+- `src/route.js` defines the room boundaries, assisted stops and BB shortcut. `src/inventory.js` owns cart and assembly transitions. `src/kit.js` handles equipment views and controls. `src/wing.js` builds the maze, adjacent rooms and signage. `src/delivery.js` controls the timed Department sample. Keep scientific readings in the existing geometry and dosimetry modules.
 - `src/render.js` owns the shared camera, overlays and CPU fallback. `src/webgl.js` renders the same meshes with WebGL 2. `src/display.js` sets pixel budgets and defines the optical mask cache key. Pixel coordinates and display meshes are unsuitable as measurement inputs.
 - `src/main.js` connects controls and camera views to state, including the leaf editor and lab guide. Markup and styles are in `src/index.html` and `src/style.css`.
 - `build.js` generates the site and a standalone HTML export. Edit source files. Keep the tracked `dist/` builds current. Git ignores local `node_modules/`.

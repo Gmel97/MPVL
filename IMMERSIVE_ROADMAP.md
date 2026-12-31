@@ -2,17 +2,14 @@
 
 ## 1. Project objective
 
-Evolve the Medical Physics Virtual Lab (MPVL) into a realistic,
-interactive, browser-based medical physics training environment
-with the visual quality and interactive capabilities of a
-professional equipment simulation game.
+Build one browser-based medical physics simulator with two equally supported ways to use it.
 
-The simulator should eventually allow learners to independently
-practice clinical medical physics procedures without physical
-access to a treatment facility.
+- **Laboratory mode** keeps today's camera views and side menu. A learner can go straight to an experiment, change one variable and compare readings.
+- **Department mode** is a first-person game set in a connected radiation oncology department. A learner can walk between rooms, meet staff, collect equipment and carry out the day's physics tasks.
 
-Maintain accessibility, scientific accuracy, modularity and
-performance on consumer-grade computers.
+A learner might spend five minutes investigating a laser offset in the lab or follow a morning QA assignment from the physics office to the vault and back. Both use the same instruments, physics and measurement history.
+
+The current build supports both modes. Department connects the vault, maze, staff corridor, equipment store and delivery control room. Learners can use the couch pendant, retrieve and return a BB phantom, and record a simulated water exposure at the console. Further rooms, assignments and staff are planned. See [ROADMAP.md](ROADMAP.md) for implemented work.
 
 ## 2. Before implementation
 
@@ -267,7 +264,7 @@ All equipment must remain generic and independently designed.
 
 ### Phase 3.10 — First-person navigation
 
-Introduce an optional immersive navigation system.
+Extend the existing Walk controls into the navigation system for Department mode. Keep Walk available for quick inspections in Laboratory mode.
 
 Features:
 
@@ -485,68 +482,86 @@ measurement timing or equipment geometry.
 Include an audio diagnostic mode and document all sound
 asset origins in ASSETS.md.
 
-## 7. Dual interaction modes
-
-Maintain two complementary interaction modes.
+## 7. Two ways to use MPVL
 
 ### Laboratory mode
 
-Designed for efficient experimentation and physics education.
+Keep the current interface as the default entry point. Preserve the orbit camera, preset views, Walk inspection, side menu, direct equipment selection, numeric entry, setup presets, plots, QA logs and CSV exports. Every experiment should remain accessible without walking through the building or accepting an assignment.
 
-- Existing orbital camera
-- Direct numerical inputs
-- Immediate equipment selection
-- Precise position controls
-- Measurement panels
-- Graphs and plots
-- Data export
-- Rapid experimental configuration
+### Department mode
 
-### Immersive mode
+Let the learner start in the physics office and choose free exploration or an assignment from the work board. Use first-person movement, doors, signs and recognizable landmarks to make the building navigable. Give each room a purpose and a task the learner can perform there.
 
-Designed for procedural practice and clinical familiarization.
+- Keep the permanent side menu out of the main view. Show a short action prompt when the learner approaches an object, such as **Open cabinet**, **Pick up chamber** or **Read meter**.
+- Let the learner operate equipment through pendants, switches, connectors and workstation screens. Offer precise numeric adjustment during close inspection. Restore the previous stance and sightline on exit.
+- Give the learner a notebook for the current task, observations, readings and handoff notes. Allow revisiting a station, repeating a measurement and leaving a task unfinished.
+- Support keyboard interaction, click-to-interact, navigation without pointer lock, captions and optional directions. Keep time pressure and mandatory dialogue out of routine practice.
 
-- First-person navigation
-- Physical equipment manipulation
-- Manual equipment retrieval
-- Functional pendants
-- Virtual hardware buttons
-- Interactive electrometers
-- Equipment assembly
-- Treatment console interaction
-- Configurable procedural interlocks
+### Switching modes
 
-Both modes must share the same underlying scientific models,
-equipment state and measurement history.
+Provide a visible mode selector. Switching changes how the learner interacts with the experiment. Keep the current room, equipment locations, connections, faults, measurements, logs and assignment progress. Remember the last camera in each mode. A learner can inspect a plot in the lab, adjust the setup there and return to the same place in the department with the changes visible.
 
-Users should be able to switch between modes without losing
-their experimental setup.
+Use one inventory. A chamber placed from the lab menu should appear on the couch and leave its storage slot. Keep quick setup and reset actions explicit, with a clear description of what they replace. Switching modes alone must never reset a setup, repeat an exposure or advance an assignment.
 
-## 8. Future control room
+## 8. A connected radiation oncology department
 
-Design the architecture to accommodate an adjacent control
-room containing:
+### Proposed layout and activities
 
-- Generic treatment delivery console
-- Functional keyboard and hardware controls
-- Machine status displays
-- Simulated CCTV monitors
-- Treatment room intercom
-- Door status indicators
-- Beam enable controls
-- Emergency stop controls
-- Equipment monitoring
-- Measurement acquisition workstation
+Start with a short corridor connecting a few working rooms. Expand the same facility as new experiments become available. The layout is fictional and intended for learning.
 
-Use original interface designs.
+| Location | What the learner can do |
+| --- | --- |
+| Physics office and QA bench | Pick up an assignment, inspect a previous synthetic baseline, prepare instruments and discuss results with a mentor. |
+| Equipment storage | Find labeled cases, collect a phantom, detector, cables and electrometer, check the kit and return it after use. |
+| Treatment delivery room (LINAC vault) | Position phantoms, operate the couch pendant, check room lasers, level the water tank and mount detectors. |
+| Delivery control room | Look into the vault through a simulated monitor, check equipment and door status, use the intercom and acquire synthetic QA readings. |
+| CT simulation room and console | Set up a geometric phantom, align its markings with room lasers and compare known dimensions or offsets in synthetic slices. |
+| Treatment planning room | Explore beam geometry on a synthetic phantom, arrange fields manually and compare illustrative coverage with the projected field in the vault. |
+| Dosimetry lab | Compare chamber and reference readings, investigate environmental effects and review depth curves. |
 
-Avoid proprietary manufacturer console replicas.
+Keep the simulation and planning rooms within the [current scope](AGENTS.md#temporary-scope-for-future-work). Use independent phantom exercises. Patient charts, patient-specific planning, automated optimization, integrated treatment courses and competency scoring remain deferred.
 
-Render secondary camera feeds at reduced resolution and
-refresh rates when appropriate.
+### Staff and other non-player characters (NPCs)
 
-Deactivate or suspend secondary rendering when those
-displays are not visible.
+Start with a small cast of fictional colleagues. Give each a location, a reason to be there and a useful interaction.
+
+- A supervising physicist in the office offers a task, shares a baseline and asks which observation supports the learner's conclusion.
+- A radiation therapist at the console can explain a reported setup discrepancy and coordinate access to the vault.
+- A simulation technologist can point out phantom markings and explain the intended scan geometry.
+- A dosimetrist in the planning room can ask the learner to compare two manually arranged fields.
+
+Use short, optional, locally scripted conversations with readable text and replayable instructions. Make the same information available in the notebook. Staff should remember relevant handoffs and avoid repeating a completed request. Keep background movement lightweight and keep doorways and controls accessible. No task should depend on waiting for an NPC to appear.
+
+### Example assignment — investigate a morning laser discrepancy
+
+1. In the office, read a therapist's note that the laser cross misses the ball-bearing phantom. The note gives the observation and leaves the cause open.
+2. Collect the phantom from storage, walk to the delivery room and place it on the couch.
+3. Record the signed laser-to-ball displacement. Recenter the ball at mechanical isocenter and measure again.
+4. Compare the two readings at the control workstation. A couch shift and a laser shift can produce the same initial 5 mm discrepancy. Which one persists after recentering?
+5. Return the phantom and share the before-and-after readings with the physicist. Offer a repeat with the other fault. The learner interprets the evidence.
+
+The lab shortcut opens the same laser exercise directly. Reuse the existing fault model, coordinate conventions and readings in both modes.
+
+### Delivery control room details
+
+Keep the controlled entrance distinct from general circulation. Preserve the offset path from the treatment room, the external operator’s view of the entrance, posted access warnings and separate door and beam states. Use the [facility references](REFERENCES.md#department-access-and-layout) when extending the fictional department. Document which safeguards the educational model omits.
+
+For Department exercises requiring simulated irradiation, start from an occupied console outside the closed vault. Door opening, leaving the controls or loss of focus must interrupt the sample. Require a deliberate restart. Keep the geometry overlays, lasers and optical checks independent of this state. Retain the Laboratory shortcuts.
+
+Use an original generic console with keyboard and hardware controls, machine status, door indicators, simulated beam enable and emergency stop controls, equipment monitoring and a measurement workstation. Make simulated interlocks explicit. Use reduced resolution and refresh rates for camera feeds and suspend them when hidden. Keep room audio optional and pair intercom messages with text.
+
+### Proposed build order
+
+These milestones extend Phases 3.8–3.13. Each should deliver a usable activity before adding more rooms.
+
+| Milestone | Completion check |
+| --- | --- |
+| 3.14 · Mode switching and vault interaction | Walk to an instrument, operate it without the side menu, switch to the lab and back, and verify that the indicated value and setup agree. |
+| 3.15 · Corridor, storage and control room | Retrieve a phantom, record its laser offset and return it. Verify the separate water exposure from the outside console and interrupt it by opening the door. |
+| 3.16 · First assignment and staff | Complete the laser investigation with a therapist and mentor. Repeat it using only the work board and notebook. |
+| 3.17 · Simulation room | Align a known phantom and compare its measured offsets with a synthetic image using the same coordinates. |
+| 3.18 · Planning room | Arrange a field on a geometric phantom and compare its projection with the vault geometry. |
+| 3.19 · Dosimetry lab and department expansion | Complete a water measurement assignment across storage, vault, console and lab. Confirm that inactive rooms and staff stay within the performance budget. |
 
 ## 9. Scientific simulation and computational scalability
 
@@ -625,6 +640,8 @@ For each implemented milestone:
 - Inspect the visual result through browser testing.
 - Verify that graphics settings do not change scientific results.
 
+For Department mode, repeat a known exercise through both interfaces and compare numerical results and exported records. Switch modes mid-task, revisit rooms and check that inventory, equipment and notes remain consistent. Check the route with pointer lock and sound disabled. Verify that hidden rooms, screens and inactive NPCs do not keep the renderer busy.
+
 Clearly identify any hardware-dependent behavior that could
 not be verified in the development environment.
 
@@ -654,18 +671,15 @@ Avoid unnecessary documentation duplication.
 This document describes the long-term direction of the
 project. Do not implement every milestone simultaneously.
 
-For the first development session:
+Initial work on Phases 3.8–3.15 is recorded in ROADMAP.md. Continue with Three.js and the existing browser builds. Prioritize unfinished work in **3.8–3.13** before opening additional rooms or starting **3.16**. Keep these activities usable independently.
 
-1. Audit the current architecture.
-2. Identify completed and partially implemented features.
-3. Identify architectural limitations.
-4. Establish a performance baseline.
-5. Propose a modular implementation strategy.
-6. Implement Phase 3.8 performance diagnostics.
-7. Apply low-risk optimizations supported by profiling.
-8. Run regression tests.
-9. Update project documentation.
-10. Summarize results and recommended next steps.
+1. **3.11** — Complete the shared equipment inventory, carrying, placement, cabling and environmental instruments. The first nine bays and a manual water kit are available.
+2. **3.12** — Extend the manual exercises with reference measurements, profiles, output factors, QA and troubleshooting. Preserve synthetic logs and physical setup constraints.
+3. **3.8–3.10 and 3.13** — Profile on integrated hardware, tune rendering, improve equipment detail, couch indexing, interaction cues, collisions and key bindings, then refine positional sound and optional ambience.
+4. **3.15** — Extend the external control station with live vault views, simulated room-clearance checks, emergency stops, further interlocks, beam warning indicators and two-way intercom. Keep any new beam-on exercise subject to the existing external console guards.
+5. **3.16** — Reuse the BB inventory, laser checks and QA records for the first assignment with fictional staff.
+
+For each milestone, review the existing architecture and performance baseline, identify reusable controls and scientific functions, implement the smallest complete activity, run the checks in Section 11 and update the documentation. Reprofile after changes to room loading, displays or character behavior.
 
 Preserve existing functionality throughout development.
 

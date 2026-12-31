@@ -40,6 +40,7 @@ export function initial() {
     cut: false,
     mv: false,
     kv: false,
+    carried: {},
     objects: { slabs: { x: 0, y: 0, h: 0, r: 0 } },
     active: 'slabs',
   }
@@ -144,21 +145,24 @@ export function setWaterDepth(s, depth) {
   s.objects.chamber.h = surface - clamp(depth, 0, waterFill(s)) - items.chamber[4]
 }
 
-export function setupWaterScan(s) {
+function placeTank(s) {
+  delete s.carried.water
   s.g = 0
-  s.objects = {
-    water: { x: 0, y: 0, h: 0, r: 0 },
-    chamber: { x: 0, y: 0, h: 0, r: 0 },
-  }
-  s.active = 'chamber'
+  s.objects = { water: { x: 0, y: 0, h: 0, r: 0 } }
   align(s, 'water')
+}
+
+export function setupWaterScan(s) {
+  placeTank(s)
+  delete s.carried.chamber
+  s.objects.chamber = { x: 0, y: 0, h: 0, r: 0 }
+  s.active = 'chamber'
   setWaterDepth(s, 5)
 }
 
 // In the assembly exercise, the carriage moves independently of the water level.
 export function setupTank(s) {
-  setupWaterScan(s)
-  delete s.objects.chamber
+  placeTank(s)
   s.active = 'water'
   s.refDrift = 0
   Object.assign(s.objects.water, { fill: 0, riseX: 0, riseY: 0 })
@@ -166,6 +170,7 @@ export function setupTank(s) {
 }
 
 export function mountChamber(s) {
+  delete s.carried.chamber
   const { x, y, h, r } = s.objects.water
   s.objects.chamber = { x, y, h: h + items.water[4] - 5 - items.chamber[4], r,
     mounted: true, connected: false }
@@ -227,6 +232,7 @@ export function laserCheck(s) {
 
 // Two independent perturbations give the same initial laser-minus-ball vector.
 export function setupLaserQA(s, example = 'baseline') {
+  delete s.carried.bb
   s.objects = { bb: { x: 0, y: 0, h: 0, r: 0 } }
   s.active = 'bb'
   s.rot = 0
@@ -238,4 +244,15 @@ export function setupLaserQA(s, example = 'baseline') {
     s.x = -0.3
     s.y = 0.4
   }
+}
+
+// Ten modeled indexing slots on each rail. Positive local renderer Z runs
+// toward the foot of the table, opposite the equipment Y coordinate.
+export const railSlots = Array.from({length:10},(_,i)=>5+10*i)
+export function indexTank(s,slot) {
+  if (!tankExercise(s) || (slot !== 0 && !railSlots.includes(slot))) return false
+  s.active = 'water'
+  s.objects.water.y = slot ? -slot : 0
+  updateMount(s)
+  return true
 }

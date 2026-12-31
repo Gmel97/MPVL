@@ -37,3 +37,62 @@ The eleventh benchmark scenario changes one screw pair on every update with the 
 ## Reference detector
 
 The twelfth scenario adjusts the optional reference arm on each update. In one Node 24.12.0 run, the connected assembly with this detector used 404 visible meshes and 44,668 triangles at median / P95 of 0.111 / 0.203 ms. The ordinary assembly used 395 meshes and 43,684 triangles at 0.114 / 0.355 ms. Those timings include traversal only and vary between runs. The quick preset retains 368 visible meshes. A regression test repeats attachment and removal with a moving camera and checks stable geometry identities after warmup.
+
+## Department mode and couch pendant
+
+The thirteenth scenario cycles couch Z from −10 to −15 cm in 1 mm increments, including the geometric distance calculation and digit update. One run under Node 24.12.0 on an i7-8750H used the same warmup and traversal procedure as above. Times vary between runs.
+
+| Scenario | Visible meshes | Triangles | Median / P95 before (ms) | Median / P95 after (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Idle | 314 | 41,210 | 0.119 / 0.254 | 0.114 / 0.264 |
+| Loaded | 380 | 45,458 | 0.110 / 0.186 | 0.108 / 0.150 |
+| Assembly | 405 | 44,246 | 0.119 / 0.236 | 0.115 / 0.276 |
+| Pendant | 314 | 41,210 | — | 0.144 / 0.282 |
+
+The pendant adds ten visible meshes and 562 triangles. Its digit positions and normals each occupy 2,088 bytes. Only changes to the displayed text rewrite positions. A regression test checks buffer identity and version while the camera moves.
+
+Offline Chromium at 1000 × 710, Standard, repeated 12 round trips between modes with couch edits. Both software WebGL 2 and CPU returned to idle with 314 visible meshes and 225 geometries. The frame counter stayed fixed for a further 650 ms. The WebGL estimate stayed at one texture and about 4.0 MiB of mesh buffers and depth mask. The exported records matched across modes and graphics budgets.
+
+Studio reported P95 / P99 frame intervals of 483.3 / 499.9 ms for software WebGL and 483.3 / 483.3 ms for CPU during this scripted test. The sample includes layout and input gaps and excludes intervals of 500 ms or more. These figures describe a headless mode-switching test. Sustained walking performance, physical GPU time, total memory use and power draw remain unmeasured.
+
+## Connected department
+
+The benchmark now includes an open maze traversal and a control-room stop with the door closed. The same Node 24.12.0 procedure on an i7-8750H gave the following scene update and traversal times in one run.
+
+| Scenario | Visible meshes | Triangles | Median / P95 before (ms) | Median / P95 after (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Laboratory idle | 314 | 41,222 | 0.118 / 0.201 | 0.116 / 0.244 |
+| Loaded | 380 | 45,470 | 0.111 / 0.189 | 0.111 / 0.263 |
+| Assembly | 405 | 44,258 | 0.113 / 0.186 | 0.119 / 0.198 |
+| Pendant | 314 | 41,222 | 0.145 / 0.282 | 0.148 / 0.285 |
+| Open maze | 359 | 48,966 | — | 0.121 / 0.250 |
+| Control room | 61 | 8,524 | — | 0.032 / 0.058 |
+
+The wall cut adds 12 triangles in Laboratory. The staff wing and vault reuse static geometry. Both can be visible through the open maze. A closed access door hides the opposite side. The console reads equipment state without an additional camera feed.
+
+Offline Chromium at 1050 × 740, Standard, made two warmup trips and four further trips between the door, storage, console and pendant. At the returning viewpoint both backends stayed at 327 visible meshes and 287 total geometries. The software WebGL estimate stayed at one texture and approximately 4.6 MiB for mesh buffers and the optical depth mask. The frame counter stayed fixed for 650 ms after each idle indication. At the end Studio reported P95 / P99 intervals of 416.6 / 450.0 ms for software WebGL and 483.3 / 483.3 ms for CPU. The headless route includes modal interactions, discrete jumps and omitted intervals of 500 ms or more. It cannot establish sustained frame rate, total memory usage, power draw or physical GPU performance.
+
+## Equipment rack and camera visibility
+
+Node 24.12.0, i7-8750H. All original scenarios ran before and after the rack changes. The benchmark adds the same open-door rack stop twice, with and without the main camera frustum. Each row uses 60 warmups and 360 samples. Only the final row includes per-mesh camera tests.
+
+| Scenario | Meshes | Triangles | Median / P95 before (ms) | Median / P95 after (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Laboratory idle | 314 | 41,222 | 0.109 / 0.191 | 0.110 / 0.206 |
+| Assembly | 405 | 44,258 | 0.116 / 0.174 | 0.112 / 0.177 |
+| Open maze | 394 | 48,850 | 0.138 / 0.325 | 0.136 / 0.215 |
+| Control | 96 | 8,408 | 0.030 / 0.039 | 0.029 / 0.062 |
+| Rack | 372 | 46,270 | — | 0.140 / 0.181 |
+| Rack with culling | 71 | 5,468 | — | 0.176 / 0.261 |
+
+The separate cases added 35 meshes to the staff wing. Visibility testing adds traversal work and saves rendering work. Studio in offline Chromium, Standard 1080 × 780, reported 71 batches and 5,468 triangles at the rack after culling. An earlier rack run after a return trip reported 367 batches and 45,742 triangles with different cart contents. The two Node rack rows hold inventory constant for comparison. The WebGL rack screenshot matched before and after culling.
+
+During 12 scripted cable transfers, Studio reported P95 / P99 intervals of 250 / 250 ms on software WebGL and 400 / 400 ms on CPU. Both returned to idle and held the same frame count for 660 ms. Both reported 327 geometries. WebGL reported one texture and about 4.4 MiB for mesh buffers and the depth mask. Repeated rack trips reuse the same mesh and geometry objects. Short scripted samples, software rendering and excluded intervals over 500 ms limit these observations. Hardware GPU timing, sustained physical frame rate, total memory and power remain unmeasured.
+
+### Follow-up with indexed rails and sound
+
+Both rails add one merged mesh with 240 triangles when visible. A second mesh marks a selected slot. The final Node run reported 315 meshes and 41,462 triangles for Laboratory idle (median / P95 0.114 / 0.252 ms), 406 and 44,498 for assembly (0.133 / 0.458 ms) and 373 and 46,510 at the full rack (0.138 / 0.194 ms). The rack color pass retained 71 meshes and 5,468 triangles (0.183 / 0.288 ms). Times vary across runs.
+
+After a full manual return trip, the previously occupied solid-water bay also contained its case. At 890 × 660, Standard, both browsers reported 76 submitted meshes, 5,540 triangles and 329 geometries for this rack. During 12 scripted cable transfers Chromium software WebGL 2 reported P95 / P99 of 283.3 / 283.3 ms, one texture and about 4.7 MiB for mesh buffers and the optical depth mask. Firefox CPU reported 333.9 / 333.9 ms, zero textures. Both stopped drawing at idle. These runs used different browser engines and do not compare renderer speed.
+
+The optional ventilation loop adds a 32,000-sample mono buffer, approximately 125 KiB before browser overhead. It keeps the audio context running only when requested and visible. Default ventilation is zero and the context suspends between events. Web Audio analyzer checks confirmed a nonzero speaker cue, ventilation and simulated start signal in headless Firefox. Physical playback and perceived balance still require a listening check.

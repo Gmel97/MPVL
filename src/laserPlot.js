@@ -1,5 +1,5 @@
 // Orthogonal room projections with identical scales. The grid center is mechanical iso.
-export function laserPlot({ ball, laser }, visible) {
+export function laserPlot({ ball, laser }, visible, grid = 'qaGrid') {
   const extent = Math.max(5, ...ball.map(Math.abs), ...laser.map(Math.abs))
   const step = Math.ceil(extent / 5)
   const pos = (n) => 10 * n / step
@@ -8,7 +8,7 @@ export function laserPlot({ ball, laser }, visible) {
     const y = -pos(laser[index])
     return `<g transform="translate(${cx} 80)">
       <text y="-64">${title}</text>
-      <rect x="-55" y="-55" width="110" height="110" fill="url(#qaGrid)" stroke="#344658"/>
+      <rect x="-55" y="-55" width="110" height="110" fill="url(#${grid})" stroke="#344658"/>
       <path d="M-55 0H55 M0 -55V55" stroke="#8399ae"/>
       <text x="68" y="4">+X</text><text x="14" y="-42">+${axis}</text>
       <circle r="3" fill="#ffca73"/>
@@ -17,7 +17,7 @@ export function laserPlot({ ball, laser }, visible) {
     </g>`
   }
   return `<svg viewBox="0 0 304 158" class="qaPlot" aria-hidden="true" text-anchor="middle">
-    <defs><pattern id="qaGrid" width="10" height="10" patternUnits="userSpaceOnUse">
+    <defs><pattern id="${grid}" width="10" height="10" patternUnits="userSpaceOnUse">
       <path d="M10 0H0V10" fill="none" stroke="#293b4a" stroke-width="1"/>
     </pattern></defs>
     ${view('Front', 'Z', 2, 68)}

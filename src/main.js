@@ -1,3 +1,9 @@
+import { surveyEdit, surveyPoint, surveyCsv } from './survey.js'
+import { surveyReview, surveyPanel, syncSurvey } from './surveyPanel.js'
+import { attachDetector, connectCable, placeFromTray, removeFromCouch, setFill, transfer as moveEquipment } from './inventory.js'
+import { laserRecord, transferBB } from './route.js'
+import { departmentMode, notebook } from './department.js'
+import { odiReading, odiCsv, verticalTravel } from './pendant.js'
 import { compareSignals, comparisonCsv, detectorHome, detectorPosition, detectorProjection } from './detector.js'
 import { detectorPanel, reviewPairs, syncDetector } from './detectorPanel.js'
 import { maxRise, tilted, tankSlope, vialCenter } from './level.js'
@@ -9,6 +15,8 @@ import { Vector3 } from 'three'
 import {
   Box,
   BookOpen,
+  Footprints,
+  NotebookPen,
   RotateCcw,
   ChevronDown,
   Scan,
@@ -54,6 +62,7 @@ import {
   setupWaterScan,
   setupTank,
   mountChamber,
+  indexTank,
   updateMount,
   tankExercise,
   waterFill,
@@ -80,6 +89,8 @@ const icons = {
   cut: Layers,
   box: Box,
   book: BookOpen,
+  walk: Footprints,
+  notebook: NotebookPen,
   reset: RotateCcw,
   down: ChevronDown,
   focus: Scan,
@@ -149,7 +160,8 @@ const scene = $('#scene'),
   dialog = $('dialog')
 const readings = new Map()
 const exposures = []
-const detectorLog = []
+const detectorLog = [], surveyLog = []
+const odiNotes = [], qaLog = []
 let electrometer = false, mu = 100, held = null
 const defaultScan = { start: 0, end: waterDepth, step: 1 }
 let scanSettings = { ...defaultScan }
@@ -178,9 +190,84 @@ const placement = positionTool(() => s, quick => {
   if (quick) audio.placement(s)
 })
 const walk = walkMode(scene, () => s, invalidate)
+const department = departmentMode({
+  walk, state: () => savedVault?.state ?? s, pause: () => scanner.pause(), refresh: sync, notes: odiNotes,
+  modal, log:qaLog, review: () => act('logQA'),
+  water: {
+    get meter() { return electrometer },
+    get mu() { return mu },
+    count(mode) {
+      if (mode === 'survey') return surveyLog.length
+      if (mode === 'pair') return detectorLog.length
+      return electrometer ? exposures.length : readings.size
+    },
+    maxMU, review(mode) {
+      if (mode === 'survey') return act('surveyReview')
+      if (mode === 'pair') return act('reviewPairs')
+      reviewScan()
+    },
+    setup() {
+      if (bench || unknownShift || scanner.active) return
+      setupWaterScan(s)
+      electrometer = true
+      show()
+    },
+    setMeter(value) { electrometer = value; sync() },
+    acquire(mode) {
+      if (!department.active || scanner.active || bench || unknownShift) return
+      if (mode === 'survey') return recordSurvey()
+      if (mode === 'pair') {
+        const pair = recordPair()
+        if (pair) return 'Saved pair · Moving '+fmt(pair.raw)+' · Fixed '+fmt(pair.reference)+' · Corrected '+fmt(pair.corrected)+' a.u.'
+        return
+      }
+      if (!recordDepth()) return
+      const depth = sample(s,waterSetup(s)).depth
+      return 'Saved at ' + fmt(depth) + ' cm · ' +
+        (electrometer ? held.charge.toFixed(3) + ' nC' : fmt(readings.get(depth)) + ' a.u.')
+    },
+  },
+  transfer(action) {
+    if (bench || unknownShift || scanner.active || !transferBB(s,action)) return
+    audio.transfer(action)
+    show()
+  },
+  equipment(key,action) {
+    if (bench || unknownShift || scanner.active || !moveEquipment(s,key,action)) return
+    if (key === 'water' && ['place','prepare'].includes(action)) electrometer = true
+    audio.equipment(s,action)
+    show()
+  },
+  record() {
+    if (bench || unknownShift || scanner.active) return
+    const row = saveQA()
+    if (row) audio.consoleReading()
+    return row
+  },
+  edit(key,value) {
+    if (bench || scanner.active || !walk.held) return
+    if (key === 'width' || key === 'position') return editSurvey(key,value)
+    if (key === 'index') {
+      if (!indexTank(s,value)) return
+      audio.placement(s)
+      return show()
+    }
+    if (['z','depth','mu','riseX','riseY','refDrift'].includes(key)) change(key,value)
+    else s[key] = value
+    sync()
+  },
+})
 const report = diagnostics(scene, render.stats, invalidate)
 $('#lighting').onchange = e => { render.stats.lighting = +e.target.value; invalidate() }
-$('#door').onchange = e => { render.stats.door = e.target.checked; invalidate(); audio.door() }
+$('#door').onchange = e => {
+  if (!e.target.checked && walk.inDoorway) {
+    e.target.checked = true
+    return
+  }
+  render.stats.door = e.target.checked
+  sync()
+  audio.door()
+}
 function updateRendererStatus() {
   $('#rendererStatus').textContent = scene.dataset.renderer
 }
@@ -233,10 +320,13 @@ function draw(t) {
   let moving = m !== +s.mv || k !== +s.kv
   const walking = walk.advance(t)
   const start = performance.now()
-  let camera = render(s, cam, m, k, fast || moving, walk.pose)
-  audio.frame(camera,s,m,k,t)
-  placement.draw(camera)
-  axis(camera)
+  let camera = render(s, cam, m, k, fast || moving, walk.view)
+  audio.frame(camera,s,m,k,t,department.active)
+  if (department.active) department.draw(camera)
+  else {
+    placement.draw(camera)
+    axis(camera)
+  }
   report(t, performance.now() - start)
   if (walking) invalidate(true)
   else if (moving) invalidate()
@@ -347,6 +437,7 @@ function field(canvas, edit = false) {
 function sync(quick = false) {
   let { distance, name } = measure(s)
   const testODI = bench?.id === 'odi'
+  render.indicate(bench ? null : distance)
   if (testODI) distance = bench.result.indicated
   if (bench) $('#instrument').innerHTML = readingsPanel(bench)
   $('#bev').disabled = !!bench
@@ -356,7 +447,7 @@ function sync(quick = false) {
     ? 'Optical distance to ' + name
     : 'Central axis misses all setup surfaces'
   $('#dims').innerHTML = num(s.x2 - s.x1) + ' × ' + num(s.y2 - s.y1) + ' <em>cm</em>'
-  field($('#field'))
+  if (!department.active) field($('#field'))
   if ($('#editor')) field($('#editor'), true)
   for (let el of all('[data-key]')) {
     let key = el.dataset.key,
@@ -376,7 +467,17 @@ function sync(quick = false) {
     syncTank()
     syncDetector(s, scanner.active, detectorLog.length)
   }
+  if ($('#surveyPanel')) syncSurvey($('#surveyPanel'),s,scanner.active,surveyLog.length)
   if ($('#tankReference')) $('#tankReference').textContent = waterFill(s) ? 'water surface' : 'tank floor'
+  if (department.beamOn && !render.monitor.beamOn) audio.beamStart()
+  render.monitor.beamOn = department.beamOn
+  render.monitor.inventory = savedVault?.state ?? s
+  render.monitor.water = !!s.objects.water
+  render.monitor.reading = bench || unknownShift || scanner.active ? null :
+    s.objects.water ? waterSetup(s)?.depth : s.laser ? laserCheck(s)?.distance : null
+  department.sync(distance, name, unknownShift ? 'Finish the unknown shift in Laboratory to use the equipment.'
+    : bench ? 'Temporary QA station. Return to Laboratory to operate it.'
+    : scanner.active ? 'Scan paused. Return to Laboratory to resume or stop it.' : '')
   placement.sync(scanner.active)
   if ($('#offset')) {
     let p = reference(s, s.active)
@@ -411,7 +512,7 @@ function change(key, v) {
   } else if (key.startsWith('laser.')) s.laserMm[key.slice(6)] = v
   else if (key === 'riseX' || key === 'riseY') s.objects.water[key] = v
   else if (key.startsWith('ref.')) s.objects.water.detector[key.slice(4)] = v
-  else if (key === 'fill') s.objects.water.fill = v
+  else if (key === 'fill') setFill(s,v)
   else if (key === 'depth') setWaterDepth(s, v)
   else if (key === 'pair') s.pair = Math.round(v) - 1
   else if (key === 'A' || key === 'B') {
@@ -548,6 +649,32 @@ function syncTank() {
   if (hint.textContent !== message) hint.textContent = message
 }
 
+function readingCue() {
+  if (department.active) audio.consoleReading()
+  else audio.reading(s)
+}
+
+function recordPair() {
+  const pair = compareSignals(s)
+  if (pair.error) return
+  detectorLog.push(pair)
+  readingCue()
+  return pair
+}
+
+function recordSurvey() {
+  const point = surveyPoint(s)
+  if (point.error) return
+  surveyLog.push(point)
+  readingCue()
+  return 'Saved '+point.width+' × '+point.width+' cm · X '+fmt(point.x)+' cm · '+point.reading.toFixed(2)+' a.u.'
+}
+
+function editSurvey(key,value) {
+  if (!scanner.active && !bench && !unknownShift && surveyEdit(s,key,value)) scanner.reset()
+  sync()
+}
+
 function recordDepth() {
   const setup = waterSetup(s)
   const point = electrometer ? expose(s, setup, mu) : sample(s, setup)
@@ -556,7 +683,7 @@ function recordDepth() {
     held = point
     exposures.push(point)
   } else readings.set(point.depth, point.reading)
-  audio.reading(s)
+  readingCue()
   return true
 }
 
@@ -778,7 +905,6 @@ function syncScan() {
 }
 // Non-laser procedures borrow the viewport without overwriting the learner's setup.
 let bench = null, savedVault = null
-const qaLog = []
 function refreshBench() {
   bench.result = runCheck(bench.id, bench.values)
   s = bench.result.s
@@ -821,16 +947,12 @@ function practicePanel() {
   </div>`
 }
 function saveQA() {
-  if (bench) qaLog.push(snapshot(bench))
-  else {
-    const { residual, distance, ball } = laserCheck(s)
-    qaLog.push({
-      title: 'Room laser check',
-      setup: 'BB XYZ (mm) ' + ball.map(fmt).join(' / '),
-      metrics: { 'ΔX (mm)': residual[0], 'ΔY (mm)': residual[1], 'ΔZ (mm)': residual[2], 'Distance (mm)': distance },
-    })
-  }
-  $('[data-act="logQA"]').textContent = 'Log (' + qaLog.length + ')'
+  const record = bench ? snapshot(bench) : laserRecord(s)
+  if (!record) return
+  qaLog.push(record)
+  const button = $('[data-act="logQA"]')
+  if (button) button.textContent = 'Log (' + qaLog.length + ')'
+  return record
 }
 
 function qaPanel() {
@@ -952,9 +1074,10 @@ function show() {
         'Couch position',
         slider('x', 'Lateral · X', -30, 30) +
           slider('y', 'Longitudinal · Y', -100, 100) +
-          slider('z', 'Vertical · Z', -60, 30) +
+          slider('z', 'Vertical · Z', ...verticalTravel) +
           slider('rot', 'Rotation', -90, 90, '°') +
           row(btn('home', 'Home couch'), btn('surface', 'Top to iso')) +
+          row(btn('saveODI', 'Record ODI'), btn('odiBook', 'Notes <span class="noteCount"></span>')) +
           '<p>Z is the tabletop height relative to isocenter. Positive Y moves toward the gantry at 0°.</p>',
       ) +
       section(
@@ -977,7 +1100,8 @@ function show() {
       (key ? placement.panel() : '') +
       (assembly ? tankPanel() + detectorPanel(s, slider, btn, row)
         : detectorLog.length ? btn('reviewPairs', 'Reference pairs (' + detectorLog.length + ')', 'action') : '') +
-      (placed ? scanPanel() : '') +
+      (placed ? scanPanel() + surveyPanel(btn,row)
+        : surveyLog.length ? btn('surveyReview','Field survey ('+surveyLog.length+')','action') : '') +
       section(
         'Equipment',
         'Equipment tray',
@@ -988,7 +1112,7 @@ function show() {
               icon(k) +
                 label +
                 '<span>' +
-                (k === key
+                (s.carried[k] ? 'Carried · place' : k === key
                   ? 'Selected'
                   : s.objects[k]
                     ? 'On couch'
@@ -1037,8 +1161,9 @@ function show() {
   sync()
 }
 function modal(title, html) {
+  department.interrupt()
   scanner.pause()
-  walk.stop()
+  walk.release()
   $('#content').innerHTML =
     '<h2>' +
     title +
@@ -1083,6 +1208,22 @@ function editor() {
   sync()
 }
 function act(a) {
+  if (a === 'saveODI') {
+    if (bench || scanner.active) return
+    const reading = odiReading(s)
+    if (reading) {
+      odiNotes.push(reading)
+      audio.odi(s)
+    }
+  }
+  if (a === 'odiBook') return modal('Optical distance notes', notebook(odiNotes,row,btn))
+  if (a === 'exportODI') return downloadCsv('mpvl-optical-distance.csv',odiCsv(odiNotes))
+  if (a === 'clearODI') return modal('Clear optical distance notes?',
+    '<p>Keep the current couch position and all other records.</p>' + btn('confirmODI','Clear notes','action'))
+  if (a === 'confirmODI') {
+    odiNotes.length = 0
+    dialog.close()
+  }
   if (a === 'endSet') return chooseProcedure('laser')
   if (['startSet','retrySet','nextSet'].includes(a)) {
     const input = $('#setNumber')
@@ -1176,6 +1317,15 @@ function act(a) {
     scanner.reset()
     recordDepth()
   }
+  if (a === 'surveySave' && !scanner.active) recordSurvey()
+  if (a === 'surveyReview') return modal('Profiles &amp; output factors',surveyReview(surveyLog,btn,row))
+  if (a === 'surveyExport') return downloadCsv('mpvl-synthetic-survey.csv',surveyCsv(surveyLog))
+  if (a === 'surveyClear') return modal('Clear the field survey?',btn('clearSurveyConfirmed','Clear survey','action'))
+  if (a === 'clearSurveyConfirmed') {
+    surveyLog.length = 0
+    dialog.close()
+    if (!$('#surveyPanel')) show()
+  }
   if (a === 'reviewPairs') return modal('Reference detector pairs', reviewPairs(detectorLog, btn, row))
   if (a === 'exportPairs') return downloadCsv('mpvl-synthetic-reference.csv', comparisonCsv(detectorLog))
   if (a === 'clearPairs') return modal('Clear reference pairs?',
@@ -1212,20 +1362,10 @@ function act(a) {
   if (['attachRef', 'plugRef', 'homeRef', 'savePair'].includes(a)) {
     if (scanner.active) return
     const water = s.objects.water
-    if (a === 'attachRef') {
-      if (water.detector) delete water.detector
-      else water.detector = { ...detectorHome, connected: false }
-      s.refDrift = 0
-    }
+    if (a === 'attachRef') attachDetector(s,!water.detector)
     if (a === 'plugRef') water.detector.connected = !water.detector.connected
     if (a === 'homeRef') Object.assign(water.detector, detectorHome)
-    if (a === 'savePair') {
-      const pair = compareSignals(s)
-      if (!pair.error) {
-        detectorLog.push(pair)
-        audio.reading(s)
-      }
-    }
+    if (a === 'savePair') recordPair()
   }
   if (['drain', 'fillTank', 'mount', 'plug', 'alignTank', 'tiltTank', 'levelTank'].includes(a)) {
     if (scanner.active) return
@@ -1236,7 +1376,7 @@ function act(a) {
       Object.assign(s.objects.water, { riseX: fault ? 2.4 : 0, riseY: fault ? -1.8 : 0 })
     }
     if (a === 'alignTank') align(s, 'water')
-    if (a === 'plug') s.objects.chamber.connected = !s.objects.chamber.connected
+    if (a === 'plug') connectCable(s,!s.objects.chamber.connected)
     if (a === 'mount') {
       if (s.objects.chamber?.mounted) delete s.objects.chamber
       else mountChamber(s)
@@ -1285,31 +1425,12 @@ function act(a) {
     Object.assign(s.objects[s.active], { x:0, y:0, r:0 })
     updateMount(s)
   }
-  // Replacing the rail leaves the chamber available for free placement.
-  if (tankExercise(s) && s.objects.chamber &&
-      ((a === 'remove' && s.active === 'water') || a === 'add-bb' || a === 'add-slabs')) {
-    delete s.objects.chamber.mounted
-    delete s.objects.chamber.connected
-  }
   if (a === 'remove') {
-    if (['water', 'slabs', 'bb'].includes(s.active)) for (let o of Object.values(s.objects)) o.h = 0
-    delete s.objects[s.active]
-    s.active = Object.keys(s.objects)[0] || null
+    removeFromCouch(s,s.active)
     show()
   }
   if (a.startsWith('add-')) {
-    let key = a.slice(4)
-    s.active = key
-    if (!s.objects[key]) {
-      if (['slabs', 'water', 'bb'].includes(key)) {
-        for (let t of ['slabs', 'water', 'bb']) delete s.objects[t]
-        s.z = -items[key][4]
-        for (let o of Object.values(s.objects)) o.h = items[key][4]
-      }
-      let base = ['slabs', 'water', 'bb'].find((k) => s.objects[k])
-      let h = base && base !== key ? items[base][4] : 0
-      s.objects[key] = { x: 0, y: 0, h, r: 0 }
-    }
+    placeFromTray(s,a.slice(4))
     show()
   }
   if (['round', 'open', 'close'].includes(a)) {
@@ -1327,12 +1448,15 @@ function act(a) {
     dialog.close()
     readings.clear()
     exposures.length = 0
+    surveyLog.length = 0
     detectorLog.length = 0
     held = null
     mu = 100
     scanSettings = { ...defaultScan }
     electrometer = false
     qaLog.length = 0
+    odiNotes.length = 0
+    department.reset()
     leaveBench()
     unknownShift = null
     $('#door').checked = render.stats.door = false
@@ -1375,6 +1499,8 @@ document.addEventListener('input', (e) => {
 })
 document.addEventListener('change', (e) => {
   let el = e.target
+  if (el.dataset.survey && el.closest('#surveyPanel'))
+    return editSurvey(el.dataset.survey,el.value === '' ? NaN : +el.value)
   if (el.dataset.setting) {
     const name = el.dataset.setting
     bench.values[name] = checks[bench.id].inputs[name].options[el.selectedIndex]
@@ -1389,7 +1515,7 @@ document.addEventListener('change', (e) => {
 })
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.type === 'number') e.target.blur()
-  if (e.key === 'Escape' && !dialog.open) document.body.classList.remove('wide')
+  if (!department.active && e.key === 'Escape' && !dialog.open) document.body.classList.remove('wide')
 })
 $('#laserWarning').onclick = () => act('QA')
 $('#help').onclick = () =>
@@ -1403,8 +1529,21 @@ $('#help').onclick = () =>
 <p>Simulation results may contain approximations and must not be relied upon for patient care.</p>
 <p>Explore a generic C-arm LINAC. Drag to orbit, right-drag or Shift-drag to pan, and scroll to zoom. Use the camera menu for a close view. Type a value and press Enter for precise motion.</p>
 <p><a href="LINAC-Vault.html" download="LINAC-Vault.html" class="offline">Download offline lab</a></p>
+<h3>Try the couch pendant</h3>
+<p>Laboratory opens with the camera menu and full controls. Choose Department for a first-person view of the same experiment. Walk up to the couch pendant or select Go to pendant. Click Use pendant or press E. Record the initial optical distance (ODI), then lower the couch 5 cm with the buttons or enter −15 cm for Couch Z. Record again. How does ODI compare with the source-to-axis distance (SAD)?</p>
+<p>Press Escape to put the pendant down. Open Notes here or under Laboratory → Couch to compare readings and download a CSV. Switching modes keeps your setup and notes. A running scan pauses until you resume it in Laboratory. Temporary QA stations are view-only in Department.</p>
+<h3>Explore the department</h3>
+<p>Choose BB phantom round trip in the activity list. Follow the maze to the door. Click its prompt or press E to open it, then follow the signs to Storage. Map and Go to offer assisted travel. If stopped at a closed door, open it and choose your destination again.</p>
+<p>Take the BB from its shelf and place it using the couch pendant. Compare the ball center with the room lasers at the control console and record the difference in the QA log. The beam stays off. Collect the phantom at the pendant and return it to storage.</p>
+<h3>Assemble water kit</h3>
+<p>Open the storage rack and take the water tank, chamber and cable. Leave with Esc. At the couch, place and fill the tank, mount the chamber, connect the cable and align the surface. Try Tilt and zero both screw rises. Optional instruments give illustrative temperature and pressure readings. Leave the vault to take a sample in Control. Disconnect the cable and collect the chamber before packing up the drained tank.</p>
+<h3>Compare water readings</h3>
+<p>Readout → Reference pair needs the optional rim detector and cable. Vary Output change and compare the two channels. Field survey uses 5 cm depth and 100 cm SSD. Record X = 0 at 10 × 10 cm first. Change the square size and sample both sides of the field. Review plots each width separately. Restore X = 0 and 10 × 10 cm for a depth scan.</p>
+<h3>Make a simulated exposure</h3>
+<p>Choose Water exposure. Use the pendant to set up the water scan or keep an existing tank and chamber. Leave the vault, go to Control and use the delivery console outside the maze. Close the door. With the default field, select Electrometer, 5 cm depth and 100 MU. Start simulated beam. Review the completed 17.600 nC reading here or in Laboratory.</p>
+<p>Opening the door, pressing Stop beam or leaving the console interrupts the reading. Closing the door never restarts it. The layout, timing and access check are illustrative. MPVL does not model shielding or establish safe clinical procedures.</p>
 <h3>Walk through the vault</h3>
-<p>Choose Walk and use WASD or the step buttons. Drag or use the arrows to look. C toggles crouching. Mouse lock is optional. Press Escape to unlock. Exit walk returns to your orbit view. Studio adjusts eye height, speed, keyboard layout, field of view, illumination, display budget, sound and diagnostics. Navigation limits are approximate.</p>
+<p>Choose Walk and use WASD or the step buttons. Drag or use the arrows to look. C toggles crouching. Mouse lock is optional. Press Escape to unlock. Exit walk returns to your orbit view. Studio adjusts eye height, speed, keyboard layout, field of view, illumination, display budget, sound and diagnostics. Movement → Custom accepts six unique letters or digits. The station markers show the current interaction key. Navigation limits are approximate.</p>
 <p>In Equipment choose Position in vault. Drag the handle or focus it and press the arrows. Shift steps by 1 cm. Center, rotate and undo changes within the positioning session. Use the numeric controls for height. The vault door and procedural sounds are illustrative.</p>
 <h3>Try a surface setup</h3>
 <p>Reset the lab. The 10 cm stack starts with its top at isocenter. Lower the couch from −10 to −15 cm. ODI should change from 100 to 105 cm. The 10 cm jaw opening projects to 10.5 cm there. Turn off room lasers to inspect the light field.</p>
@@ -1455,7 +1594,7 @@ $('#help').onclick = () =>
 $('#reset').onclick = () =>
   modal(
     'Reset lab?',
-    '<p>Clear all readings and QA records and restore the initial machine, field, camera and solid water setup.</p>' +
+    '<p>Clear all readings, optical distance notes and QA records and restore the initial machine, field, camera and solid water setup.</p>' +
       btn('confirm', 'Reset lab', 'action'),
   )
 $('#bev').onclick = editor
@@ -1468,6 +1607,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) scanner.pause()
 })
 function zoom(v) {
+  if (walk.held) return
   if (walk.pose) {
     $('#walkFov').value = Math.round(walk.pose.fov * v)
     $('#walkFov').oninput()
@@ -1517,9 +1657,15 @@ scene.onpointermove = (e) => {
   $('#view').value = 'Custom'
   invalidate(true)
 }
+// Hiding the lab panel temporarily widens the canvas. Only refit presets
+// when the laboratory viewport itself changes shape, preserving manual zoom.
+let labAspect = scene.clientWidth / scene.clientHeight
 new ResizeObserver(() => {
-  if ($('#view').value === 'Custom') invalidate()
-  else fit($('#view').value)
+  if (department.active) return invalidate()
+  const aspect = scene.clientWidth / scene.clientHeight
+  if (aspect !== labAspect && $('#view').value !== 'Custom') fit($('#view').value)
+  else invalidate()
+  labAspect = aspect
 }).observe(scene)
 fit()
 show()

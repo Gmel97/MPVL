@@ -19,8 +19,8 @@ export function signal(depth) {
   }
 }
 
-// One fixed setup per profile. Never extrapolate a different field or SSD.
-export function sample(s, setup) {
+// Common physical requirements for independent synthetic experiments.
+export function waterBlock(s, setup) {
   if (tankExercise(s)) {
     if (tilted(s)) return { error: 'Level the tank using the X and Y screw pairs before recording.' }
     if (waterFill(s) !== waterDepth) return { error: 'Fill the tank to 30 cm for the synthetic profile.' }
@@ -29,6 +29,13 @@ export function sample(s, setup) {
   }
   if (!setup?.vertical) return { error: 'Use the tank and chamber at gantry 0°.' }
   if (!setup.submerged) return { error: 'Move the cavity center into the water.' }
+  return null
+}
+
+// One fixed setup per depth profile. Never extrapolate a different field or SSD.
+export function sample(s, setup) {
+  const block = waterBlock(s,setup)
+  if (block) return block
   if (setup.offset > 1e-7) return { error: 'Center the cavity on the beam axis.' }
   if (setup.ssd == null || Math.abs(setup.ssd - 100) > 1e-7)
     return { error: 'Align the water surface to isocenter for 100 cm SSD.' }

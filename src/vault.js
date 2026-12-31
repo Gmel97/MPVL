@@ -1,3 +1,6 @@
+import { buildMaze, buildWing } from './wing.js'
+import { doorX, throughMaze } from './route.js'
+import { pendantMount } from './pendant.js'
 import { detectorHeight } from './detector.js'
 import {
   Group,
@@ -16,7 +19,7 @@ import {
 import { tankFloor, tilted, wetFootprint, tankSlope, vialCenter } from './level.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { floor, pairs, gantry, beamFrame, couch, equipment, rad, items, waterDepth, waterWidth, tankExercise, waterFill } from './geometry.js'
+import { floor, pairs, gantry, beamFrame, couch, equipment, rad, items, railSlots, waterDepth, waterWidth, tankExercise, waterFill } from './geometry.js'
 const white = 0xe5ecf2,
   silver = 0x9baebb,
   gray = 0x647582,
@@ -105,14 +108,17 @@ function room(root) {
     }
   }
   batchMarks(ceiling, 0)
-  let door, beacon
+  let door, beacon, entrance
   let walls = []
   for (let i = 0; i < 4; i++) {
     let w = group(root)
     w.rotation.y = i * half
     let d = [300, 405, 495, 405][i]
     walls.push([w, d])
-    box(w, 0x273648, 0, 55, -d - 3, 1000, 420, 5)
+    if (i === 3) {
+      box(w,0x273648,-186.25,55,-d-3,627.5,420,5)
+      box(w,0x273648,398.75,55,-d-3,202.5,420,5)
+    } else box(w, 0x273648, 0, 55, -d - 3, 1000, 420, 5)
     for (let j = -6; j <= 6; j++) {
       let x = j * 85
       const alcove = i === 3 && (j === 2 || j === 3)
@@ -157,16 +163,17 @@ function room(root) {
     }
     batchMarks(w, 0)
     if (i === 3) {
-      box(w, black,212.5,-12,-d+1,172,236,2)
-      box(w, silver,212.5,108,-d+5,185,9,12)
-      door = group(w,0,0,-d+9)
+      entrance = group(w)
+      box(entrance, black,212.5,-12,-d+1,172,236,2)
+      box(entrance, silver,212.5,108,-d+5,185,9,12)
+      door = group(entrance,0,0,-d+9)
       box(door,dark,212.5,-12,0,170,232,8)
       box(door,0x8ba5b5,212.5,-10,5,165,220,2)
       box(door,teal,212.5,42,7,165,10,2)
       box(door,gray,212.5,-97,7,165,46,2)
       box(door,black,145,-13,9,5,42,5,1)
-      box(w,dark,212.5,123,-d+4,48,14,8)
-      beacon = box(w,aqua,212.5,123,-d+9,40,7,2,0,'lit')
+      box(entrance,dark,212.5,123,-d+4,48,14,8)
+      beacon = box(entrance,aqua,212.5,123,-d+9,40,7,2,0,'lit')
     }
     box(w, black, 0, 0, -d + 3, 12, 23, 5, 1)
     box(w, 0x48ff99, 0, 0, -d + 6, 6, 1.2, 1, 0, 'lit')
@@ -185,8 +192,9 @@ function room(root) {
     box(a, i % 5 ? gray : silver, 0, floor + 1.1, 167, 0.45, 0.1, i % 5 ? 1.7 : 4)
   }
   batchMarks(root, ticks)
-  return (eye, open) => {
-    ceiling.visible = eye.y < 176 && Math.abs(eye.x)<405 && eye.z > -300 && eye.z < 495
+  return (eye, open, department) => {
+    entrance.visible = !department
+    ceiling.visible = eye.y < 176 && (department || Math.abs(eye.x)<405) && eye.z > -300 && eye.z < 495
     for (const [w,d] of walls)
       w.visible = eye.x*Math.sin(w.rotation.y) + eye.z*Math.cos(w.rotation.y) > -d
     door.position.x = open ? 172 : 0
@@ -349,10 +357,73 @@ function imager(g, kind) {
     slide.position.y = (tube ? 9 : -14) * (1 - t)
   }
 }
+// Four seven-segment digits and a decimal in one mesh. Rewrite the existing
+// position buffer only when the displayed text changes, never as the eye moves.
+function pendantDisplay(pad) {
+  const geometry = new BufferGeometry()
+  const position = new BufferAttribute(new Float32Array(29 * 6 * 3), 3).setUsage(DynamicDrawUsage)
+  const normal = new BufferAttribute(new Float32Array(position.array.length), 3)
+  for (let i=0; i<normal.count; i++) normal.setZ(i,1)
+  geometry.setAttribute('position',position)
+  geometry.setAttribute('normal',normal)
+  const screen = new Mesh(geometry,null)
+  screen.userData = { c:aqua, tag:'lit' }
+  screen.position.set(0,5,2.72)
+  pad.add(screen)
+  const segments = [
+    [0, 2, 1.8, .36], [.86, 1, .36, 1.9], [.86, -1, .36, 1.9],
+    [0, -2, 1.8, .36], [-.86, -1, .36, 1.9], [-.86, 1, .36, 1.9], [0, 0, 1.8, .36],
+  ]
+  const digits = [63,6,91,79,102,109,125,7,127,111]
+  return distance => {
+    const value = Number.isFinite(distance) ? distance.toFixed(distance >= 999.95 ? 0 : 1) : ''
+    if (screen.name === value) return
+    screen.name = value
+    position.array.fill(0)
+    let i = 0
+    function bar(x,y,w,h) {
+      for (const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])
+        position.setXYZ(i++,x+u*w/2,y+v*h/2,0)
+    }
+    if (value) {
+      const text = value.replace('.', '').padStart(4)
+      for (let j=0; j<4; j++) {
+        const center = [-4.2,-1.6,1,4.2][j]
+        segments.forEach(([x,y,w,h], bit) => {
+          if (digits[text[j]] & (1 << bit)) bar(center+x,y,w,h)
+        })
+      }
+      if (value.includes('.')) bar(2.6,-2,.53,.53)
+    }
+    position.needsUpdate = true
+  }
+}
+function couchPendant(base) {
+  const [x,y,z] = pendantMount
+  // Short support from the pedestal, a cradle and a sloped hand control.
+  box(base, dark, (x-25)/2, -99, z, -25-x, 5, 7)
+  cyl(base, silver, x, -60, z, 1.9, 82)
+  cyl(base, dark, x, -26, z, 2.7, 14)
+  const pad = group(base)
+  box(pad, dark, 0, 0, 0, 15, 24, 4, 1.5)
+  box(pad, 0x43596b, 0, 0, 1.85, 13.8, 22.5, 1, 0.45)
+  box(pad, black, 0, 5, 2.4, 11.8, 8, 0.4)
+  for (const side of [-1,1]) {
+    box(pad, teal, side*3, -3, 2.6, 5, 4.2, 0.8)
+    box(pad, white, side*3, -3, 3.05, 2.5, 0.45, 0.12)
+  }
+  box(pad, white, 3, -3, 3.05, 0.45, 2.5, 0.12)
+  box(pad, aqua, 0, -8, 2.6, 10.5, 2, 0.6)
+  batchMarks(pad, 2)
+  pad.position.set(x,y,z)
+  pad.rotation.set(-0.55,-1.05,0,'YXZ')
+  return pendantDisplay(pad)
+}
 function table(root) {
   let lower = group(root),
     lift = group(lower),
     top = group(root)
+  const indicate = couchPendant(lower)
   cyl(lower, dark, 0, -126, 115, 40, 6)
   box(lower, silver, 0, -119, 115, 64, 13, 71, 6)
   box(lower, white, 0, -99, 115, 54, 38, 57, 8)
@@ -368,18 +439,28 @@ function table(root) {
   }
   box(top, 0x111c27, 0, -2.6, 52, 52, 4.8, 228, 1.7)
   box(top, 0x324352, 0, -0.45, 52, 51.8, 0.9, 227, 0.4)
+  const rail = group(top), tabs = group(top)
+  for (let side of [-1,1]) {
+    for (const z of railSlots) box(rail, silver, side*24, .06, z, 2.7,.08,.5)
+    box(tabs,0xffb54e,side*24,.25,0,4.2,.4,1.8)
+  }
+  batchMarks(rail,0)
+  batchMarks(tabs,0)
   for (let s of [-1, 1]) {
     box(top, silver, s * 26, -2, 77, 0.25, 1.4, 170)
     for (let j = 0; j < 16; j++) box(top, black, s * 26.2, -2, 5 + j * 10, 0.3, 1, 2.8)
     box(top, teal, s * 24, 0.01, 58, 0.3, 0.05, 204)
   }
-  return (s) => {
+  function updateTable(s) {
     lower.rotation.y = s.rot * rad
     lift.position.y = s.z
     stem.scale.y = s.z + 65
     stem.position.y = -80 + stem.scale.y / 2
+    tabs.visible = tankExercise(s) && railSlots.includes(-s.objects.water.y)
+    if (tabs.visible) tabs.position.z = -s.objects.water.y
     frame(top, couch(s))
   }
+  return { updateTable, indicate }
 }
 // One reusable assembly. The rail sits beside the beam and the pointer
 // follows the cavity on the front face, even behind opaque water.
@@ -534,14 +615,7 @@ function referenceArm(water) {
   }
 }
 
-function equipmentModels(root) {
-  let models = {}
-  for (let key in items) models[key] = group(root)
-  let { slabs, bb, chamber, water, ruler } = models
-  for (let j = 0; j < 5; j++) {
-    box(slabs, j % 2 ? 0xc6d9e2 : 0xe8eef1, 0, 1 + j * 2, 0, 30, 1.99, 30, 0.19, 'target')
-    box(slabs, teal, 0, 1 + j * 2, 15, 0.3, 1.8, 0.08)
-  }
+function phantom(bb) {
   box(bb, 0x8daabc, 0, 5, 0, 10, 10, 10, 0.4, 'glass')
   mesh(bb, 'sphere', [0.45, 16, 12], 0xb0bac4, 0, 5, 0)
   for (let j = 0; j < 2; j++) {
@@ -550,6 +624,16 @@ function equipmentModels(root) {
     box(a, dark, 0, 0, 5, 0.07, 9, 0.05)
     box(a, dark, 0, 0, 5, 9, 0.07, 0.05)
   }
+}
+function equipmentModels(root) {
+  let models = {}
+  for (let key in items) models[key] = group(root)
+  let { slabs, bb, chamber, water, ruler } = models
+  for (let j = 0; j < 5; j++) {
+    box(slabs, j % 2 ? 0xc6d9e2 : 0xe8eef1, 0, 1 + j * 2, 0, 30, 1.99, 30, 0.19, 'target')
+    box(slabs, teal, 0, 1 + j * 2, 15, 0.3, 1.8, 0.08)
+  }
+  phantom(bb)
   const base = box(water, white, 0, 0.5, 0, 42, 1, 42)
   const updateLevel = levelingHardware(water)
   const updateLiquid = tiltedLiquid(water)
@@ -590,20 +674,34 @@ function equipmentModels(root) {
   }
 }
 export function createVault() {
-  let root = new Group(),
-    updateRoom = room(root),
-    { g, col, lamp, cut } = accelerator(root)
+  const root = new Group(), vault = group(root)
+  const builders = {group,box,batchMarks,phantom,display:pendantDisplay}
+  const extension = group(root)
+  const updateMaze = buildMaze(extension,builders)
+  const updateWing = buildWing(extension,builders)
+  const updateRoom = room(vault), { g, col, lamp, cut } = accelerator(vault)
   let mv = imager(g, 'mv'),
     tube = imager(g, 'tube'),
     panel = imager(g, 'panel')
-  let setup = group(root),
-    updateTable = table(setup),
+  let setup = group(vault),
+    { updateTable, indicate } = table(setup),
     updateEquipment = equipmentModels(setup)
   return {
     root,
     setup,
-    update(s, eye, m, k, open = false) {
-      updateRoom(eye, open)
+    indicate,
+    update(s, eye, m, k, open = false, department = false, monitor = {}) {
+      const inside = eye.x < doorX
+      const across = department && open && throughMaze(eye)
+      vault.visible = !department || inside || across
+      extension.visible = department
+      if (department) {
+        updateMaze(open,inside,monitor.beamOn)
+        updateWing(monitor.inventory ?? s,!inside || across,open,monitor)
+        extension.updateMatrixWorld()
+      }
+      if (!vault.visible) return
+      updateRoom(eye, open, department)
       cut(s)
       frame(g, gantry(s))
       frame(col, beamFrame(s))
@@ -615,7 +713,7 @@ export function createVault() {
       panel(k)
       updateTable(s)
       updateEquipment(s)
-      root.updateMatrixWorld(true)
+      vault.updateMatrixWorld(true)
     },
   }
 }

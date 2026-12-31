@@ -1,5 +1,6 @@
 // WebGL 2 consumes the same Three.js meshes and transforms as the software renderer.
 // No scene pixels are read back. The only offscreen pass masks the optical field.
+import { inView } from './display.js'
 import { Matrix4, DynamicDrawUsage } from 'three'
 import { beamFrame, floor, laserIntersection, rad, SAD } from './geometry.js'
 
@@ -79,7 +80,7 @@ void main() {
     }
   }
   vec3 face = abs(cross(dFdx(world),dFdy(world)));
-  if (lasersOn && world.y > floorY + 2. && tag != 2.) {
+  if (lasersOn && world.x <= 405. && world.y > floorY + 2. && tag != 2.) {
     vec3 gap = abs(world - laser);
     if (face.x > 100.*(face.y+face.z)) gap.x = 1000.;
     if (face.y > 100.*(face.x+face.z)) gap.y = 1000.;
@@ -247,9 +248,9 @@ export function webglRenderer(gl, scene, tags, stats) {
   gl.enable(gl.CULL_FACE)
   gl.clearColor(38 / 255, 51 / 255, 69 / 255, 1)
 
-  function draw(root, uniforms) {
+  function draw(root, uniforms, frustum) {
     root.traverseVisible(o => {
-      if (!o.isMesh) return
+      if (!o.isMesh || (frustum && !inView(o,frustum))) return
       const { geometry, userData } = o
       if (!meshes.has(geometry)) {
         meshes.set(geometry, upload(gl, geometry))
@@ -278,7 +279,7 @@ export function webglRenderer(gl, scene, tags, stats) {
   }
 
   let lastMask
-  function render(s, camera, focal, maskKey, sourceView) {
+  function render(s, camera, focal, maskKey, sourceView, frustum) {
     begin()
     const { width, height } = gl.canvas
     if (s.light && lastMask !== maskKey) {
@@ -311,7 +312,7 @@ export function webglRenderer(gl, scene, tags, stats) {
     gl.uniform4f(u.jaws, s.x1, s.x2, s.y1, s.y2)
     s.leaves.forEach((pair, i) => tips.set(pair, i * 2))
     gl.uniform2fv(u.tips, tips)
-    draw(scene.root, u)
+    draw(scene.root, u, frustum)
   }
   function flush() {
     guides.flush()

@@ -50,6 +50,8 @@ The chamber reference is geometric. No effective point of measurement correction
 
 The optical distance indicator (ODI) uses a central ray intersecting idealized rectangular envelopes of the tabletop and placed items. The nearest hit supplies the reported distance. A miss displays a dash. At oblique angles the ray may meet a side wall, another object or the couch first. Always identify the surface before calling this value SSD.
 
+Both the couch pendant and Laboratory use this same ray. The pendant itself is outside the intersection model. At gantry 0° with the initial 10 cm stack, its upper surface is at Z = couch Z + 10 cm. Lowering couch Z from −10 to −15 cm moves that surface from 0 to −5 cm, so ODI increases from 100 to 105 cm while SAD remains 100 cm. Progress uses the two recorded solid-water observations in order. The notebook captures geometric distances before display rounding and excludes temporary QA instrument offsets.
+
 The light field projects the aperture onto visible geometry. The divergence guide uses a plane at the central-axis entry distance, subject to a display limit. Neither overlay represents absorbed dose, attenuation, scatter, leakage or penumbra.
 
 ## Room laser check
@@ -171,10 +173,28 @@ These sources inform selected design parameters. The simulator does not reproduc
 
 ## Immersive display
 
-The viewer position, room lights, door and rendering budgets do not enter physical calculations. Walk bounds are approximate horizontal clearances. They ignore height and cannot assess machine safety. Opening the illustrative door does not enable or inhibit simulated exposures.
+The viewer position, room lights, door and rendering budgets do not enter physical calculations. Walk bounds are approximate horizontal clearances. They ignore height and cannot assess machine safety.
+
+The Department control console uses the same laser-minus-ball vector, synthetic water profile and ideal electrometer as Laboratory. The room lasers and optical distance indicator require no simulated radiation. In Department, an active operator at the outside console, a closed door and a valid setup gate each synthetic water sample. The 2.5 s interval is a fixed interface delay independent of MU, frame rate and depth. Only completion commits a point. Interruption discards the pending point without estimating a partial reading. Closing the door cannot restart it. Laboratory retains direct acquisition and separate automated sampling.
+
+The maze and sightlines are fictional. Wall and door dimensions are display geometry. There is no radiation transport, shielding verification, occupancy sensing, hardware interlock or clinical room-clearance model.
 
 The positioning handle unprojects a pointer ray to the plane through the current reference, maps it through the inverse couch transform and applies the local displacement to numeric X and Y. Near-parallel rays are rejected. Existing travel limits and 0.1 cm increments apply. Center sets local X and Y to zero. No placement action infers clinical alignment.
 
 ## Repeatable practice sets
 
 The ten non-laser QA stations use the existing hidden fault models. Each starts at its default setpoints. For zero-based station i the initial positive integer state is the set number plus 1,000,000 × i. Each draw multiplies the state by 48,271 modulo 2,147,483,647 and divides by that modulus. Skip the first draw, then use three draws to choose fault, integer magnitude from 1 through the control maximum and sign. The log identifies the set and station. The number reproduces the initial fault, not later edits. This is a deterministic teaching sequence with no clinical scoring or statistical interpretation.
+
+### Department equipment
+
+Manual assembly uses the same water column, mounting, leveling and alignment tests as Laboratory. The cart represents carried items without a mass or transport model. The optional thermometer and barometer display invented constants of 21.4 °C and 99.8 kPa. Temperature belongs to the current fill. Neither instrument changes charge, signal or reference ratios. No equilibrium, correction factor or calibration protocol is modeled.
+
+The ten illustrative couch slots run from equipment Y = −5 to −95 cm in 10 cm increments. Indexing sets only this local coordinate and carries the rail assembly. With a centered tank and zero yaw, selecting slot 3 moves it to Y = −25 cm. Align then sets couch Y to +25 cm. There is no locking or load model.
+
+### Synthetic field survey
+
+The independent field survey uses the same mounting, cable and leveling requirements as the depth scan. It requires a vertical beam, zero couch and collimator angles (modulo a full turn for the collimator), retracted leaves, no ruler, centerline Y, 5 cm depth and 100 cm SSD. Chamber X is the actual room position in cm, sampled from −12 to +12 in 0.1 cm steps. The square setting changes all four jaws. The position control moves the couch laterally and keeps the chamber mount fixed relative to the tank.
+
+For a square side w of 5, 10, 15 or 20 cm at isocenter, project the half-width to the chamber plane as h = (w/2) × 105/100. Define the invented edge weight as clamp(0.5 + (h − |X|)/(1 cm), 0, 1). The invented reading is 220 × (1 + 0.006 × (w in cm − 10)) × weight, in arbitrary units. The one-centimeter linear edge and field dependence are teaching choices. They have no machine, scatter or calibration data behind them.
+
+Only recorded X = 0 points receive an output factor, equal to that point divided by the first recorded center for w = 10. Before that reference exists, the factor stays blank. The plot joins recorded positions for each width. The field series is independent of the fixed depth curve, charge, output drift and detector pairs. No absorbed dose is calculated.

@@ -62,3 +62,17 @@ test('Walk beam faces and guides clip at the eye and screen edges before project
     assert.ok(vertex.clone().project(camera).toArray().every(v => Math.abs(v) <= 1+1e-9))
   }
 })
+
+test('Color culling keeps partially visible geometry, ignores stale dynamic bounds and follows motion', async () => {
+  const { inView } = await import('../src/display.js')
+  const { BoxGeometry, DynamicDrawUsage, Frustum, Matrix4, Mesh } = await import('three')
+  const box = new Mesh(new BoxGeometry(2,2,2))
+  const frustum = new Frustum().setFromProjectionMatrix(new Matrix4().makePerspective(-1,1,1,-1,1,100))
+  for (const [x,z,expected] of [[0,5,false],[0,-10,true],[10.5,-10,true],[15,-10,false],[0,-101,true],[0,-103,false]]) {
+    box.position.set(x,0,z)
+    box.updateMatrixWorld()
+    assert.equal(inView(box,frustum),expected)
+  }
+  box.geometry.attributes.position.setUsage(DynamicDrawUsage)
+  assert.equal(inView(box,frustum),true)
+})

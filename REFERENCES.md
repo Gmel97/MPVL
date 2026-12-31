@@ -15,6 +15,14 @@ These sources inform the simulation and lab guide. For redistributed material an
 
 ## Project conventions and limits
 
+### Department access and layout
+
+The fictional external-beam area draws on the IAEA’s [Radiotherapy Facilities, Human Health Reports No. 10, §5.3 and Figs. 3–4](https://www-pub.iaea.org/MTCD/Publications/PDF/Pub1645web-46536742.pdf#page=18) for the relationship between treatment room, access maze, nearby equipment storage and external controls. [Safety Reports Series No. 47, §§3.5–3.9](https://www-pub.iaea.org/MTCD/Publications/PDF/Pub1223_web.pdf#page=26) informs the view of the entrance, warning displays, inhibition with an open door, interruption and deliberate restart. The geometry, signs and exercise timing are original illustrations. The software omits real monitoring, communication, shielding and safety systems. It cannot verify a facility design or local regulatory compliance.
+
+### Exercise models
+
+The [couch pendant activity](PHYSICS.md#setup-references-and-optical-distance) reuses the original solid-water height and central-axis intersection model. The two example readings follow from a 5 cm couch displacement. The controls and reach distances are illustrative design choices.
+
 [Physics and geometry conventions](PHYSICS.md) documents local room axes, rotations, beam projections, water depth and optical distance calculations. No formal coordinate standard conformance is asserted. The QA sections derive the geometric comparisons used in [the exercises](src/qa.js), including least-squares slit fitting and ball projection. The synthetic chamber section documents linear interpolation and normalization to the maximum signal. The [virtual electrometer](PHYSICS.md#virtual-electrometer) uses an original linear scaling exercise. Its peak response, MU limits and ideal integration behavior are MPVL teaching choices without a manufacturer or clinical calibration source. The [automated scan](PHYSICS.md#automated-depth-sampling) uses a project-defined depth grid and display timing with the same synthetic measurements. No external measurement dataset or validated dose calculation is incorporated.
 
 The [tank assembly exercise](PHYSICS.md#water-scan-geometry) derives fill volume and surface height from the existing rectangular tank dimensions. The [leveling exercise](PHYSICS.md#tank-leveling) uses rigid rotation and volume conservation. Screw spacing, travel, bubble response and the example tilt are original illustrative choices. The initial couch offset, carriage travel and connection checks are project-defined teaching choices. The same synthetic profile applies only at full fill.
@@ -24,3 +32,7 @@ The [fixed reference detector](PHYSICS.md#fixed-reference-detector) uses the exi
 No radiation transport solver or treatment planning algorithm is implemented. Before introducing either, record the model, equations, source edition and sections, data rights, assumptions and validation cases here. Update this record for new educational content as well.
 
 The room, movement bounds and sound cues are original illustrative design choices in [ASSETS.md](ASSETS.md) and [ARCHITECTURE.md](ARCHITECTURE.md). Numbered fault sets use the existing QA models with the reproducible selection rule documented in [PHYSICS.md](PHYSICS.md#repeatable-practice-sets). No new clinical data, tolerances or measured acoustic values are implied.
+
+### Additional synthetic experiments
+
+The fixed environmental readings, field-size multiplier, linear profile edge and example observations are invented for MPVL. Their definitions are in [PHYSICS.md](PHYSICS.md#synthetic-field-survey). No external dataset, protocol values or calibration coefficients were used.

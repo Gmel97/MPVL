@@ -36,6 +36,54 @@ The lab runs locally without an AI service. Its synthetic readings come from fix
 
 Drag to orbit, right-drag to pan and scroll to zoom. For precise changes, type a number and press Enter. **Reset lab** or reloading the page clears the setup.
 
+### Try both modes
+
+**Laboratory** opens with the camera menu, side panel and full set of experiments. **Department** puts you on foot in the same vault, with an entrance maze, staff corridor, equipment store and delivery control room. Each mode remembers your viewpoint. Choose an activity from the list at the top left.
+
+1. Start with the original solid-water setup and select **Department** at the top.
+2. Use WASD or the step buttons to approach the marked pendant, or select **Go to pendant**. Drag to look around. Click **Use pendant** or press **E** when close.
+3. Select **Record ODI** at 100.0 cm. Press **−1 cm** five times or enter **−15** for **Couch Z** and press Enter. Record again at 105.0 cm. Did the source-to-axis distance (SAD) change?
+4. Press **Esc** to put down the pendant. Open **Notes** to compare readings or download a CSV. Switch to **Laboratory → Couch** to check the same setup, add a reading or open the same notes. Switch back at any time.
+
+Entering Department pauses an automated scan. Resume or stop it in Laboratory. During a paused scan or temporary QA station you can look around the vault, but the pendant stays unavailable. Resetting or reloading clears the notebook. Save a CSV first to keep a copy.
+
+### Take a phantom to the vault
+
+Choose **Department → BB phantom round trip**. Follow the floor markings on foot or use **Map** and the **Go to** buttons. Assisted travel stops at a closed door. Face it and press **E** or click **Open door**, then continue. Step clear of the doorway before closing it.
+
+1. Collect the ball-bearing phantom from **02 · Storage**, shelf **BB 01**. The shelf empties and the Laboratory equipment tray shows that you are carrying it.
+2. Return to the vault through the maze. Use the pendant and choose **Place BB on couch**. Confirm replacement of the couch setup. This centers the ball and preserves any existing laser offsets. Turn the room lasers on if needed.
+3. With zero laser offsets, lower the couch **1 mm** for a visible example. Put down the pendant and go to **03 · Control**. Use the console to compare the laser cross with the ball. Expect a vertical difference of **+1.0 mm**. Choose **Record laser check**. This geometric exercise keeps the simulated beam off.
+4. **QA log** and **Laboratory → QA → Log** share the same readings and CSV. Return to the pendant, collect the BB and put it back on the shelf.
+
+### Assemble a water kit by hand
+
+1. Choose **Department → Assemble water kit**. Go to **02 · Storage**. Open the rack with **E** or click its marker. Click the cases or use the **Take** buttons for the water tank, Farmer chamber and chamber cable. The cart count follows you between rooms.
+2. Press **Esc** or close the rack. Go to the couch and use **Set up equipment** at the pendant. Place the tank and confirm replacing the solid water. For an existing quick setup, choose **Drain for assembly**.
+3. **Fill** the tank, **Mount** the chamber and **Connect** the cable. The rail indicator turns green. **Align** the surface for a 100.0 cm SSD. Try **Tilt** and return both screw rises to 0.0 mm. A tilted tank or disconnected cable prevents a new sample.
+4. Try a **Couch index** slot. The amber tabs identify the selected position. The chamber follows the tank along the table. **Align** brings it back onto the beam axis without moving the tank relative to the table.
+5. Optional items include the reference detector, ruler, thermometer and barometer. Use **Read** for illustrative temperature and pressure values. Changing the fill clears the temperature. Neither reading adjusts the synthetic signal. Remove the ruler before sampling.
+6. Stay in this activity and follow steps 2–4 below at the outside console. To pack up, return to the couch using **Map**. Disconnect cables, collect the chamber, detach the reference detector, remove any ruler, drain the tank and collect it. Return the cart contents at the rack.
+
+**Laboratory → Equipment** shares the cart and couch. Selecting a carried item in the tray places it directly. Removing it there returns it to storage. Laboratory presets remain available for quick experiments.
+
+### Make a simulated water exposure
+
+1. Choose **Department → Water exposure**. Use the pendant and confirm **Set up water scan** to replace the setup with a tank and chamber, or continue with an existing valid water setup. The preset keeps your field and readings.
+2. Leave the vault. Go through the maze to **03 · Control** and operate the console **outside** the vault. Close the access door. Select **Electrometer**, set depth to **5 cm** and use **100 MU** with the default field.
+3. Click **Start simulated beam**. A completed sample saves **17.600 nC**. Use **Review** to compare or export readings. Choose **Signal** for a separate log in arbitrary units.
+4. Try opening the door during another sample. This interrupts the exposure and saves no new point. Closing the door leaves the beam off until you deliberately start again. **Stop beam**, leaving the console, changing modes or leaving the browser window also interrupt the sample.
+
+### Compare the detector channels and field sizes
+
+At the outside console, use **Readout** to choose the experiment. Each point needs a separate simulated start. **Review** opens the selected log and CSV.
+
+- **Reference pair** requires the optional rim detector and its own cable. Attach and plug it in at the couch. Use the default field at 5 cm depth. Set **Output change** to +5%. The moving signal rises to 231.0 a.u. and the fixed reference to 105.0 a.u. The corrected value stays at 220.0 a.u. Disconnecting the reference stops this comparison while leaving the ordinary chamber available.
+- **Field survey** uses 5 cm depth, 100 cm SSD, retracted leaves, zero couch and collimator angles and square jaws. Record a 10 × 10 cm center point at X = 0. Select 20 × 20 and record at X = 0, −10.5 and +10.5 cm. Expect 233.20 a.u. at the center and half that at each edge in this invented model. Review the profile and the central output factor of 1.0600.
+- The field selector moves the jaws. Changing X translates the couch under the beam. Return to X = 0 and 10 × 10 cm before resuming the ordinary depth scan. **Laboratory → Equipment → Profiles & output factors** shares the field log. Reference pairs also appear under **Reference detector**.
+
+These are fictional equipment exercises. The brief delay, room layout, signs and door logic are educational simplifications. They do not validate shielding, room clearance or clinical operating procedures. Laboratory retains direct sampling and automated scans. Its **Beam path** display is a geometric guide. Only the Department water console has the simulated beam-on sequence.
+
 ### Rendering and performance
 
 Choose a renderer in the desktop footer. The status beside the menu shows the active renderer. Switching preserves your camera, setup and recorded readings. Reloading returns to **Auto**. On narrow screens the footer is hidden.
@@ -216,7 +264,7 @@ Three.js, Lucide, Feather and Inter retain their respective licenses. The build 
 
 Open **Studio** to adjust the graphics budget, change room illumination, slide the door or show rendering diagnostics. The standard budget preserves the original WebGL resolution policy. Low reduces the pixel cap on large screens. See [performance notes](PERFORMANCE.md) for interpretation and hardware limitations.
 
-Choose **Walk** in the viewport for first-person inspection. Use WASD or the step buttons to move, drag or use the arrow keys to look and press C to crouch. Optional **Lock mouse** captures the pointer until Escape. **Exit walk** returns to the laboratory camera. Studio offers a ZQSD layout, eye height, speed and field of view. Numeric controls and logs remain available in both modes.
+Choose **Walk** in Laboratory for first-person inspection with the side panel still available. Use WASD or the step buttons to move, drag or use the arrow keys to look and press C to crouch. Optional **Lock mouse** captures the pointer until Escape. **Exit walk** returns to the laboratory camera. Studio offers a ZQSD layout, eye height, speed and field of view. Under **Movement → Custom**, choose six distinct letters or digits for movement, crouch and interaction. The footer and station markers follow the last valid layout. Arrow keys still turn the camera. Reload to restore defaults. Department uses the same movement controls.
 
 In **Equipment**, select an item and choose **Position in vault**. Drag the mint handle or focus it and press arrow keys. Shift gives whole-centimeter snapping. **Turn 90°**, **Center**, **Undo** and **Redo** act on the selected item. Use the numeric controls for height or arbitrary angles. When looking along the placement plane, tilt the view or use keys. Finish positioning before changing the setup.
 
@@ -226,4 +274,6 @@ Open **QA → Repeatable QA practice**. Enter a whole set number from 1 to 99999
 
 ## Spatial sound
 
-Open **Studio → Spatial sound** and enable sound to hear a direct speaker test. Compare **Speaker test** with **Test at isocenter** to check distance attenuation. Both use the Instruments slider. Adjust equipment and instrument levels separately. Try rotating the gantry, moving the door or recording the chamber. A caption identifies the event and approximate distance. Uncheck **Enable sound** for master mute. Sound starts off on each page load. The cues are illustrative and do not indicate radiation delivery.
+Open **Studio → Spatial sound** and enable sound to hear a direct speaker test. Compare **Speaker test** with **Test at isocenter** to check distance attenuation. Both use the Instruments slider. Adjust equipment and instrument levels separately. Connect a cable, fill the tank or start a simulated exposure at the console. Short cues and captions follow the equipment state. A closed vault door muffles sounds from the other side. Each room has a different short reflection.
+
+**Ventilation** adds a quiet filtered room sound. It defaults to zero so audio can suspend between actions. Uncheck **Enable sound** for master mute. Sound starts off on each page load. All sounds and beam indicators are fictional teaching cues.

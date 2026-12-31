@@ -18,6 +18,10 @@
       ><i></i>
       <h1>LINAC Vault</h1>
       <div class="push"></div>
+      <div id="modes" role="group" aria-label="Simulation mode">
+        <button id="labMode" aria-pressed="true"><b data-icon="slider"></b>Laboratory</button>
+        <button id="departmentMode" aria-pressed="false"><b data-icon="walk"></b>Department</button>
+      </div>
       <button id="tools" class="border" aria-expanded="false" aria-controls="studio">Studio</button>
       <button id="help" aria-label="Lab guide">
         <b data-icon="book"></b><span>Lab guide</span></button
@@ -35,7 +39,16 @@
           </select></label>
           <label>Room lighting<select id="lighting"><option value="1">Work lights</option><option value="0.65">Soft</option><option value="0.32">Laser setup</option></select></label>
           <label>Slide vault door open<input type="checkbox" id="door"></label>
-          <label>Movement<select id="layout"><option value="adws">WASD</option><option value="qdzs">ZQSD</option></select></label>
+          <label>Movement<select id="layout"><option value="adws">WASD</option><option value="qdzs">ZQSD</option><option value="custom">Custom</option></select></label>
+          <div id="customKeys" hidden>
+            <label>Left <input maxlength="1" value="A"></label>
+            <label>Right <input maxlength="1" value="D"></label>
+            <label>Forward <input maxlength="1" value="W"></label>
+            <label>Back <input maxlength="1" value="S"></label>
+            <label>Crouch <input maxlength="1" value="C"></label>
+            <label>Interact <input maxlength="1" value="E"></label>
+            <small id="keyStatus" role="status"></small>
+          </div>
           <label>Walk speed<select id="walkSpeed"><option value="55">Slow</option><option value="130" selected>Normal</option><option value="225">Fast</option></select></label>
           <label>Eye height (cm)<input id="eyeHeight" type="range" min="130" max="195" value="165"></label>
           <label>Field of view<input id="walkFov" type="range" min="40" max="90" value="66"></label>
@@ -44,6 +57,7 @@
             <label>Enable sound<input type="checkbox" id="sound"></label>
             <label>Equipment<input type="range" id="motorLevel" min="0" max="100" value="45"></label>
             <label>Instruments<input type="range" id="instrumentLevel" min="0" max="100" value="30"></label>
+            <label>Ventilation<input type="range" id="airLevel" min="0" max="100" value="0"></label>
             <div class="row"><button class="border" id="speakerTest">Speaker test</button>
               <button class="border" id="testSound">Test at isocenter</button></div>
             <p id="soundStatus">Muted</p>
@@ -79,6 +93,106 @@
           </div>
           <small>Drag to look · Arrow keys to turn</small>
         </div>
+        <div id="departmentHud" hidden>
+          <div class="surface" id="vaultTask">
+            <div class="line"><span class="zone">LINAC vault</span><span id="taskStage"></span></div>
+            <select id="activity" aria-label="Department activity">
+              <option value="odi">Optical distance</option>
+              <option value="bb">BB phantom round trip</option>
+              <option value="assembly">Assemble water kit</option>
+              <option value="water">Water exposure</option>
+            </select>
+            <p id="taskHint" role="status"></p>
+            <div class="line">
+              <button class="border" id="approach">Go to pendant</button>
+              <button class="border" id="map">Map</button>
+              <button class="border" data-act="odiBook"><b data-icon="notebook"></b>Notes <span class="noteCount">0</span></button>
+              <button class="border" id="waterLog" hidden>Review</button>
+              <button class="border" id="tripLog" hidden>QA log</button>
+            </div>
+          </div>
+          <div id="accessStatus" class="surface"><span id="beamStatus">Beam off</span><span id="doorStatus"></span><span id="bbStatus"></span></div>
+          <button class="stationTarget" id="pendantTarget" hidden><kbd>E</kbd><span></span></button>
+          <button class="stationTarget" id="doorTarget" hidden><kbd>E</kbd><span></span></button>
+          <button class="stationTarget" id="shelfTarget" hidden><kbd>E</kbd><span></span></button>
+          <button class="stationTarget" id="consoleTarget" hidden><kbd>E</kbd><span></span></button>
+          <div id="pendant" hidden role="group" aria-label="Couch pendant">
+            <div class="line">
+              <strong>Couch pendant</strong>
+              <button id="putDown" aria-label="Put down pendant" title="Put down pendant (Esc)"><b data-icon="close"></b></button>
+            </div>
+            <div class="pendantScreen">
+              <div class="line">ODI <output id="pendantODI"></output></div>
+              <div id="hitSurface"></div>
+            </div>
+            <label class="line">Couch Z
+              <span class="numbers"><input id="pendantZ" type="number" step="0.1"><em>cm</em></span>
+            </label>
+            <div class="jogKeys">
+              <button data-jog="-1">−1 cm</button><button data-jog="1">+1 cm</button>
+              <button data-jog="-0.1">−1 mm</button><button data-jog="0.1">+1 mm</button>
+            </div>
+            <div class="line">
+              <button data-guide="laser" role="switch"><b data-icon="laser"></b>Lasers</button>
+              <button data-guide="light" role="switch"><b data-icon="light"></b>Light field</button>
+            </div>
+            <button data-act="saveODI"><b data-icon="notebook"></b>Record ODI</button>
+            <button id="waterPreset" hidden>Set up water scan</button>
+            <button id="bbTransfer" hidden></button>
+            <div id="recordStatus" role="status"></div>
+          </div>
+          <div id="kitPins" hidden></div>
+          <section class="surface" id="kitPanel" aria-labelledby="kitTitle" hidden>
+            <div class="line"><strong id="kitTitle"></strong>
+              <button id="leaveKit" aria-label="Leave equipment station" title="Leave station (Esc)"><b data-icon="close"></b></button>
+            </div>
+            <p role="status" id="kitHint"></p>
+            <div class="line kitCaption">Inventory <span id="kitCount"></span></div>
+            <div id="kitList"></div>
+            <div id="kitLevel" hidden>
+              <div id="kitDepth"></div>
+              <label class="line">Couch index
+                <select id="railSlot"><option value="free" disabled>Between slots</option><option value="0">Origin · Y 0 cm</option></select>
+              </label>
+              <div class="line">Rise (mm)
+                <label>X <input id="screwX" type="number" step="0.1" required></label>
+                <label>Y <input id="screwY" type="number" step="0.1" required></label>
+                <button id="kitTilt">Tilt</button>
+              </div>
+            </div>
+            <small>Illustrative readings · No environmental correction</small>
+          </section>
+          <div id="consolePanel" class="surface" role="group" aria-label="Delivery console" hidden>
+            <div class="line"><strong id="stationTitle">Room laser check</strong>
+              <button id="leaveConsole" aria-label="Leave console" title="Leave console (Esc)"><b data-icon="close"></b></button>
+            </div>
+            <div id="laserStation">
+              <div id="consoleViews"></div>
+              <div class="line">Laser to BB <output id="consoleDistance"></output></div>
+              <p id="consoleVector"></p>
+              <button id="consoleRecord">Record laser check</button>
+              <p id="consoleSaved" role="status"></p>
+            </div>
+            <div class="line">Access door <button class="border" id="consoleDoor"></button></div>
+            <div id="delivery" hidden>
+              <div class="line">Readout<select id="consoleMode" aria-label="Water measurement">
+                <option value="charge">Electrometer</option><option value="signal">Signal</option>
+                <option value="pair">Reference pair</option><option value="survey">Field survey</option>
+              </select></div>
+              <label class="line">Cavity depth (cm)<input id="consoleDepth" type="number" step="0.1" min="0" max="30"></label>
+              <label class="line" id="consoleMUrow">Monitor units<input id="consoleMU" type="number" step="1" min="1"></label>
+              <label class="line" id="driftRow" hidden>Output change (%)<input id="consoleDrift" type="number" step="0.1" min="-10" max="10" required></label>
+              <div id="consoleSurvey" hidden></div>
+              <div id="conditions"></div>
+              <div id="tankMonitor"></div>
+              <p id="exposureStatus" role="status"></p>
+              <button id="startBeam">Start simulated beam</button>
+              <button id="stopBeam" hidden>Stop beam</button>
+              <p id="exposureResult" role="status"></p>
+            </div>
+            <p>Training model only · No clinical dose or safety validation.</p>
+          </div>
+        </div>
         <button id="laserWarning" hidden>Laser offsets set · QA</button>
         <canvas
           id="axis"
@@ -112,8 +226,9 @@
       </aside>
     </main>
     <footer>
-      <b data-icon="orbit"></b>Drag to orbit<i></i><b data-icon="move"></b>Right-drag to pan<i></i
-      ><b data-icon="mouse"></b>Scroll to zoom
+      <div class="labHints"><b data-icon="orbit"></b>Drag to orbit<i></i><b data-icon="move"></b>Right-drag to pan<i></i
+      ><b data-icon="mouse"></b>Scroll to zoom</div>
+      <div class="departmentHints"><b data-icon="walk"></b><span id="walkKeys">WASD</span> to move<i></i>Drag to look<i></i><span id="actionKey">E</span> to interact<i></i>Esc to release</div>
       <div class="push"></div>
       <label class="renderMode">Renderer
         <select id="rendererMode" aria-label="Renderer">

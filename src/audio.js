@@ -1,3 +1,5 @@
+import { doorX, roomAt, stations } from './route.js'
+import { pendantPosition } from './pendant.js'
 // Original procedural equipment cues. Audio observes movement, never drives it.
 import { Vector3 } from 'three'
 import { source, reference, couch } from './geometry.js'
@@ -42,11 +44,63 @@ export function orient(listener, forward, up) {
   }
 }
 
+// Short, single reflections and filtered ventilation are deliberately
+// illustrative. They do not model construction materials or shielding.
+export const acoustics = {
+  vault:   {delay:.045, mix:.16, air:420},
+  maze:    {delay:.028, mix:.21, air:290},
+  hall:    {delay:.035, mix:.12, air:360},
+  storage: {delay:.017, mix:.07, air:240},
+  control: {delay:.021, mix:.06, air:540},
+}
+
+export function behindDoor(listener,point,open) {
+  return !open && point.x !== doorX && (listener.x < doorX) !== (point.x < doorX)
+}
+
 export function audioPanel() {
   const el = id => document.getElementById(id)
   const enabled = el('sound'), note = el('soundStatus')
   let ctx, master, previous, last, hide, suspend
-  let spatial = false
+  let spatial = false, department = false, room = 'vault'
+  const air = el('airLevel')
+  let reflection, echo, fan, airFilter, airGain
+  function setRoom() {
+    const settings = acoustics[room]
+    const t = ctx.currentTime
+    reflection.delayTime.setTargetAtTime(settings.delay,t,.025)
+    echo.gain.setTargetAtTime(settings.mix,t,.04)
+    airFilter?.frequency.setTargetAtTime(settings.air,t,.1)
+  }
+  function scheduleIdle() {
+    clearTimeout(suspend)
+    if (!+air.value) suspend = setTimeout(()=>ctx.suspend().catch(()=>{}),1500)
+  }
+  function ventilation() {
+    if (!enabled.checked || !ctx || document.hidden) return
+    const level = +air.value / 100
+    if (level && !fan) {
+      // One reusable noise buffer. No animation loop or fetched recording.
+      const noise = ctx.createBuffer(1,32000,16000)
+      const samples = noise.getChannelData(0)
+      for (let i=0;i<samples.length;i++) samples[i]=Math.random()*2-1
+      fan = ctx.createBufferSource()
+      fan.buffer = noise
+      fan.loop = true
+      airFilter = ctx.createBiquadFilter()
+      airFilter.frequency.value = acoustics[room].air
+      airGain = ctx.createGain()
+      airGain.gain.value = 0
+      fan.connect(airFilter)
+      airFilter.connect(airGain)
+      airGain.connect(master)
+      fan.start()
+    }
+    airGain?.gain.setTargetAtTime(level*.14,ctx.currentTime,.06)
+    if (level) ctx.resume().catch(unavailable)
+    scheduleIdle()
+  }
+  air.oninput = ventilation
   const voices = new Map()
   const eye = new Vector3(), forward = new Vector3(), up = new Vector3()
   const cue = el('audioCue')
@@ -87,6 +141,10 @@ export function audioPanel() {
         gain.gain.cancelScheduledValues(0)
         gain.gain.value = 0
       }
+      if (airGain) {
+        airGain.gain.cancelScheduledValues(0)
+        airGain.gain.value = 0
+      }
       ctx.suspend().catch(()=>{})
     }
     cue.hidden = true
@@ -97,7 +155,7 @@ export function audioPanel() {
     off()
     console.warn('MPVL sound initialization failed', error)
     ctx?.close().catch(()=>{})
-    ctx = null
+    ctx = fan = airFilter = airGain = null
     voices.clear()
     note.textContent = error.name === 'NotAllowedError'
       ? 'Playback blocked. Allow audio in your browser and try again.'
@@ -121,7 +179,7 @@ export function audioPanel() {
     const test = direct || name === 'Check'
     const level = +el(group).value/100
     const time = ctx.currentTime
-    const shadow = !direct && muffled(eye,pos)
+    const shadow = !direct && (muffled(eye,pos) || (department && behindDoor(eye,pos,el('door').checked)))
     const cutoff = shadow ? 180 : group === 'instrumentLevel' ? 2500 : 650
     filter.frequency.setTargetAtTime(cutoff,time,.02)
     if (pan) position(pan,pos)
@@ -129,8 +187,7 @@ export function audioPanel() {
     gain.gain.cancelScheduledValues(time)
     gain.gain.setTargetAtTime(level*(shadow ? .12 : test ? .60 : .34),time,.009)
     gain.gain.setTargetAtTime(0,time+(test ? .75 : .10),.035)
-    clearTimeout(suspend)
-    suspend = setTimeout(()=>ctx.suspend().catch(()=>{}),1500)
+    scheduleIdle()
     if (!level) return status('Raise the ' + (group === 'instrumentLevel' ? 'Instruments' : 'Equipment') + ' slider')
     if (direct) return status('Speaker test · direct output')
     status(name+' · '+(eye.distanceTo(pos)/100).toFixed(1)+' m'+(shadow?' · muffled':''))
@@ -148,15 +205,26 @@ export function audioPanel() {
         master = ctx.createGain()
         master.gain.value = .45
         master.connect(ctx.destination)
+        reflection = ctx.createDelay(.1)
+        echo = ctx.createGain()
+        echo.gain.value = 0
+        master.connect(reflection)
+        reflection.connect(echo)
+        echo.connect(ctx.destination)
         build('Head drive','triangle',87,'motorLevel')
         build('Couch drive','triangle',66,'motorLevel')
         build('Imager drive','triangle',112,'motorLevel')
         build('Door','triangle',55,'motorLevel')
+        build('Connector','triangle',345,'instrumentLevel')
+        build('Pump','triangle',96,'motorLevel')
         build('Placement','sine',175,'motorLevel')
+        build('Simulated beam on','triangle',535,'instrumentLevel')
         build('Reading','sine',720,'instrumentLevel')
         build('Speaker test','sine',490,'instrumentLevel')
         build('Check','sine',490,'instrumentLevel')
       }
+      setRoom()
+      ventilation()
       listen()
       sound('Speaker test',new Vector3())
     } catch (error) { unavailable(error) }
@@ -171,17 +239,23 @@ export function audioPanel() {
   }
   document.addEventListener('visibilitychange',()=> {
     if (document.hidden) off()
-    else if (enabled.checked) note.textContent = 'Ready'
+    else if (enabled.checked) { note.textContent = 'Ready'; ventilation() }
   })
   function listen() {
     if (!spatial) return
     position(ctx.listener,eye)
     orient(ctx.listener,forward,up)
   }
-  function frame(camera,s,m,k,t) {
+  function frame(camera,s,m,k,t,inDepartment) {
     eye.copy(camera.position)
     camera.getWorldDirection(forward)
     up.set(0,1,0).applyQuaternion(camera.quaternion)
+    department = inDepartment
+    const nextRoom = department ? roomAt(eye.x,eye.z) : 'vault'
+    if (nextRoom !== room) {
+      room = nextRoom
+      if (ctx) setRoom()
+    }
     if (!enabled.checked || !ctx || document.hidden) return
     listen()
     const next = motion(s,m,k)
@@ -195,8 +269,20 @@ export function audioPanel() {
     sound(event.name,pos,event.speed)
   }
   return { frame, forget() { previous = null },
+    odi: s => sound('Reading',pendantPosition(s)),
     reading: s => sound('Reading',reference(s,'chamber')),
-    door: () => sound('Door',new Vector3(395,0,212)),
+    door: () => sound('Door',stations.door),
+    equipment(s,action) {
+      if (action === 'take' || action === 'return') return sound('Placement',stations.shelf)
+      const pos = s.objects.water ? reference(s,'water') : new Vector3()
+      if (['connect','disconnect','plug','unplug'].includes(action))
+        return sound('Connector',pos,action==='connect'||action==='plug' ? 1 : 0)
+      if (action === 'fill' || action === 'drain') return sound('Pump',pos,action==='fill' ? 1 : 0)
+      sound(action==='read' ? 'Reading' : 'Placement',pos)
+    },
+    transfer: action => sound('Placement', ['take','return'].includes(action) ? stations.shelf : new Vector3()),
+    beamStart: () => sound('Simulated beam on',stations.console),
+    consoleReading: () => sound('Reading',stations.console),
     placement: s => sound('Placement',reference(s,s.active)),
   }
 }

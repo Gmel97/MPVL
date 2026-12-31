@@ -122,3 +122,43 @@ test('Legacy audio vector setters preserve meter scale and camera orientation', 
   assert.deepEqual(listener.location,[1.2,-0.5,3])
   assert.deepEqual(listener.orientation,[0,0,-1,0,1,0])
 })
+
+import { keyMap } from '../src/keys.js'
+test('Custom navigation keys require six distinct letters or digits and preserve action order', () => {
+  assert.deepEqual(keyMap('JLiK5F'),{move:['j','l','i','k'],crouch:'5',interact:'f',label:'IJKL'})
+  assert.equal(keyMap('adwsce').label,'WASD')
+  assert.equal(keyMap('qdzsce').label,'ZQSD')
+  for (const invalid of ['adwscA','adwscex','adws','adwsc+','adws e']) assert.equal(keyMap(invalid),null)
+})
+
+test('Walking clearance follows a protruding, rotated ruler and chamber stem on a translated couch', () => {
+  const s = initial()
+  s.x = 30
+  s.objects = {ruler:{x:25,y:-85,h:0,r:0}}
+  assert.equal(location(89,85,s),'Equipment')
+  s.objects.ruler.r = 90
+  assert.equal(location(89,85,s),'')
+  s.objects = {chamber:{x:25,y:-85,h:0,r:0}}
+  assert.equal(location(90,85,s),'Equipment')
+  s.objects.chamber.r = 180
+  assert.equal(location(90,85,s),'')
+  s.rot = 90
+  s.objects.chamber.r = 0
+  assert.equal(location(85,-90,s),'Gantry')
+})
+
+import { acoustics, behindDoor } from '../src/audio.js'
+import { rooms, stations as stationPoints } from '../src/route.js'
+test('Every room has a bounded reflection. A closed door attenuates distant cues but keeps its own indicator.', () => {
+  for (const id in rooms) {
+    const room = acoustics[id]
+    assert.ok(room.mix>0 && room.mix<.25 && room.delay>0 && room.delay<.1)
+    assert.ok(room.air>0 && room.air<8000)
+  }
+  const origin = new Vector3()
+  assert.ok(behindDoor(origin,stationPoints.console,false))
+  assert.ok(behindDoor(stationPoints.console,origin,false))
+  assert.equal(behindDoor(stationPoints.console,origin,true),false)
+  assert.equal(behindDoor(stationPoints.console,stationPoints.door,false),false)
+  assert.equal(behindDoor(stationPoints.shelf,stationPoints.console,false),false)
+})

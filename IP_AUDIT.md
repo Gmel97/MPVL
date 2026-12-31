@@ -38,3 +38,9 @@ Feedback and error detection warrant attention even though several listed elemen
 ## Immersive update
 
 Low concern for the reviewed assets. The new room geometry, placement controls and procedural effects have local provenance in ASSETS.md. The Three.js geometry merge utility is covered by the existing MIT notice. The numbered sets sequence existing apparatus faults and record observations. They add no patient chart, treatment record, clinical scoring or diagnostic recommendations. The existing patent review limitations still apply.
+
+## Department equipment activities
+
+Phase 3.15 connects original rooms to the existing BB laser check and synthetic chamber model. Door and operator state gate a manual synthetic sample. The map and prompts track equipment location and saved readings. The activity uses no patient record, treatment plan, treatment record, automated diagnosis or learner score. See the [facility references](REFERENCES.md#department-access-and-layout) for conceptual guidance. The existing review boundaries and uncertainties still apply.
+
+The equipment rack, manual reference comparisons and field survey extend the existing generic equipment exercises. Each acquisition is initiated by the learner. The measured quantities are synthetic, and the logs, normalization and charts operate on apparatus readings. No patient record, treatment course, plan optimization, automated clinical assessment or learner score is involved. The existing scope limits remain in force.

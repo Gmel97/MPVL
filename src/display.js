@@ -1,3 +1,12 @@
+import { DynamicDrawUsage } from 'three'
+
+// Only cull the color pass. An offscreen mesh can still block the optical
+// source. Deforming geometry cannot rely on a cached bounding sphere.
+export function inView(mesh,frustum) {
+  return mesh.geometry.attributes.position.usage === DynamicDrawUsage ||
+    frustum.intersectsObject(mesh)
+}
+
 // Keep pixel budgets independent of CSS size, display density and physical geometry.
 export function displaySize(width, height, dpr, moving, webgl, profile = 'standard') {
   // Only CPU motion trades resolution for speed. Resizing the WebGL buffers on

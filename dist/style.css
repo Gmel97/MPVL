@@ -1117,3 +1117,221 @@ button:disabled {
 .refValues { background:#0c1722; border-radius:8px; padding:12px; line-height:1.8; margin-top:12px }
 #refFixed { color:#d4afff }
 #samples.paired td { padding:7px 0 }
+
+/* Keep the laboratory panel mounted while the department fills the viewport. */
+#modes, .labHints, .department .departmentHints { display:flex; align-items:center; gap:8px }
+#modes { padding:3px; background:#0a111a; border:1px solid #2c3948; border-radius:10px; gap:2px }
+#modes button { font-size:13px; color:#acc0d3; min-height:32px; padding:0 11px }
+#modes button[aria-pressed=true] { background:#1b3b41; color:#77efdb }
+.departmentHints, .department .labHints, .department aside, .department #controls,
+.department #metrics, .department #bev, .department #zoom, .department #grip,
+.department #laserWarning, .department.operating #walkBar, .department.operating #map, .department.operating #approach { display:none }
+.department #walkBar { top:auto; bottom:18px; left:18px; z-index:1 }
+.department #scene { cursor:crosshair }
+.department.operating #scene { cursor:default }
+#vaultTask {
+  position:absolute; top:18px; left:18px; display:block; padding:16px; width:296px; z-index:1;
+  border-top:2px solid var(--mint); box-shadow:0 6px 26px #0b111e30;
+}
+#vaultTask .zone { font-weight:650; color:var(--mint); letter-spacing:1.4px; text-transform:uppercase }
+#vaultTask .line:first-child { font-size:11px; color:#b3c9d8; margin-bottom:10px }
+#vaultTask p { margin:6px 0 12px; font-size:13px; color:#c6d8e8 }
+#vaultTask button { padding:0 10px; font-size:12px; gap:6px; min-height:32px }
+#vaultTask svg { width:15px }
+.noteCount { color:var(--mint) }
+.stationTarget {
+  position:absolute; transform:translate(-50%,calc(-100% - 20px)); white-space:nowrap;
+  border:1px solid #c3dfed88; background:#101924ed; color:white; font-size:13px;
+  box-shadow:0 2px 8px #0e162358; min-height:34px; padding:0 10px;
+}
+.stationTarget::before, .stationTarget::after { content:''; position:absolute; top:100%; left:50%; transform:translateX(-50%) }
+.stationTarget::before { width:2px; height:19px; background:#d7edf4 }
+.stationTarget::after { margin-top:12px; width:13px; height:13px; background:#182735; border-radius:50%; border:2px solid white; box-shadow:0 0 0 4px #12263850 }
+.stationTarget kbd { display:none; font:inherit; border:1px solid currentColor; padding:1px 5px; border-radius:4px }
+.stationTarget.near, .stationTarget:hover { background:#72efd9; color:#0c292e; border-color:#d2fff9 }
+.stationTarget.near::after { background:var(--mint) }
+.stationTarget.near kbd { display:inline }
+#pendant {
+  position:absolute; bottom:18px; right:22px; width:286px; padding:12px 17px;
+  max-height:calc(100% - 36px); overflow:auto; background:linear-gradient(160deg,#324657,#182530);
+  border:2px solid #536879; border-radius:24px; box-shadow:0 7px 0 #101823,0 12px 40px #06122370;
+}
+#pendant strong { font-size:16px }
+#pendant #putDown { min-height:30px; padding:0 6px }
+.pendantScreen {
+  background:#09191f; border-radius:9px; border:1px solid #506373;
+  margin:10px 0 14px; padding:12px 15px; color:#b9d1dc; font-size:13px;
+  box-shadow:inset 0 2px 5px #0008;
+}
+#pendantODI { color:#77f4d9; font-size:24px; font-weight:600 }
+#hitSurface { border-top:1px solid #24383e; margin-top:7px; padding-top:7px }
+.jogKeys { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0 }
+#pendant button:not(#putDown) {
+  flex:1; padding:0 5px; background:#415465; border:1px solid #647989;
+  border-radius:9px; box-shadow:0 3px 0 #101b24; min-height:39px;
+}
+#pendant button:not(#putDown):enabled:hover { filter:brightness(1.13) }
+#pendant button:not(#putDown):active { transform:translateY(2px); box-shadow:none }
+#pendant button:disabled { opacity:.5 }
+#pendant [role=switch] { font-size:13px; gap:6px }
+#pendant button[aria-checked=true]:not(#putDown) { color:#72efd9; background:#15383f; border-color:#328e84 }
+#pendant button[data-act="saveODI"]:not(#putDown) { width:100%; margin:12px 0 0; background:#80ebd6; color:#0a272b; font-weight:650 }
+#recordStatus { text-align:center; font-size:12px; color:#cce2ed; margin:11px 0 0; min-height:16px }
+#odiNotes { width:100%; border-collapse:collapse; font-size:13px; text-align:right }
+#odiNotes td, #odiNotes th { border-bottom:1px solid var(--line); padding:8px 3px }
+#odiNotes th { color:var(--muted) }
+#odiNotes td:first-child, #odiNotes th:first-child { text-align:left }
+@media(max-width:1080px) {
+  header h1, header i { display:none }
+  header { gap:8px; padding:0 12px }
+}
+@media(max-width:930px) {
+  header button span, #modes b { display:none }
+  #modes button { padding:0 8px }
+  .departmentHints, .labHints { font-size:11px }
+  footer i { margin:0 3px }
+}
+@media(max-width:760px) {
+  header strong { display:none }
+  header .brand { display:block }
+  #vaultTask { left:10px; top:10px; width:min(296px,calc(100% - 20px)); padding:12px }
+  .department #walkBar { bottom:10px; left:10px }
+  #pendant { right:10px; bottom:12px }
+}
+@media(max-width:620px) {
+  .operating #vaultTask { width:calc(100% - 20px); padding:9px 12px }
+  .operating #vaultTask select, .operating #vaultTask .line:first-child { display:none }
+  .operating #vaultTask p { margin:0; padding-right:104px; min-height:36px }
+  .operating #vaultTask .line:last-child { position:absolute; right:8px; top:8px }
+  #pendant { max-height:calc(100% - 104px) }
+  .department #audioCue { left:auto; right:10px; bottom:auto; top:90px; transform:none }
+}
+@media(max-width:480px) {
+  header .brand, header .push { display:none }
+  header { padding:0 6px; gap:4px; justify-content:space-between }
+  #modes button { padding:0 5px; font-size:12px }
+  #tools { font-size:12px }
+}
+
+/* Department wayfinding and the laser workstation. */
+#activity {
+  appearance:auto; padding:0; height:26px; width:100%; color:#effaff;
+  font-size:16px; font-weight:650; background:#14212f; border:none;
+}
+#vaultTask button { padding:0 8px }
+#vaultTask #map { color:var(--mint) }
+#accessStatus {
+  display:flex; position:absolute; bottom:18px; right:18px; align-items:center; gap:10px;
+  font-size:12px; padding:9px 13px; color:#d2dfeb; pointer-events:none;
+}
+#accessStatus span:first-child { color:var(--mint); font-weight:650 }
+#accessStatus span+span { border-left:1px solid #405165; padding-left:10px }
+#bbStatus { color:#ffcf89 }
+.operating #accessStatus { bottom:auto; top:18px }
+#pendant #bbTransfer:not(#putDown) {
+  width:100%; margin-top:10px; background:#3c3424; border-color:#927147; color:#ffcf89;
+}
+#consolePanel {
+  display:block; position:absolute; right:18px; bottom:18px; width:min(335px,calc(100% - 28px)); padding:15px;
+  max-height:calc(100% - 88px); overflow:auto; border-top:2px solid #65b9ed;
+  background:#101d2bf5; box-shadow:0 12px 32px #0005;
+}
+#consolePanel p { margin:9px 0; color:#bed1e0; font-size:13px }
+#consolePanel #consoleDistance { color:var(--mint); font-size:20px }
+#consolePanel #consoleSaved { color:var(--mint) }
+#consolePanel .line { margin:6px 0 }
+#consolePanel .qaPlot { background:#0b1724; border-radius:5px }
+#consoleRecord { width:100%; color:#09202d; background:#78d9ff; margin-top:10px; font-weight:600 }
+#consoleRecord:disabled { opacity:.55 }
+.floorPlan {
+  display:grid; grid-template-columns:1.3fr 1fr 1fr 1.25fr; gap:5px; padding:6px;
+  background:#0a131e; border-radius:10px; grid-template-areas:". . hall shelf" "vault door hall console" "vault maze . .";
+}
+.floorPlan button {
+  background:#1c3143; display:flex; flex-direction:column; color:white; gap:6px; min-height:72px;
+  padding:6px; font-size:13px; text-align:center; white-space:normal; border:1px solid #364858;
+}
+.floorPlan button:hover,.floorPlan button[aria-current=location] { border-color:var(--mint); background:#163f46 }
+.floorPlan strong { font-size:14px }
+.floorPlan small { font-size:12px; color:#b5cadc }
+.floorPlan [data-stop=pendant] { grid-area:vault }
+.floorPlan [data-stop=hall] { grid-area:hall }
+.floorPlan [data-stop=maze] { grid-area:maze }
+.floorPlan [data-stop=door] { grid-area:door }
+.floorPlan [data-stop=shelf] { grid-area:shelf; color:#ffcf89 }
+.floorPlan [data-stop=console] { grid-area:console; color:#92ceff }
+@media(max-width:460px) {
+  .floorPlan { grid-template-columns:repeat(4, minmax(0,1fr)); padding:3px; gap:3px }
+  .floorPlan button { padding:2px; overflow-wrap:anywhere }
+  .floorPlan strong, .floorPlan small { font-size:11px }
+}
+@media(max-width:690px) {
+  #accessStatus, .operating #accessStatus { top:auto; bottom:120px; left:10px; right:auto; font-size:11px }
+  .operating #accessStatus { display:none }
+  #consolePanel { max-height:calc(100% - 102px); right:10px; bottom:12px }
+}
+@media(max-height:570px) {
+  #accessStatus, .operating #accessStatus { display:none }
+  #pendant, #consolePanel { max-height:calc(100% - 36px) }
+  .operating #vaultTask { display:none }
+}
+#pendant #waterPreset:not(#putDown) { width:100%; margin-top:10px; background:#1e5573; border-color:#88cfff }
+#delivery .line { min-height:36px; color:#c0d4e5 }
+#delivery input, #delivery select { background:#203444; border-radius:6px; color:white; padding:5px; height:32px }
+#delivery select { appearance:auto }
+#delivery input { width:80px; text-align:right; border:1px solid #40576b }
+#tankMonitor { background:#081824; border-radius:6px; font-size:13px; padding:10px; color:var(--mint) }
+#startBeam,#stopBeam { width:100%; color:#172332; background:#ffc578; font-weight:700 }
+#startBeam:disabled { opacity:.45 }
+#stopBeam { background:#b5253d; color:white; border:1px solid #ffa391 }
+#consolePanel #exposureResult { color:var(--mint) }
+.beamOn #consolePanel { border-color:#ff695d }
+.beamOn #consolePanel #exposureStatus,.beamOn #accessStatus #beamStatus { color:#ff9b89; font-weight:700 }
+
+/* Work alongside the apparatus. Visible controls mirror the 3D rack pins. */
+.usingKit #vaultTask, .usingKit #accessStatus { display:none }
+#kitPanel {
+  position:absolute; display:block; right:14px; top:14px; width:340px;
+  max-height:calc(100% - 28px); overflow:auto; padding:14px;
+  background:#101d2bf7; border-top:2px solid var(--mint); box-shadow:0 10px 32px #03132055;
+}
+#kitPanel strong { font-size:16px }
+#kitPanel button, #kitPins button { min-height:30px; padding:0 8px; font-size:12px }
+#kitHint { background:#193845; color:#bcf4f0; font-size:13px; padding:9px; margin:9px 0; border-radius:6px }
+.kitCaption { font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#adbdcd; padding:5px 0 }
+#kitCount, #kitDepth, #conditions { color:var(--mint) }
+.kitRow { display:flex; align-items:center; gap:9px; font-size:13px; min-height:45px; border-top:1px solid #324359 }
+.kitRow small, #kitPanel>small { display:block; font-size:11px; color:#a8bace; margin-top:2px }
+#kitPanel>small { margin-top:8px }
+.bayCode { font-size:11px; color:#b3c6d9; font-weight:650; border:1px solid #43556b; border-radius:4px; padding:4px }
+.carried .bayCode, .carried small { color:#ffcf89; border-color:#896c42 }
+.couch .bayCode { color:var(--mint); border-color:#438c8e }
+.kitActions { margin-left:auto; display:flex; gap:5px }
+.kitActions button { background:#273e53; color:#c0e9ff }
+.kitActions button:hover { background:#395e79 }
+#kitLevel { font-size:12px; border-top:1px solid #324359; padding-top:7px }
+#kitDepth { font-size:14px; margin:3px 0 7px }
+#kitLevel input { width:59px; padding:4px; font-size:13px; margin-left:4px }
+#kitPins { position:absolute; inset:0; pointer-events:none }
+#kitPins button {
+  pointer-events:auto; transition:none; position:absolute; transform:translate(-50%,-50%); white-space:nowrap;
+  background:#0b1829e8; color:white; border:1px solid #c3dfeda6; box-shadow:0 2px 10px #081b3444;
+}
+#kitPins button[data-move=return] { color:#ffcf89; border-color:#ffcf89 }
+#kitPins button:hover, #kitPins button:focus-visible { color:#113034; background:var(--mint) }
+#kitPins button[data-item=cable]:is([data-move=connect],[data-move=disconnect]) { margin-top:-32px; border-color:var(--mint) }
+@media (max-width:740px) {
+  #kitPanel { top:auto; bottom:6px; right:6px; width:calc(100% - 12px); max-height:49%; padding:9px }
+  #kitPins button { padding:0 4px; font-size:10px; min-height:25px }
+}
+@media (max-width:480px), (max-height:480px) { #kitPins { display:none } }
+#customKeys { display:grid; grid-template-columns:1fr 1fr; column-gap:16px; margin:4px 0 8px; font-size:12px }
+#customKeys input { width:34px; padding:4px; border:1px solid #466078; border-radius:5px; background:#0e1c29; text-align:center; text-transform:uppercase }
+#keyStatus { grid-column:span 2; line-height:1.4; color:#b3cedb; font-size:12px }
+#kitLevel select { background:#1b3548; padding:3px 7px; border-radius:5px; border:1px solid #365165; margin-bottom:5px }
+#surveyPanel summary { color:var(--mint); cursor:pointer; font-weight:600 }
+.fieldSurvey { font-size:13px; margin:6px 0 }
+.fieldSurvey .line { min-height:34px }
+.fieldSurvey select, .fieldSurvey input { padding:4px 7px; width:100px; color:white; background:#0d1a27; border-radius:5px; border:1px solid #415369 }
+#consoleSurvey p { font-size:12px; line-height:1.45 }
+#delivery #consoleMode { width:148px }

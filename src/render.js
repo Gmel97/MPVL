@@ -1,4 +1,5 @@
 import { detectorPosition } from './detector.js'
+import { mouthX, doorX } from './route.js'
 // Shared camera, optical guides and labels with a CPU rasterizer fallback.
 // The scene graph and all setup mathematics are independent of this renderer.
 import { Frustum, Matrix4, Vector3, PerspectiveCamera } from 'three'
@@ -17,7 +18,7 @@ import {
   floor,
 } from './geometry.js'
 import { webglRenderer } from './webgl.js'
-import { clipFace, clipGuide, displaySize, lightMaskKey } from './display.js'
+import { inView, clipFace, clipGuide, displaySize, lightMaskKey } from './display.js'
 import { createVault } from './vault.js'
 const vec = (...p) => new Vector3(...p)
 const tags = { floor: 1, lit: 2, water: 3, glass: 4, target: 5 }
@@ -360,7 +361,7 @@ export function renderer(canvas, onLoss) {
             }
           }
         }
-        if (s.laser && Y > floor + 2 && tag !== 2) {
+        if (s.laser && X <= mouthX && Y > floor + 2 && tag !== 2) {
           let face = facing[p],
             l = Math.min(
               face === 1 ? 1000 : Math.abs(X - laser.x),
@@ -586,8 +587,12 @@ export function renderer(canvas, onLoss) {
       camera.rotation.set(walk.pitch,-walk.yaw,0,'YXZ')
     } else camera.lookAt(target)
     camera.updateMatrixWorld()
+    frustum.setFromProjectionMatrix(projectionView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     world = camera.matrixWorld.elements
-    scene.update(s, eye, m, k, stats.door)
+    scene.update(s, eye, m, k, stats.door, walk?.department, render.monitor)
+    // Suppress beam and laser overlays beyond the outer access door.
+    const outside = walk?.department && eye.x >= doorX
+    if (outside) s = {...s, light:false, laser:false}
     const maskKey = s.light && lightMaskKey(s)
     const sourceView = s.light && beamFrame(s)
       .multiply(new Matrix4().makeTranslation(0, SAD, 0))
@@ -597,18 +602,20 @@ export function renderer(canvas, onLoss) {
       if (s.light) depthMap(maskKey, sourceView)
       zbuf.fill(0)
       scene.root.traverseVisible((o) => {
-        if (o.isMesh) { stats.visible++; draw(o) }
+        if (o.isMesh && inView(o,frustum)) { stats.visible++; draw(o) }
       })
       paint(s, quick)
     } else {
       ctx.clearRect(0, 0, W, H)
-      gpu.render(s, camera, f, maskKey, sourceView)
+      gpu.render(s, camera, f, maskKey, sourceView, frustum)
     }
-    frustum.setFromProjectionMatrix(projectionView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
-    overlay(s, scale)
+    if (!walk?.department) overlay(s,scale)
+    else if (eye.x < mouthX) overlay({...s,beam:false},scale)
     if (!layer.hidden) gpu.flush()
     return camera
   }
+  render.monitor = {}
+  render.indicate = scene.indicate
   render.stats = stats
   render.setMode = setMode
   return render

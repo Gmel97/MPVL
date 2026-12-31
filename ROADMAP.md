@@ -74,7 +74,7 @@ Tests cover MU limits, linearity, unsupported geometry, repeat exposures, refere
 
 Auto scan moves the chamber in either direction with user-selected start, end and step. Signal and Electrometer share the same depth sequence, live plot, pause, resume and stop controls. Runs retain earlier points and use the existing review and export tools. Sampling is discrete. The timer is for visualization only.
 
-Tests cover exact endpoints, reverse scans, grid validation, fixed SSD, pause and resume, cancellation and failed acquisitions. Both offline builds passed Chromium checks for a 31-point signal scan, reverse electrometer acquisition, CSV order, interruption and reset with software WebGL 2 and CPU rendering. The next decision is how to model field size and SSD dependence while keeping different scan conditions and their reference points separate. Until then only the existing 10 × 10 cm field and 100 cm water SSD support measurements.
+Tests cover exact endpoints, reverse scans, grid validation, fixed SSD, pause and resume, cancellation and failed acquisitions. Both offline builds passed Chromium checks for a 31-point signal scan, reverse electrometer acquisition, CSV order, interruption and reset with software WebGL 2 and CPU rendering. The fixed depth scan remains limited to 10 × 10 cm and 100 cm water SSD. Phase 3.12 adds a separate field survey at one depth.
 
 ## Continuing development
 
@@ -86,15 +86,15 @@ Continue advanced water dosimetry using the virtual electrometer. Equipment mech
 
 ## Phase 3.8 · Diagnostics and static batching
 
-Studio exposes display budgets and frame diagnostics. See PERFORMANCE.md for baseline measurements and limitations. Hardware profiling remains open.
+Studio exposes display budgets and frame diagnostics. Both renderers now skip static geometry outside the camera frustum while preserving the independent optical pass. See PERFORMANCE.md for baseline measurements and limitations. Hardware profiling remains open.
 
 ## Phase 3.9 · Room detail and lighting
 
-The first visual pass adds a paneled ceiling, lights, storage, vents, sockets and a sliding door with a status lamp. Studio offers three illumination levels. Door positions and lighting are illustrative, with no shielding, safety interlock or measurement effects. Detailed materials, console displays and the adjacent control room remain future work.
+The first visual pass adds a paneled ceiling, lights, storage, vents, sockets and a sliding door with a status lamp. Studio offers three illumination levels. The initial door and lighting were illustrative. See Phase 3.15 for the connected entrance and simulated exposure controls. Both couch rails now show ten index positions with paired markers for a tank at a slot. The rack and chamber socket have dedicated close-up views.
 
 ## Phase 3.10 · Walk mode
 
-First-person inspection adds keyboard, drag, optional mouse capture and step controls. Coarse room and machine footprints guide navigation. Moving equipment into the viewer can return the camera to the entrance position. These bounds do not test machine collisions. A connected control room and arbitrary key remapping remain open.
+First-person inspection adds keyboard, drag, optional mouse capture and step controls. Coarse room and machine footprints guide navigation. Moving equipment into the viewer can return the camera to the entrance position. These bounds do not test machine collisions. Six movement and interaction keys can be remapped in Studio. Oriented equipment footprints include chamber stem offset and follow the couch rotation. Clickable storage bays and cable prompts mirror accessible buttons. Phase 3.15 adds room-to-room navigation in Department.
 
 ## Phase 3.11 · Direct placement
 
@@ -104,14 +104,36 @@ Leveling adds paired screw controls, a repeatable tilt, a bull’s-eye vial with
 
 An optional reference detector now has its own arm, cable, beam’s-eye marker, synthetic output comparison and paired CSV. It remains fixed relative to the tank during a depth scan. Tests cover rotated projections, field edges, disconnected channels, cancellation of shared output changes, CSV snapshots and repeated mounting. The model treats the detector as a point with uniform response inside the opening.
 
-Temperature and pressure controls are the next water setup decision. Equipment storage, carrying and general-purpose attachment ports remain open.
+Department now supports a complete manual water setup and return trip. The rack has nine bays. The tank, chamber cable, rim detector and accessories use the same experiment as Laboratory. The cart is an inventory abstraction. Environmental instruments provide fixed illustrative observations. Configurable conditions, general attachment ports, film holders and detector arrays remain open.
 
 ## Phase 3.12 · Equipment troubleshooting
 
 Numbered practice sets connect the ten existing temporary QA stations with seeded faults, retry, reveal and logging. Existing measurement models and temporary scope restrictions apply. No patient records, clinical assessment or treatment workflow is added.
 
+Manual Department measurements now include synthetic reference pairs, lateral profiles and output factors. A two-channel exercise isolates a common output change. The field survey drives the actual couch and jaws at a fixed depth and SSD. Separate logs prevent off-axis readings from entering the PDD normalization. Interrupted starts, wrong depth, detached cables, tilt, chamber position and cross-mode logging are covered. Absolute reference dosimetry and measured beam models remain outside this exercise.
+
 ## Phase 3.13 · Procedural spatial cues
 
-Studio offers opt-in equipment and instrument sounds, a test cue, separate levels, master mute and event captions. Audio uses the active camera and suspends between events. Continuous ambience, a second room, richer motor and abnormal sound models are future work. No real-world warning sequences are reproduced.
+Studio offers opt-in equipment and instrument sounds, a test cue, separate levels, master mute and event captions. Audio follows the active camera. Each room has a short reflection, the vault door attenuates remote sounds and an optional ventilation level defaults to zero. Connector, pump and simulated start cues follow device state. The context suspends between events with ventilation off. Intercom and more detailed motor or fault sounds remain open. No real-world warning sequences are reproduced.
 
 Walk camera regression check: turn sideways and away from the treatment head, both by dragging and with mouse lock. Toggling the beam path should leave the scene unchanged when the beam is entirely out of view. Both renderers now clip guide segments and translucent beam faces to the camera frustum before projection.
+
+## Phase 3.14 · Laboratory and Department modes
+
+Laboratory remains the default. Department opens the same vault in first person with an interactive couch pendant. Walk to the marker or use the assisted approach. Change couch height, switch the lasers and light field, and record the optical distance over solid water at 100 and 105 cm. The 3D display, controls and notebook share the laboratory measurement. Both modes can record and export notes. Switching preserves camera poses, equipment, connections and history. Automated scans pause until explicitly resumed in Laboratory. Temporary QA stations allow inspection only in Department.
+
+Regression tests cover rotated reach, approach paths, saved measurements, task progress, CSV and display buffer reuse. Offline browser checks in Firefox and Chromium covered the site and standalone builds across WebGL 2 and CPU, including paused scans, reference readings, QA inspection and reset. See [PERFORMANCE.md](PERFORMANCE.md) for hardware limitations.
+
+## Phase 3.15 · Connected rooms and console
+
+Department now connects the LINAC vault, entrance maze, staff corridor, equipment storage and delivery control room. A map and assisted stops complement walking. Both stop at a closed door. The control station faces the outer entrance. The new BB round trip covers retrieval, confirmed placement at isocenter, the existing laser measurement, a shared QA record and return to the shelf.
+
+The **Water exposure** activity adds an explicit simulated beam start and stop at the outside console. A closed door and valid setup are required. Opening the door or leaving the station interrupts the pending point. An interrupted sample requires a new start. Laboratory retains its direct controls, including automated scans. The facility is conceptual. See [the design references](REFERENCES.md#department-access-and-layout) and [model limits](PHYSICS.md#immersive-display).
+
+Offline checks in Chromium and Firefox covered the regular and standalone builds across CPU and software WebGL 2. They included a 1 mm laser offset, BB return, a blocked start, interruption, manual restart, signal and charge acquisition, switching modes and reset. Tests also cover the route, console sightline, display resources and interrupted timers.
+
+The [current priorities](IMMERSIVE_ROADMAP.md#13-execution-instructions) revisit Phases 3.8–3.13 before staff and assignments. The current console has no live vault feed, occupancy detection, emergency stop latch or intercom.
+
+## Verification of the 3.8–3.13 follow-up
+
+The manual equipment round trip, leveling and couch indexing, shared Laboratory setup, signal and charge, reference pairs, field survey, interrupted starts, CSV, reset and earlier ODI and BB activities passed offline browser checks in Chromium with software WebGL 2 and Firefox with CPU rendering. Tests also covered custom interaction keys, the narrow couch view and all three graphics budgets. See [PERFORMANCE.md](PERFORMANCE.md#equipment-rack-and-camera-visibility) for measurements and hardware limitations. Continue with hardware profiling, additional physical accessories, deeper equipment QA and intercom work before staff assignments.
