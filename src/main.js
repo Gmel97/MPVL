@@ -1,6 +1,6 @@
 import { surveyEdit, surveyPoint, surveyCsv } from './survey.js'
 import { surveyReview, surveyPanel, syncSurvey } from './surveyPanel.js'
-import { attachDetector, connectCable, placeFromTray, removeFromCouch, setFill, transfer as moveEquipment } from './inventory.js'
+import { setCondition, environment, attachDetector, connectCable, placeFromTray, removeFromCouch, setFill, transfer as moveEquipment } from './inventory.js'
 import { laserRecord, transferBB } from './route.js'
 import { departmentMode, notebook } from './department.js'
 import { odiReading, odiCsv, verticalTravel } from './pendant.js'
@@ -189,11 +189,13 @@ const placement = positionTool(() => s, quick => {
   sync(quick)
   if (quick) audio.placement(s)
 })
-const walk = walkMode(scene, () => s, invalidate)
+const walk = walkMode(scene, () => s, invalidate, render.monitor)
 const department = departmentMode({
-  walk, state: () => savedVault?.state ?? s, pause: () => scanner.pause(), refresh: sync, notes: odiNotes,
+  audio, walk, state: () => savedVault?.state ?? s, pause: () => scanner.pause(), refresh: sync, rebuild: show, notes: odiNotes,
   modal, log:qaLog, review: () => act('logQA'),
   water: {
+    logs:{exposures,pairs:detectorLog},
+    exportCharge() { downloadCsv('mpvl-synthetic-charge.csv', exposureCsv(exposureSeries(exposures))) },
     get meter() { return electrometer },
     get mu() { return mu },
     count(mode) {
@@ -227,9 +229,15 @@ const department = departmentMode({
         (electrometer ? held.charge.toFixed(3) + ' nC' : fmt(readings.get(depth)) + ' a.u.')
     },
   },
-  transfer(action) {
-    if (bench || unknownShift || scanner.active || !transferBB(s,action)) return
+  transfer(action,assignment) {
+    if (bench || unknownShift || scanner.active) return
+    if (assignment ? !assignment.place(s) : !transferBB(s,action)) return
     audio.transfer(action)
+    show()
+  },
+  restoreKit(setup,meter) {
+    s = setup
+    electrometer = meter
     show()
   },
   equipment(key,action) {
@@ -247,6 +255,10 @@ const department = departmentMode({
   edit(key,value) {
     if (bench || scanner.active || !walk.held) return
     if (key === 'width' || key === 'position') return editSurvey(key,value)
+    if (Object.hasOwn(environment,key)) {
+      setCondition(s,key,value)
+      return sync()
+    }
     if (key === 'index') {
       if (!indexTank(s,value)) return
       audio.placement(s)
@@ -320,6 +332,16 @@ function draw(t) {
   let moving = m !== +s.mv || k !== +s.kv
   const walking = walk.advance(t)
   const start = performance.now()
+  const targets = department.cameras
+  let ready = !!targets?.[1]
+  try {
+    render.capture(targets,s,m,k,t)
+  } catch (error) {
+    console.warn('Vault camera unavailable',error)
+    render.capture(null)
+    ready = null
+  }
+  if (targets) department.cameraStatus(ready)
   let camera = render(s, cam, m, k, fast || moving, walk.view)
   audio.frame(camera,s,m,k,t,department.active)
   if (department.active) department.draw(camera)
@@ -471,6 +493,7 @@ function sync(quick = false) {
   if ($('#tankReference')) $('#tankReference').textContent = waterFill(s) ? 'water surface' : 'tank floor'
   if (department.beamOn && !render.monitor.beamOn) audio.beamStart()
   render.monitor.beamOn = department.beamOn
+  Object.assign(render.monitor,department.monitor)
   render.monitor.inventory = savedVault?.state ?? s
   render.monitor.water = !!s.objects.water
   render.monitor.reading = bench || unknownShift || scanner.active ? null :
@@ -1163,7 +1186,7 @@ function show() {
 function modal(title, html) {
   department.interrupt()
   scanner.pause()
-  walk.release()
+  walk.suspend()
   $('#content').innerHTML =
     '<h2>' +
     title +
@@ -1178,6 +1201,7 @@ function modal(title, html) {
 }
 dialog.onclose = () => {
   $('#content').innerHTML = ''
+  walk.resume()
   sync()
 }
 function editor() {
@@ -1531,17 +1555,25 @@ $('#help').onclick = () =>
 <p><a href="LINAC-Vault.html" download="LINAC-Vault.html" class="offline">Download offline lab</a></p>
 <h3>Try the couch pendant</h3>
 <p>Laboratory opens with the camera menu and full controls. Choose Department for a first-person view of the same experiment. Walk up to the couch pendant or select Go to pendant. Click Use pendant or press E. Record the initial optical distance (ODI), then lower the couch 5 cm with the buttons or enter −15 cm for Couch Z. Record again. How does ODI compare with the source-to-axis distance (SAD)?</p>
-<p>Press Escape to put the pendant down. Open Notes here or under Laboratory → Couch to compare readings and download a CSV. Switching modes keeps your setup and notes. A running scan pauses until you resume it in Laboratory. Temporary QA stations are view-only in Department.</p>
+<p>Click the close button or press E again to put the pendant down. If the mouse was locked, it locks again when you leave. After Escape, a movement key may be needed to resume mouse look. Open Notes here or under Laboratory → Couch to compare readings and download a CSV. Switching modes keeps your setup and notes. A running scan pauses until you resume it in Laboratory. Temporary QA stations are view-only in Department.</p>
 <h3>Explore the department</h3>
 <p>Choose BB phantom round trip in the activity list. Follow the maze to the door. Click its prompt or press E to open it, then follow the signs to Storage. Map and Go to offer assisted travel. If stopped at a closed door, open it and choose your destination again.</p>
 <p>Take the BB from its shelf and place it using the couch pendant. Compare the ball center with the room lasers at the control console and record the difference in the QA log. The beam stays off. Collect the phantom at the pendant and return it to storage.</p>
+<h3>Visit the staff wing</h3>
+<p>Follow the corridor past Storage or select a room on the Map. At 04 · Physics office, choose Start investigation on the Work board. Record the laser mismatch, use BB to iso at the pendant and repeat the measurement. Return the BB and compare the signed offsets before handing off.</p>
+<p>At 05 · Simulation, move the slice to Y = −8 mm to see the full 24 mm sphere in a geometric section. At 06 · Planning, narrow one jaw of field B and compare the overlap. Use in vault copies the selected light field. Restore water field returns the vault to an open 10 × 10 cm field at 0°.</p>
+<p>At 07 · Dosimetry, start a manual water assignment. Record charge at 2 and 5 cm and a reference pair at 5 cm, then return to compare the response per MU. Studio → Phantom workstations also opens the simulation, planning and dosimetry activities.</p>
 <h3>Assemble water kit</h3>
-<p>Open the storage rack and take the water tank, chamber and cable. Leave with Esc. At the couch, place and fill the tank, mount the chamber, connect the cable and align the surface. Try Tilt and zero both screw rises. Optional instruments give illustrative temperature and pressure readings. Leave the vault to take a sample in Control. Disconnect the cable and collect the chamber before packing up the drained tank.</p>
+<p>Open the storage rack and take the water tank, chamber and cable. Leave with Esc. At the couch, place and fill the tank, mount the chamber, connect the cable and align the surface. Try Tilt and zero both screw rises. Use Undo and Redo while at the rack or bench. For the assignment, attach and plug in the reference detector. Adjust Simulated conditions and use Read on the thermometer and barometer. The synthetic response stays fixed. Leave the vault to take a sample in Control. Disconnect the cable and collect the chamber before packing up the drained tank.</p>
 <h3>Compare water readings</h3>
 <p>Readout → Reference pair needs the optional rim detector and cable. Vary Output change and compare the two channels. Field survey uses 5 cm depth and 100 cm SSD. Record X = 0 at 10 × 10 cm first. Change the square size and sample both sides of the field. Review plots each width separately. Restore X = 0 and 10 × 10 cm for a depth scan.</p>
 <h3>Make a simulated exposure</h3>
-<p>Choose Water exposure. Use the pendant to set up the water scan or keep an existing tank and chamber. Leave the vault, go to Control and use the delivery console outside the maze. Close the door. With the default field, select Electrometer, 5 cm depth and 100 MU. Start simulated beam. Review the completed 17.600 nC reading here or in Laboratory.</p>
-<p>Opening the door, pressing Stop beam or leaving the console interrupts the reading. Closing the door never restarts it. The layout, timing and access check are illustrative. MPVL does not model shielding or establish safe clinical procedures.</p>
+<p>Choose Water exposure. Use the pendant to set up the water scan or keep an existing tank and chamber. Leave the vault and operate the console in Control. With the default field, select Electrometer, 5 cm depth and 100 MU.</p>
+<p>Close the door, inspect both camera views and select Confirm room clear. Choose Enable beam, then Start simulated beam. Review the completed 17.600 nC reading here or in Laboratory. Enable each new point separately.</p>
+<h3>Try the simulated interlocks</h3>
+<p>With the door open, call staff inside. Find the staff member on camera A. Try closing the door. To continue, reopen the door and request exit. The intercom shows both sides of each exchange. Sound adds optional cues.</p>
+<p>Try Test camera loss or Emergency stop during a sample. Restore camera B or release each stop where it was pressed. After releasing all stops, reset at the console. F8 presses the local stop at the console, pendant or couch bench. Check the room again before enabling.</p>
+<p>Opening the door, pressing Stop beam, leaving the console or losing focus interrupts the reading. Nothing restarts automatically. These controls are fictional. MPVL does not model shielding or establish safe clinical procedures.</p>
 <h3>Walk through the vault</h3>
 <p>Choose Walk and use WASD or the step buttons. Drag or use the arrows to look. C toggles crouching. Mouse lock is optional. Press Escape to unlock. Exit walk returns to your orbit view. Studio adjusts eye height, speed, keyboard layout, field of view, illumination, display budget, sound and diagnostics. Movement → Custom accepts six unique letters or digits. The station markers show the current interaction key. Navigation limits are approximate.</p>
 <p>In Equipment choose Position in vault. Drag the handle or focus it and press the arrows. Shift steps by 1 cm. Center, rotate and undo changes within the positioning session. Use the numeric controls for height. The vault door and procedural sounds are illustrative.</p>

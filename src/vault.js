@@ -1,4 +1,5 @@
-import { buildMaze, buildWing } from './wing.js'
+import { landscape } from './interior.js'
+import { buildMaze, buildWing, buildSafety } from './wing.js'
 import { doorX, throughMaze } from './route.js'
 import { pendantMount } from './pendant.js'
 import { detectorHeight } from './detector.js'
@@ -83,28 +84,29 @@ function batchMarks(parent, start) {
     child.updateMatrixWorld(true)
     child.traverse(o => {
       if (!o.isMesh) return
-      const { c } = o.userData
-      if (!groups.has(c)) groups.set(c, [])
-      groups.get(c).push(o.geometry.clone().applyMatrix4(o.matrixWorld))
+      const { c, tag } = o.userData
+      const key = c + (tag ?? "")
+      if (!groups.has(key)) groups.set(key,{c,tag,parts:[]})
+      groups.get(key).parts.push(o.geometry.clone().applyMatrix4(o.matrixWorld))
     })
     child.removeFromParent()
   }
-  for (const [c, parts] of groups) {
+  for (const {c,tag,parts} of groups.values()) {
     const marks = new Mesh(mergeGeometries(parts), null)
-    marks.userData.c = c
+    marks.userData = {c,tag}
     parent.add(marks)
   }
 }
 function room(root) {
-  box(root, 0x526477, 0, floor - 1, 60, 850, 2, 950, 0, 'floor')
+  box(root, 0x99b0ba, -30, floor - 1, 97, 880, 2, 975, 0, 'floor')
   const ceiling = group(root)
-  box(ceiling, 0x8395a7, 0, 185, 97, 810, 8, 796)
-  for (let x = -3; x <= 3; x++) {
-    box(ceiling, gray, x*108, 180, 97, 1, 2, 796)
-    box(ceiling, gray, 0, 180, 97+x*108, 810, 2, 1)
-    for (let z of [-140, 95, 328]) {
-      box(ceiling, dark, x*108+45, 179, z, 42, 3, 95)
-      box(ceiling, 0xd5f7ff, x*108+45, 177, z, 38, 2, 91)
+  box(ceiling, 0xe6eff4, -30, 212, 97, 872, 8, 968)
+  for (let x = -4; x <= 3; x++) {
+    box(ceiling, gray, x*108, 207, 97, 1, 2, 968)
+    box(ceiling, gray, -30, 207, 97+x*108, 872, 2, 1)
+    for (let z of [-224, -10, 204, 418]) {
+      box(ceiling, silver, x*108+45, 206, z, 42, 3, 95)
+      box(ceiling, 0xffffff, x*108+45, 204, z, 38, 2, 91, 0, 'fixture')
     }
   }
   batchMarks(ceiling, 0)
@@ -113,21 +115,21 @@ function room(root) {
   for (let i = 0; i < 4; i++) {
     let w = group(root)
     w.rotation.y = i * half
-    let d = [300, 405, 495, 405][i]
+    let d = [385, 465, 580, 405][i]
     walls.push([w, d])
     if (i === 3) {
       box(w,0x273648,-186.25,55,-d-3,627.5,420,5)
-      box(w,0x273648,398.75,55,-d-3,202.5,420,5)
-    } else box(w, 0x273648, 0, 55, -d - 3, 1000, 420, 5)
-    for (let j = -6; j <= 6; j++) {
+      box(w,0x273648,448.75,55,-d-3,302.5,420,5)
+    } else box(w, 0x273648, 0, 55, -d - 3, 1250, 420, 5)
+    for (let j = -7; j <= 7; j++) {
       let x = j * 85
       const alcove = i === 3 && (j === 2 || j === 3)
       if (alcove) {
-        box(w, 0x536778, x, 166, -d, 85, 120, 1)
+        box(w, 0xb0c5d2, x, 166, -d, 85, 120, 1)
         continue
       }
-      box(w, 0x72899b, x, 53, -d, 84.4, 350, 1)
-      box(w, 0x405469, x, -70, -d + 1, 84.5, 99, 2)
+      box(w, 0xc2d2da, x, 53, -d, 84.4, 350, 1)
+      box(w, 0x7d9dad, x, -70, -d + 1, 84.5, 99, 2)
       box(w, dark, x, -124, -d + 2, 85, 11, 3)
       box(w, 0xabbecb, x, 151, -d + 1, 85, 2, 2)
       box(w, silver, x, -19, -d + 2, 85, 3, 2)
@@ -162,6 +164,7 @@ function room(root) {
       for (let j=0;j<4;j++) box(w,teal,-248+j*2,-2-j*4,-d+24,12+j*4,1,1)
     }
     batchMarks(w, 0)
+    if (i===3) landscape(w,{box,cyl,group,batchMarks},-233,41,-d+10,0,212)
     if (i === 3) {
       entrance = group(w)
       box(entrance, black,212.5,-12,-d+1,172,236,2)
@@ -194,7 +197,9 @@ function room(root) {
   batchMarks(root, ticks)
   return (eye, open, department) => {
     entrance.visible = !department
-    ceiling.visible = eye.y < 176 && (department || Math.abs(eye.x)<405) && eye.z > -300 && eye.z < 495
+    // From the maze you can still look up through the vault opening.
+    ceiling.visible = eye.y < 203 && (department ||
+      (eye.x > -465 && eye.x < 405 && eye.z > -385 && eye.z < 580))
     for (const [w,d] of walls)
       w.visible = eye.x*Math.sin(w.rotation.y) + eye.z*Math.cos(w.rotation.y) > -d
     door.position.x = open ? 172 : 0
@@ -675,10 +680,15 @@ function equipmentModels(root) {
 }
 export function createVault() {
   const root = new Group(), vault = group(root)
-  const builders = {group,box,batchMarks,phantom,display:pendantDisplay}
+  const builders = {group,box,cyl,mesh,batchMarks,phantom,display:pendantDisplay}
   const extension = group(root)
+  const updateSafety = buildSafety(vault,builders)
   const updateMaze = buildMaze(extension,builders)
-  const updateWing = buildWing(extension,builders)
+  // Bake the staff wing transforms once. Only the stop button and
+  // simulation table need new world matrices as their controls change.
+  const annex = group(root)
+  const updateWing = buildWing(annex,builders)
+  annex.updateMatrixWorld(true)
   const updateRoom = room(vault), { g, col, lamp, cut } = accelerator(vault)
   let mv = imager(g, 'mv'),
     tube = imager(g, 'tube'),
@@ -695,13 +705,15 @@ export function createVault() {
       const across = department && open && throughMaze(eye)
       vault.visible = !department || inside || across
       extension.visible = department
+      annex.visible = department && (!inside || across)
       if (department) {
         updateMaze(open,inside,monitor.beamOn)
-        updateWing(monitor.inventory ?? s,!inside || across,open,monitor)
+        if (annex.visible) updateWing(monitor.inventory ?? s,open,monitor,eye)
         extension.updateMatrixWorld()
       }
       if (!vault.visible) return
       updateRoom(eye, open, department)
+      updateSafety(s,department,monitor)
       cut(s)
       frame(g, gantry(s))
       frame(col, beamFrame(s))

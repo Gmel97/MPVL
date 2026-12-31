@@ -11,3 +11,13 @@ The fictional access maze, storage cases, shelving, control desk, status lamps, 
 The equipment rack, color-coded cases, bay number glyphs and inspection markers are original procedural elements. Connector, pump and simulated beam-start cues use short Web Audio oscillators. Ventilation uses a generated two-second mono noise buffer with a room-dependent low-pass filter. No recordings, external textures or models were added.
 
 The couch ticks and amber position tabs use merged Three.js box primitives in the tabletop frame.
+
+The two ceiling cameras, interior signs, red stops and staff member in scrubs are original Three.js primitives and lettering. Both views render the local scene. The scripted intercom exchanges and emergency-stop tones use original text and locally synthesized Web Audio cues. No device camera or microphone is accessed.
+
+The staff wing uses original monoline signage from signs.js and reusable geometry from interior.js. The landscape prints are layered triangles with a disc and a timber frame. Wall panels, cabinetry, potted plants and paper notices use local primitives. All lighting and color changes run in the existing renderers.
+
+The staff office, colleagues, shelving, lighting, monitors, signs and desk equipment use local procedural geometry. The characters and exchanges are fictional. They require no model downloads or dialogue service.
+
+The scanner ring, table, cross marks, geometric phantom and section display were constructed from original primitives, paths and local drawing commands. No medical images are included.
+
+The workrooms use original three-dimensional desk accessories, adjustable table, daylight panels, blinds and room-specific monitor graphics. Field icons on the desks are decorative. The water charge display reads the local log. The phantom section, two-field map and response graph use browser drawing commands and local numbers. No third-party assets or additional dependencies were added.

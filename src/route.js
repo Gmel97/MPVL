@@ -1,3 +1,4 @@
+import { entrance, annexStart, annexObstacle, suiteAt, suites } from './campus.js'
 // All floor positions use renderer X/Z in cm.
 import { Vector3 } from 'three'
 import { removeFromCouch, transfer, whereabouts } from './inventory.js'
@@ -9,20 +10,29 @@ export const rooms = {
 // The vault opens into an offset maze. The access door is at its outer end.
 // Coordinates describe the walkable illustration only, never barrier thickness.
 export const wingX = 260, wingZ = -330
-export const mouthX = 405, doorX = wingX+405, partitionX = wingX+645, dividerZ = wingZ+65
+export const mouthX = 405, doorX = wingX+405, partitionX = entrance, dividerZ = wingZ+65
+export const rackX = wingX+1243
 export const stations = {
   door: new Vector3(doorX, 10, wingZ+212.5),
-  shelf: new Vector3(wingX+983, -10, wingZ-90),
-  console: new Vector3(wingX+785, 1, wingZ+350),
+  shelf: new Vector3(rackX, -10, wingZ-90),
+  console: new Vector3(wingX+915, 1, wingZ+385),
 }
 export const stops = {
-  maze:[535,212.5], door:[553,stations.door.z], hall:[wingX+484,wingZ+122],
-  shelf:[wingX+892,stations.shelf.z], console:[wingX+895,wingZ+210],
+  maze:[535,212.5], door:[553,stations.door.z], hall:[wingX+510,wingZ+122],
+  shelf:[rackX-91,stations.shelf.z], console:[wingX+1025,wingZ+250],
 }
+for (const suite of suites) {
+  const {id,name,z} = suite
+  rooms[id] = name
+  stations[id] = new Vector3(entrance+440,15,z-25)
+  stops[id] = [entrance+206,z-25]
+}
+
 export function roomAt(x,z) {
   if (x < mouthX) return 'vault'
   if (x < doorX) return 'maze'
   if (x < partitionX) return 'hall'
+  if (z<annexStart) return suiteAt(z)?.id ?? 'hall'
   return z < dividerZ ? 'storage' : 'control'
 }
 
@@ -49,12 +59,18 @@ export function wingObstacle(x,z,open) {
     if (!atDoor(x,z)) return 'Wall'
     return open ? '' : 'Vault door closed'
   }
-  if (x > wingX+1010 || z < wingZ-230 || z > wingZ+431) return 'Wall'
+  if (z < annexStart) return annexObstacle(x,z)
+  if (z < annexStart+31 && x>partitionX-28) return 'Wall'
+  if (Math.hypot(x-wingX-844,z-wingZ-469)<52) return 'Staff'
+  if (x > wingX+1270 || z > wingZ+603) return 'Wall'
+  if (z>wingZ+544 && x>partitionX) return 'Worktop'
+  if (Math.hypot(x-wingX-476,z-wingZ-570)<56 || Math.hypot(x-wingX-1243,z-wingZ-558)<56 ||
+      Math.hypot(x-wingX-1248,z-wingZ+355)<56) return 'Planter'
   if (x >= partitionX-26 && x <= partitionX+26 &&
-      Math.abs(z-stations.shelf.z) > 52 && Math.abs(z-stations.door.z) > 52) return 'Wall'
+      Math.abs(z-stations.shelf.z) > 74 && Math.abs(z-stations.door.z) > 74) return 'Wall'
   if (x > partitionX && Math.abs(z-dividerZ) < 26) return 'Wall'
-  if (x >= partitionX && z < dividerZ && (x > wingX+927 || z < wingZ-168)) return 'Storage rack'
-  if (x >= wingX+686 && x <= wingX+853 && z > wingZ+216) return 'Control desk'
+  if (x >= partitionX && z < dividerZ && ((x > rackX-56 && Math.abs(z-stations.shelf.z)<160) || (x < wingX+1030 && z < wingZ-323))) return 'Storage rack'
+  if (x >= wingX+816 && x <= wingX+983 && z > wingZ+251 && z < wingZ+519) return 'Control desk'
   return ''
 }
 

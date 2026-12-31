@@ -175,7 +175,7 @@ These sources inform selected design parameters. The simulator does not reproduc
 
 The viewer position, room lights, door and rendering budgets do not enter physical calculations. Walk bounds are approximate horizontal clearances. They ignore height and cannot assess machine safety.
 
-The Department control console uses the same laser-minus-ball vector, synthetic water profile and ideal electrometer as Laboratory. The room lasers and optical distance indicator require no simulated radiation. In Department, an active operator at the outside console, a closed door and a valid setup gate each synthetic water sample. The 2.5 s interval is a fixed interface delay independent of MU, frame rate and depth. Only completion commits a point. Interruption discards the pending point without estimating a partial reading. Closing the door cannot restart it. Laboratory retains direct acquisition and separate automated sampling.
+The Department control console uses the same laser-minus-ball vector, synthetic water profile and ideal electrometer as Laboratory. The room lasers and optical distance indicator require no simulated radiation. In Department, each synthetic water sample requires the outside console, a closed door, both simulated views, a manual room confirmation, a valid setup and a separate enable. A scripted staff presence, camera loss or latched stop blocks acquisition. These software conditions affect whether a point is saved. They never change its value. The 2.5 s interval is a fixed interface delay independent of MU, frame rate and depth. Only completion commits a point. Interruption discards the pending point without estimating a partial reading. Closing the door cannot restart it. Laboratory retains direct acquisition and separate automated sampling.
 
 The maze and sightlines are fictional. Wall and door dimensions are display geometry. There is no radiation transport, shielding verification, occupancy sensing, hardware interlock or clinical room-clearance model.
 
@@ -187,7 +187,7 @@ The ten non-laser QA stations use the existing hidden fault models. Each starts 
 
 ### Department equipment
 
-Manual assembly uses the same water column, mounting, leveling and alignment tests as Laboratory. The cart represents carried items without a mass or transport model. The optional thermometer and barometer display invented constants of 21.4 °C and 99.8 kPa. Temperature belongs to the current fill. Neither instrument changes charge, signal or reference ratios. No equilibrium, correction factor or calibration protocol is modeled.
+Manual assembly uses the same water column, mounting, leveling and alignment tests as Laboratory. The cart represents carried items without a mass or transport model. The optional thermometer and barometer start at 21.4 °C and 99.8 kPa. The configurable ranges of 10–35 °C and 50–110 kPa in steps of 0.1 are invented exercise limits. Each change invalidates only the corresponding observation. Temperature belongs to the current fill. Neither instrument changes charge, signal or reference ratios. No equilibrium, correction factor or calibration protocol is modeled.
 
 The ten illustrative couch slots run from equipment Y = −5 to −95 cm in 10 cm increments. Indexing sets only this local coordinate and carries the rail assembly. With a centered tank and zero yaw, selecting slot 3 moves it to Y = −25 cm. Align then sets couch Y to +25 cm. There is no locking or load model.
 
@@ -198,3 +198,15 @@ The independent field survey uses the same mounting, cable and leveling requirem
 For a square side w of 5, 10, 15 or 20 cm at isocenter, project the half-width to the chamber plane as h = (w/2) × 105/100. Define the invented edge weight as clamp(0.5 + (h − |X|)/(1 cm), 0, 1). The invented reading is 220 × (1 + 0.006 × (w in cm − 10)) × weight, in arbitrary units. The one-centimeter linear edge and field dependence are teaching choices. They have no machine, scatter or calibration data behind them.
 
 Only recorded X = 0 points receive an output factor, equal to that point divided by the first recorded center for w = 10. Before that reference exists, the factor stays blank. The plot joins recorded positions for each width. The field series is independent of the fixed depth curve, charge, output drift and detector pairs. No absorbed dose is calculated.
+
+## Geometric sections
+
+The simulation-room phantom is an invented cylinder of radius 100 mm and half-length 60 mm along local Y. The central sphere has radius 12 mm. At slice coordinate S, the section radius is √(144 − (S − Y)²) mm when |S − Y| < 12 mm. The cylinder is visible for |S − Y| ≤ 60 mm. The insert center appears at (X,Z) when intersected. The other four discs depict longitudinal rods at ±68 mm on either transverse axis. The 3D face cross marks the axis of the cylinder. The green reticle is a fixed visual reference. No X-rays, attenuation, reconstruction or CT values are calculated.
+
+## Geometric light-field comparison
+
+A 30 cm square XZ section at Y = 0 is sampled at 1 mm cell centers. The gold disk has center (3, 0) cm and radius 4 cm. Transform each point into the existing beam frame (u, h, −v) and multiply (u, v) by SAD / (SAD − h) to test the jaw limits and leaf pair at isocenter. Aperture intervals include their lower edge and exclude their upper edge. The percentages count disk samples inside field A, field B or their intersection. A and B each include their overlap. They are resolution-dependent area estimates. They contain no weights, energy deposition, optimization or volumetric dose.
+
+## Two-depth water assignment
+
+The assignment reuses the existing synthetic charge and fixed-detector models. For the required depths of 2 and 5 cm, compute 100 × (Q₅ / MU₅) ÷ (Q₂ / MU₂). The example gives 100 × (17.600 / 100) ÷ (10.000 / 50) = 88%. At 5 cm the separate reference-pair example with +5% common output change gives 231 × 100 / 105 = 220 arbitrary units. Temperature and pressure are illustrative instrument observations. They do not enter either calculation. The full notebook and exports continue to use their existing log conventions.

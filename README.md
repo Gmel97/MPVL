@@ -38,20 +38,28 @@ Drag to orbit, right-drag to pan and scroll to zoom. For precise changes, type a
 
 ### Try both modes
 
-**Laboratory** opens with the camera menu, side panel and full set of experiments. **Department** puts you on foot in the same vault, with an entrance maze, staff corridor, equipment store and delivery control room. Each mode remembers your viewpoint. Choose an activity from the list at the top left.
+**Laboratory** opens with the camera menu, side panel and full set of experiments. **Department** puts you on foot in the same vault, with an entrance maze, staff corridor, equipment store, delivery control room and four workrooms. Follow the line past Storage to find Physics, Simulation, Planning and Dosimetry. Each mode remembers your viewpoint. Choose an activity from the list at the top left.
 
 1. Start with the original solid-water setup and select **Department** at the top.
 2. Use WASD or the step buttons to approach the marked pendant, or select **Go to pendant**. Drag to look around. Click **Use pendant** or press **E** when close.
 3. Select **Record ODI** at 100.0 cm. Press **−1 cm** five times or enter **−15** for **Couch Z** and press Enter. Record again at 105.0 cm. Did the source-to-axis distance (SAD) change?
 4. Press **Esc** to put down the pendant. Open **Notes** to compare readings or download a CSV. Switch to **Laboratory → Couch** to check the same setup, add a reading or open the same notes. Switch back at any time.
 
+**Mouse look.** If you selected **Lock mouse**, a station frees the pointer while you use its controls. Click the close button or press the interaction key again (default **E**) to resume mouse look. After **Esc**, your browser may need a movement key to restore the lock. Press **Esc** while walking to unlock intentionally. Drag mode stays in drag mode.
+
 Entering Department pauses an automated scan. Resume or stop it in Laboratory. During a paused scan or temporary QA station you can look around the vault, but the pendant stays unavailable. Resetting or reloading clears the notebook. Save a CSV first to keep a copy.
+
+**Storage** opens the full equipment rack in every activity. Browsing keeps your current task. Taking a case starts manual setup, except that taking the BB outside manual setup selects the BB round trip.
+
+### Investigate a reported laser discrepancy
+
+Use **Department → Work board** or **Map → 04 · Physics office**. Choose **Start investigation**. Take the BB from Storage and confirm placement at the pendant. This replaces the current setup and laser offsets with an exercise. Record at the console, return to the pendant for **BB to iso**, and record again. Compare the signed readings, collect the BB and return it to the rack. Open the notebook or visit the office to hand off your observations. **Try the other setup** repeats the investigation with the other cause. Dialogue is optional. Your note stays in this session.
 
 ### Take a phantom to the vault
 
 Choose **Department → BB phantom round trip**. Follow the floor markings on foot or use **Map** and the **Go to** buttons. Assisted travel stops at a closed door. Face it and press **E** or click **Open door**, then continue. Step clear of the doorway before closing it.
 
-1. Collect the ball-bearing phantom from **02 · Storage**, shelf **BB 01**. The shelf empties and the Laboratory equipment tray shows that you are carrying it.
+1. At **02 · Storage**, select **Open rack**, take the ball-bearing phantom from **BB 01** and close the rack. The shelf empties and the Laboratory equipment tray shows that you are carrying it.
 2. Return to the vault through the maze. Use the pendant and choose **Place BB on couch**. Confirm replacement of the couch setup. This centers the ball and preserves any existing laser offsets. Turn the room lasers on if needed.
 3. With zero laser offsets, lower the couch **1 mm** for a visible example. Put down the pendant and go to **03 · Control**. Use the console to compare the laser cross with the ball. Expect a vertical difference of **+1.0 mm**. Choose **Record laser check**. This geometric exercise keeps the simulated beam off.
 4. **QA log** and **Laboratory → QA → Log** share the same readings and CSV. Return to the pendant, collect the BB and put it back on the shelf.
@@ -62,7 +70,7 @@ Choose **Department → BB phantom round trip**. Follow the floor markings on fo
 2. Press **Esc** or close the rack. Go to the couch and use **Set up equipment** at the pendant. Place the tank and confirm replacing the solid water. For an existing quick setup, choose **Drain for assembly**.
 3. **Fill** the tank, **Mount** the chamber and **Connect** the cable. The rail indicator turns green. **Align** the surface for a 100.0 cm SSD. Try **Tilt** and return both screw rises to 0.0 mm. A tilted tank or disconnected cable prevents a new sample.
 4. Try a **Couch index** slot. The amber tabs identify the selected position. The chamber follows the tank along the table. **Align** brings it back onto the beam axis without moving the tank relative to the table.
-5. Optional items include the reference detector, ruler, thermometer and barometer. Use **Read** for illustrative temperature and pressure values. Changing the fill clears the temperature. Neither reading adjusts the synthetic signal. Remove the ruler before sampling.
+5. Optional items include the reference detector, ruler, thermometer and barometer. Use **Read** for illustrative temperature and pressure values. Open **Simulated conditions** at the couch to change either input, then take a fresh reading. Changing the fill clears the temperature. **Undo** and **Redo** cover your last 32 equipment actions at the current rack or couch station. Leaving the station clears this history. Neither reading adjusts the synthetic signal. Remove the ruler before sampling.
 6. Stay in this activity and follow steps 2–4 below at the outside console. To pack up, return to the couch using **Map**. Disconnect cables, collect the chamber, detach the reference detector, remove any ruler, drain the tank and collect it. Return the cart contents at the rack.
 
 **Laboratory → Equipment** shares the cart and couch. Selecting a carried item in the tray places it directly. Removing it there returns it to storage. Laboratory presets remain available for quick experiments.
@@ -71,12 +79,40 @@ Choose **Department → BB phantom round trip**. Follow the floor markings on fo
 
 1. Choose **Department → Water exposure**. Use the pendant and confirm **Set up water scan** to replace the setup with a tank and chamber, or continue with an existing valid water setup. The preset keeps your field and readings.
 2. Leave the vault. Go through the maze to **03 · Control** and operate the console **outside** the vault. Close the access door. Select **Electrometer**, set depth to **5 cm** and use **100 MU** with the default field.
-3. Click **Start simulated beam**. A completed sample saves **17.600 nC**. Use **Review** to compare or export readings. Choose **Signal** for a separate log in arbitrary units.
-4. Try opening the door during another sample. This interrupts the exposure and saves no new point. Closing the door leaves the beam off until you deliberately start again. **Stop beam**, leaving the console, changing modes or leaving the browser window also interrupt the sample.
+3. Inspect **A · Vault** and **B · Couch**. Select **Confirm room clear**. Check the equipment status, then select **Enable beam** and **Start simulated beam**. The signs and console lamp change during the 2.5 s sample.
+4. Expect **17.600 nC**. Enable each new point separately. Choose **Signal** for a separate log in arbitrary units. **Review** opens the selected log and CSV.
+
+### Try the control room interlocks
+
+| Try this in Department | What to look for |
+| --- | --- |
+| With the door open, select **Call staff inside**, then **Radio check**. | Find the staff member on camera A. Read both sides of the intercom exchange. Closing the door with staff inside blocks confirmation. Open the door and **Request exit**. |
+| Select **Test camera loss** during a sample. | View B goes offline and the point is discarded. **Restore camera B**, inspect both views and confirm again. |
+| Press **Emergency stop** or **F8** at the console, pendant or couch equipment station. | Release each pressed stop at its original station. Use **Reset emergency stop** at the console. Check the room again before enabling. Switching modes keeps the stop latched. |
+| Open the door, select **Stop beam**, leave the console or switch away from the browser mid-sample. | No new reading is saved. An interrupted sample never resumes on its own. Follow the console prompt to start again. |
+
+The views come from the simulated room. The scripted intercom and optional sound cues work offline. Neither uses a webcam, microphone or external service.
+
+### Phantom workstations
+
+Use **Department → Map** and select a room. If the vault door blocks the route, open it and select the destination again. Press **E** at the workstation. **Studio → Phantom workstations** opens the same experiments directly.
+
+In **05 · Simulation room**, move Slice Y to −8 mm. The sphere section grows from 17.9 mm to 24.0 mm. Move the phantom in X and Z to bring the center onto the green cross. Set phantom Y and the slice to zero. The diameter should again be 24 mm. **Offset example** restores the exercise.
+
+In **06 · Planning room**, select A or B and vary the gantry, collimator and jaw edges. The drawing shows an XZ section through a geometric phantom. Gold marks the disk of interest. Try changing B’s X2 from 3 to 1 cm and compare the shared region. **Read vault field** imports the actual jaws and leaf banks. **Use in vault** explicitly replaces the vault angles, jaws and leaves, and turns on the light field. Return to **Laboratory → Field** to inspect the result. Choose **Restore water field** before the water exercises. This returns the vault to an open 10 × 10 cm field at zero angles and preserves A and B.
+
+### Complete the water assignment
+
+1. Open **Department → Work board → Dosimetry · Water assignment** or visit **07 · Dosimetry lab**. Select **Start in Department**. If prompted, go to Planning and choose **Restore water field**.
+2. [Assemble the water kit](#assemble-a-water-kit-by-hand). Also bring the reference detector, thermometer and barometer. Attach and plug in the detector. Use **Read** on both instruments. To change a condition, edit it and read that instrument again.
+3. At **03 · Control**, follow the [simulated exposure steps](#make-a-simulated-water-exposure). Use **Electrometer** at 2 cm with 50 MU and at 5 cm with 100 MU. Expect **10.000 nC** and **17.600 nC**. At 5 cm choose **Reference pair** and try a +5% output change. Expect 231.0 moving, 105.0 fixed and 220.0 corrected in arbitrary units.
+4. Visit Dosimetry or open **Notebook · Water QA**. Compare the saved observations. Dividing each charge by its MU gives 0.200 and 0.176 nC/MU. The ratio is **88.0%**. Review the plot, export charge readings or open the pair log. Choose **Finish review**.
+
+The assignment uses new manual measurements from the Department console. The graph and exports use the shared session logs. Clearing a log leaves the assignment observations intact. Resetting the lab or reloading clears both.
 
 ### Compare the detector channels and field sizes
 
-At the outside console, use **Readout** to choose the experiment. Each point needs a separate simulated start. **Review** opens the selected log and CSV.
+At the outside console, use **Readout** to choose the experiment. Changing a setting disarms the console. Confirm the room again after opening a report.
 
 - **Reference pair** requires the optional rim detector and its own cable. Attach and plug it in at the couch. Use the default field at 5 cm depth. Set **Output change** to +5%. The moving signal rises to 231.0 a.u. and the fixed reference to 105.0 a.u. The corrected value stays at 220.0 a.u. Disconnecting the reference stops this comparison while leaving the ordinary chamber available.
 - **Field survey** uses 5 cm depth, 100 cm SSD, retracted leaves, zero couch and collimator angles and square jaws. Record a 10 × 10 cm center point at X = 0. Select 20 × 20 and record at X = 0, −10.5 and +10.5 cm. Expect 233.20 a.u. at the center and half that at each edge in this invented model. Review the profile and the central output factor of 1.0600.
@@ -274,6 +310,6 @@ Open **QA → Repeatable QA practice**. Enter a whole set number from 1 to 99999
 
 ## Spatial sound
 
-Open **Studio → Spatial sound** and enable sound to hear a direct speaker test. Compare **Speaker test** with **Test at isocenter** to check distance attenuation. Both use the Instruments slider. Adjust equipment and instrument levels separately. Connect a cable, fill the tank or start a simulated exposure at the console. Short cues and captions follow the equipment state. A closed vault door muffles sounds from the other side. Each room has a different short reflection.
+Open **Studio → Spatial sound** and enable sound to hear a direct speaker test. Compare **Speaker test** with **Test at isocenter** to check distance attenuation. Both use the Instruments slider. Adjust equipment and instrument levels separately. Connect a cable, fill the tank, try the intercom or start a simulated exposure at the console. Short cues and captions follow the equipment state. A closed vault door muffles sounds from the other side. Each room has a different short reflection.
 
 **Ventilation** adds a quiet filtered room sound. It defaults to zero so audio can suspend between actions. Uncheck **Enable sound** for master mute. Sound starts off on each page load. All sounds and beam indicators are fictional teaching cues.

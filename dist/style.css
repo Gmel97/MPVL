@@ -1335,3 +1335,144 @@ button:disabled {
 .fieldSurvey select, .fieldSurvey input { padding:4px 7px; width:100px; color:white; background:#0d1a27; border-radius:5px; border:1px solid #415369 }
 #consoleSurvey p { font-size:12px; line-height:1.45 }
 #delivery #consoleMode { width:148px }
+
+/* Department delivery console. Keep the access path visible between panels. */
+.atDelivery #vaultTask, .atDelivery #accessStatus { display:none }
+.atDelivery #consolePanel {
+  inset:14px; width:auto; max-height:none; border:none; background:none; box-shadow:none;
+  display:flex; justify-content:space-between; align-items:center; padding:0;
+  overflow:visible; pointer-events:none; gap:12px;
+}
+.atDelivery #watch, .atDelivery #desk {
+  width:342px; min-width:0; max-height:100%; overflow:auto; padding:12px 14px;
+  border:1px solid #445d71; border-top:2px solid #75bce7; border-radius:12px;
+  background:#101d2bfa; box-shadow:0 12px 32px #0005; pointer-events:auto;
+  scrollbar-width:thin; scrollbar-color:#4b6276 transparent;
+}
+#consolePanel strong { font-size:16px }
+#consolePanel button { min-height:32px; font-size:13px }
+#consolePanel .row { margin:9px 0; flex-wrap:nowrap }
+#consolePanel .row button { padding:0 5px; font-size:12px }
+#consolePanel #enableBeam { flex:.7 }
+#consolePanel .row button:disabled, #consoleReview:disabled { opacity:.46 }
+#consolePanel .row:has(#startBeam[hidden]) { display:none }
+#consolePanel #leaveConsole { min-height:26px; padding:0 6px }
+#consoleHeader {
+  position:sticky; top:-15px; padding:8px 0; margin-top:-10px;
+  background:#101d2b; z-index:1; border-bottom:1px solid #344d60;
+}
+#consoleLamp, #feedState {
+  text-transform:uppercase; letter-spacing:1px; font-weight:700; font-size:11px; color:var(--mint);
+}
+#consoleLamp::before, #feedState::before {
+  content:''; display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:7px;
+  background:currentColor; box-shadow:0 0 9px currentColor;
+}
+#consoleLamp.warning, .signalLost #feedState { color:#ff897e }
+#consoleLamp.armed, #equipmentStatus.issue { color:#ffca85 }
+.beamOn #consolePanel :is(#desk,#watch) { border-color:#ff695d }
+#consolePanel [data-emergency], #kitPanel [data-emergency], #pendant [data-emergency]:not(#putDown) {
+  background:#782135; border:1px solid #f47776; font-size:13px; color:white;
+}
+#consolePanel [data-emergency]:hover, #kitPanel [data-emergency]:hover { background:#a72a42 }
+#resetStop, [data-emergency=vault] { width:100%; margin-top:8px }
+#views { display:grid; gap:6px }
+#views figure { position:relative; margin:0; border-radius:5px; overflow:hidden; background:#050e17 }
+#views canvas { width:100%; display:block }
+#views figcaption {
+  position:absolute; top:5px; left:5px; padding:3px 6px; border-radius:3px;
+  background:#091724de; font-size:11px; font-weight:600;
+}
+#watch small, #consolePanel #desk>p, .waiting #feedState { color:#a9bfd1; font-size:12px }
+.signalLost #cameraB, .waiting #views canvas { visibility:hidden }
+.signalLost #views figure:last-child::before {
+  content:'Signal lost'; position:absolute; inset:0; display:grid; place-items:center; color:#ff9b89;
+}
+#transcript { font-size:12px; padding:9px; border-radius:6px; background:#0a1521; color:#afd3eb }
+#reply, #equipmentStatus { display:block; margin-top:5px; color:var(--mint); font-size:12px }
+#watch #confirmClear:enabled { background:#72ead3; color:#0b2631; font-weight:650 }
+#consolePanel #exposureStatus { min-height:32px; font-weight:550 }
+#consoleReview { width:100% }
+@media (max-height:720px) and (min-width:721px) {
+  #views canvas { max-height:22vh; object-fit:contain }
+}
+@media (max-width:720px) {
+  .atDelivery #consolePanel {
+    inset:6px; overflow:auto; display:flex; flex-direction:column; align-items:stretch;
+    justify-content:flex-start; gap:0; padding:0 12px; pointer-events:auto; background:#101d2bfa;
+  }
+  .atDelivery #desk { display:contents }
+  .atDelivery #watch { border:none; background:none; box-shadow:none; flex:none; padding:0; width:auto; max-height:none }
+  .atDelivery #consoleHeader { order:-1; top:0; margin:0; padding:1px 0 }
+  .atDelivery #views { grid-template-columns:1fr 1fr }
+  .atDelivery #consolePanel .row { margin:6px 0 }
+  .atDelivery #consolePanel #desk>p { flex:none }
+}
+
+.kitCaption div { display:flex; gap:5px }
+.kitCaption button:disabled { opacity:.45 }
+#environment { background:#0a1722; padding:9px; margin:7px 0; border-radius:6px }
+#environment summary { color:var(--mint); cursor:pointer }
+#environment .line { margin-top:7px }
+#environment input { width:78px }
+
+#vaultTask #workBoard { width:100%; min-height:27px; margin-top:7px; color:#92e9d6 }
+.workspaceMap { display:grid; grid-template-columns:repeat(2,1fr); gap:7px; margin-top:10px }
+.workspaceMap button {
+  flex-direction:column; align-items:flex-start; padding:10px; background:#1e3042;
+  border-left:3px solid var(--accent); gap:4px; text-align:left;
+}
+.workspaceMap button:hover, .workspaceMap button[aria-current=location] { background:#2c465a }
+.workspaceMap strong { color:var(--accent); font-size:14px }
+.workspaceMap small { font-size:12px; color:#c4d9e5 }
+.study { line-height:1.5 }
+.study > small { color:var(--mint); font-size:11px; text-transform:uppercase; letter-spacing:1.4px }
+.study h3 { margin-top:8px }
+.study :is(summary, b), #laserBrief summary { color:var(--mint) }
+.study summary, #laserBrief summary { cursor:pointer; font-weight:550 }
+.study textarea {
+  display:block; width:100%; background:#0b1722; padding:10px; border:1px solid #415f72;
+  border-radius:6px; font:inherit; color:white; resize:vertical; margin:6px 0;
+}
+.study .muted { color:#a7bbcc; font-size:12px }
+.study .action { width:100%; background:var(--mint); color:#092329; font-weight:600 }
+.study button:disabled { opacity:.45 }
+.study .result { color:#94f7d8 }
+#laserBrief { font-size:13px }
+.observations { padding:12px; background:#081623; border-radius:8px; font-size:13px; margin:12px 0 }
+.observations strong, #consolePanel .observations strong { font-size:13px; letter-spacing:0 }
+.observations output { color:var(--mint); font-variant-numeric:tabular-nums }
+.observations .line { margin:6px 0 0 }
+#pendant #recenterBB:not(#putDown) { width:100%; margin-top:10px; color:#ffdfa5; background:#503913 }
+
+#studies, [data-study] { width:100%; margin-top:8px }
+.study label { gap:10px; margin:7px 0; font-size:13px }
+.study input[type=number], .study select {
+  border:1px solid #445d74; color:white; padding:5px 8px; background:#0c1925; border-radius:5px;
+}
+.study input[type=number] { width:86px }
+.study input[type=range] { flex:1; min-width:40px }
+.study canvas { cursor:default; max-height:32vh; background:#07131e; border-radius:8px }
+.study p { margin:10px 0; font-size:14px }
+@media(min-width:761px) {
+  .department dialog:has(#simulationView) { margin-right:16px; width:min(410px,43vw); padding:16px }
+  .department dialog:has(#simulationView)::backdrop { backdrop-filter:none; background:none }
+  .department:has(#simulationView) :is(#walkBar,#vaultTask,.stationTarget,#accessStatus) { visibility:hidden }
+}
+dialog:has(#fieldsView) { width:min(625px,95vw) }
+.geometryStudy { display:grid; grid-template-columns:1.5fr 1fr; gap:18px; margin-top:14px }
+.geometryStudy .row { margin:0 0 9px }
+.geometryStudy button[aria-pressed=true] { background:#255660; color:white; border-color:var(--mint) }
+.geometryStudy canvas { max-height:300px; image-rendering:auto }
+.geometryStudy .line { gap:4px }
+.fieldKey { display:flex; flex-wrap:wrap; gap:6px; font-size:12px }
+.fieldKey span { border-left:5px solid #1a8782; padding-left:5px }
+.fieldKey span:nth-child(2) { border-color:#3d6db7 }
+.fieldKey span:nth-child(3) { border-color:#a5dcde }
+@media(max-width:550px) {
+  .geometryStudy { grid-template-columns:1fr }
+  .geometryStudy canvas { max-height:210px }
+}
+#openWaterLab { width:100%; margin-top:12px }
+#waterGuide { background:#183d46; padding:6px; font-size:13px; margin:5px 0; border-radius:5px; color:#aef6e8 }
+.observations small { color:#b6c9d8 }

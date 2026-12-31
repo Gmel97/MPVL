@@ -9,7 +9,7 @@ Build one browser-based medical physics simulator with two equally supported way
 
 A learner might spend five minutes investigating a laser offset in the lab or follow a morning QA assignment from the physics office to the vault and back. Both use the same instruments, physics and measurement history.
 
-The current build supports both modes. Department connects the vault, maze, staff corridor, equipment store and delivery control room. Learners can use the couch pendant, retrieve and return a BB phantom, and record a simulated water exposure at the console. Further rooms, assignments and staff are planned. See [ROADMAP.md](ROADMAP.md) for implemented work.
+The current build supports both modes. Department starts in the vault. The access maze leads to the staff corridor, equipment store, control room, physics office, simulation room, planning room and dosimetry lab. The work board offers laser and water assignments. Staff have fixed positions and optional dialogue. See [ROADMAP.md](ROADMAP.md) for implemented work.
 
 ## 2. Before implementation
 
@@ -490,7 +490,7 @@ Keep the current interface as the default entry point. Preserve the orbit camera
 
 ### Department mode
 
-Let the learner start in the physics office and choose free exploration or an assignment from the work board. Use first-person movement, doors, signs and recognizable landmarks to make the building navigable. Give each room a purpose and a task the learner can perform there.
+Let the learner choose free exploration or an assignment from the work board. Keep the physics office accessible from the map. Use first-person movement, doors, signs and recognizable landmarks to make the building navigable. Give each room a purpose and a task the learner can perform there.
 
 - Keep the permanent side menu out of the main view. Show a short action prompt when the learner approaches an object, such as **Open cabinet**, **Pick up chamber** or **Read meter**.
 - Let the learner operate equipment through pendants, switches, connectors and workstation screens. Offer precise numeric adjustment during close inspection. Restore the previous stance and sightline on exit.
@@ -550,14 +550,14 @@ For Department exercises requiring simulated irradiation, start from an occupied
 
 Use an original generic console with keyboard and hardware controls, machine status, door indicators, simulated beam enable and emergency stop controls, equipment monitoring and a measurement workstation. Make simulated interlocks explicit. Use reduced resolution and refresh rates for camera feeds and suspend them when hidden. Keep room audio optional and pair intercom messages with text.
 
-### Proposed build order
+### Build order and checks
 
 These milestones extend Phases 3.8–3.13. Each should deliver a usable activity before adding more rooms.
 
 | Milestone | Completion check |
 | --- | --- |
 | 3.14 · Mode switching and vault interaction | Walk to an instrument, operate it without the side menu, switch to the lab and back, and verify that the indicated value and setup agree. |
-| 3.15 · Corridor, storage and control room | Retrieve a phantom, record its laser offset and return it. Verify the separate water exposure from the outside console and interrupt it by opening the door. |
+| 3.15 · Corridor, storage and control room | Retrieve a phantom, record its laser offset and return it. Verify the separate water sample from the outside console. Try staff entry, a camera fault, door opening and both stops. No interrupted point should be saved. |
 | 3.16 · First assignment and staff | Complete the laser investigation with a therapist and mentor. Repeat it using only the work board and notebook. |
 | 3.17 · Simulation room | Align a known phantom and compare its measured offsets with a synthetic image using the same coordinates. |
 | 3.18 · Planning room | Arrange a field on a geometric phantom and compare its projection with the vault geometry. |
@@ -671,13 +671,13 @@ Avoid unnecessary documentation duplication.
 This document describes the long-term direction of the
 project. Do not implement every milestone simultaneously.
 
-Initial work on Phases 3.8–3.15 is recorded in ROADMAP.md. Continue with Three.js and the existing browser builds. Prioritize unfinished work in **3.8–3.13** before opening additional rooms or starting **3.16**. Keep these activities usable independently.
+Initial work on Phases 3.8–3.19 is recorded in [ROADMAP.md](ROADMAP.md). Continue with Three.js and the existing browser builds. Keep free exploration and each activity available independently.
 
-1. **3.11** — Complete the shared equipment inventory, carrying, placement, cabling and environmental instruments. The first nine bays and a manual water kit are available.
-2. **3.12** — Extend the manual exercises with reference measurements, profiles, output factors, QA and troubleshooting. Preserve synthetic logs and physical setup constraints.
-3. **3.8–3.10 and 3.13** — Profile on integrated hardware, tune rendering, improve equipment detail, couch indexing, interaction cues, collisions and key bindings, then refine positional sound and optional ambience.
-4. **3.15** — Extend the external control station with live vault views, simulated room-clearance checks, emergency stops, further interlocks, beam warning indicators and two-way intercom. Keep any new beam-on exercise subject to the existing external console guards.
-5. **3.16** — Reuse the BB inventory, laser checks and QA records for the first assignment with fictional staff.
+1. **3.8–3.10 and 3.13** — Measure the longer corridor, the open maze and console views on integrated graphics. Check narrow layouts, sightlines while walking, keyboard access and room acoustics.
+2. **3.11–3.12** — Extend equipment practice beyond the nine storage bays. Preserve manual positioning, instrument observations, independent logs and the physical setup checks.
+3. **3.14–3.15** — Preserve both modes and the external console. Repeat the camera, staff, door, stop and interruption tests when changing room geometry or the acquisition path.
+4. **3.16** — The laser investigation has two setups, fictional colleagues, optional dialogue and a local handoff. Staff stand at fixed positions. Consider additional unscored equipment assignments and movement only after checking performance and occupancy behavior.
+5. **3.17–3.19** — Exercise the phantom table and sections, compare manually shaped fields, then restore the vault field and complete the water assignment. Keep phantom geometry separate from patient workflows. Preserve readings across rooms and renderer changes.
 
 For each milestone, review the existing architecture and performance baseline, identify reusable controls and scientific functions, implement the smallest complete activity, run the checks in Section 11 and update the documentation. Reprofile after changes to room loading, displays or character behavior.
 

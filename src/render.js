@@ -1,3 +1,4 @@
+import { VaultFeeds } from './feeds.js'
 import { detectorPosition } from './detector.js'
 import { mouthX, doorX } from './route.js'
 // Shared camera, optical guides and labels with a CPU rasterizer fallback.
@@ -21,18 +22,20 @@ import { webglRenderer } from './webgl.js'
 import { inView, clipFace, clipGuide, displaySize, lightMaskKey } from './display.js'
 import { createVault } from './vault.js'
 const vec = (...p) => new Vector3(...p)
-const tags = { floor: 1, lit: 2, water: 3, glass: 4, target: 5 }
+const tags = { floor: 1, lit: 2, water: 3, glass: 4, target: 5, fixture: 6 }
 const sat = (x) => Math.max(0, Math.min(1, x))
-export function renderer(canvas, onLoss) {
+export function renderer(canvas, onLoss, feedScene) {
   const ctx = canvas.getContext('2d'),
-    scene = createVault(),
+    scene = feedScene ?? createVault(),
     camera = new PerspectiveCamera(33, 1, 1, 2400)
   // A separate layer keeps the original canvas usable for labels, input and
   // fallback, even if creation of a WebGL context fails or the context is lost.
   let layer = document.createElement('canvas')
-  layer.id = 'vaultGL'
-  layer.setAttribute('aria-hidden', 'true')
-  canvas.before(layer)
+  if (!feedScene) {
+    layer.id = 'vaultGL'
+    layer.setAttribute('aria-hidden', 'true')
+    canvas.before(layer)
+  }
   const geometries = new Set()
   scene.root.traverse(o => { if (o.isMesh) geometries.add(o.geometry) })
   const stats = { lighting: 1, geometries: geometries.size, profile: 'standard', enabled: false }
@@ -78,7 +81,7 @@ export function renderer(canvas, onLoss) {
     layer.hidden = mode === 'cpu' || !gpu
     canvas.dataset.renderer = layer.hidden ? 'CPU' : gpu.aa ? 'WebGL 2 + AA' : 'WebGL 2'
   }
-  setMode('auto')
+  setMode(feedScene ? 'cpu' : 'auto')
   let facing,
     W,
     H,
@@ -147,7 +150,7 @@ export function renderer(canvas, onLoss) {
       let key = Math.max(0, -0.45 * a + 0.81 * b + 0.37 * c),
         rim = Math.max(0, 0.7 * a + 0.44 * b - 0.55 * c)
       let highlight = Math.max(0, -0.65 * a + 0.62 * b + 0.44 * c)
-      q[j + 3] = tag === 2 ? 1 : 0.64 + 0.115 * b + 0.35 * key + 0.27 * rim + 0.26 * highlight ** 20
+      q[j + 3] = tag === 2 ? 1 : 0.70 + 0.115 * b + 0.35 * key + 0.27 * rim + 0.26 * highlight ** 20
     }
     const end = idx ? idx.length : position.count
     for (let i = 0; i < end; i += 3) {
@@ -243,7 +246,7 @@ export function renderer(canvas, onLoss) {
     }
   }
   // Render the setup from the target to mask geometric light behind the first surface.
-  const R = 768
+  const R = feedScene ? 192 : 768
   let lastMask, shadow
   function depthMap(key, sourceView) {
     if (lastMask === key) return
@@ -311,17 +314,22 @@ export function renderer(canvas, onLoss) {
             0.54 / (1 + body * body) -
             0.56 / (1 + base * base) -
             0.14 / (1 + (u * u + v * v * 0.1) * 0.00032)
-          light *= 1 - 0.18 * sat((X * X + Z * Z) / 120000)
+          light *= 1 - 0.10 * sat((X * X + Z * Z) / 120000)
           if (tag === 1) {
             let grid = Math.min(
               Math.abs(X - Math.round(X / 60) * 60),
               Math.abs(Z - Math.round(Z / 60) * 60),
             )
-            light *= 1 - 0.21 * sat(1 - grid / (0.25 + (0.9 * d) / f))
+            light *= 1 - 0.095 * sat(1 - grid / (0.25 + (0.9 * d) / f))
           }
         }
         let edge = rx * rx + ry * ry
-        light *= 1 - 0.42 * edge
+        light *= 1 - Math.min(.13, .065 * edge)
+        if (tag === 6) light = stats.lighting
+        else if (Y>148 && Y<212) {
+          const a = sat((Y-148)/37)
+          light += .21*stats.lighting*a*a*(3-2*a)
+        }
         let r = (color >> 16) * light,
           g = ((color >> 8) & 255) * light,
           b = (color & 255) * light
@@ -571,21 +579,23 @@ export function renderer(canvas, onLoss) {
     let { clientWidth: w, clientHeight: h } = canvas
     stats.calls = stats.triangles = stats.visible = 0
     stats.textures = layer.hidden ? 0 : 1
-    const { width, height, scale } = displaySize(w, h, devicePixelRatio, quick, !layer.hidden, stats.profile)
+    const { width, height, scale } = feedScene ? canvas :
+      displaySize(w, h, devicePixelRatio, quick, !layer.hidden, stats.profile)
     size(width, height)
     camera.fov = walk?.fov ?? 33
     camera.aspect = W / H
+    camera.far = walk?.department && walk.x >= doorX ? 4200 : 2400
     camera.updateProjectionMatrix()
     f = H / (2 * Math.tan(camera.fov * rad * 0.5))
-    let { az, el, dist, target } = cam
-    eye
-      .set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el))
-      .multiplyScalar(dist)
-      .add(target)
     if (walk) {
       eye.set(walk.x,walk.y,walk.z)
       camera.rotation.set(walk.pitch,-walk.yaw,0,'YXZ')
-    } else camera.lookAt(target)
+    } else {
+      const { az, el, dist, target } = cam
+      eye.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el))
+        .multiplyScalar(dist).add(target)
+      camera.lookAt(target)
+    }
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(projectionView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     world = camera.matrixWorld.elements
@@ -609,10 +619,32 @@ export function renderer(canvas, onLoss) {
       ctx.clearRect(0, 0, W, H)
       gpu.render(s, camera, f, maskKey, sourceView, frustum)
     }
+    if (feedScene) return
     if (!walk?.department) overlay(s,scale)
     else if (eye.x < mouthX) overlay({...s,beam:false},scale)
     if (!layer.hidden) gpu.flush()
     return camera
+  }
+  if (!feedScene) {
+    // Reuse one small CPU buffer and the existing scene. Capture first so
+    // the primary render restores visibility and transforms for the operator.
+    let preview, surface
+    const feeds = new VaultFeeds((target,pose,s,m,k,monitor,lighting,door) => {
+      if (!preview) {
+        surface = document.createElement('canvas')
+        surface.width = target.width
+        surface.height = target.height
+        preview = renderer(surface,null,scene)
+      }
+      Object.assign(preview.stats,{lighting,door})
+      preview.monitor = monitor
+      preview(s,null,m,k,true,pose)
+      target.getContext('2d').drawImage(surface,0,0)
+    })
+    render.capture = (targets,s,m,k,t) => {
+      feeds.update(targets,s,m,k,render.monitor,stats.lighting,stats.door,t)
+      stats.feedFrames = feeds.frames
+    }
   }
   render.monitor = {}
   render.indicate = scene.indicate

@@ -1,4 +1,6 @@
 import { walkKeys } from './keys.js'
+import { entrance, suiteById } from './campus.js'
+import { staffPosition } from './feeds.js'
 import { kitView } from './kit.js'
 import { pendantMount, pendantPosition } from './pendant.js'
 import { clamp, floor, items, rad } from './geometry.js'
@@ -6,10 +8,11 @@ import { atDoor, approachStop, destination, wingObstacle } from './route.js'
 
 // Renderer X/Z in cm. Conservative footprints include space for the viewer.
 // These are navigation limits only, never clinical collision checks.
-export function location(x, z, s, doorOpen) {
+export function location(x, z, s, doorOpen, staffInside = false) {
   if (x > 366 && doorOpen !== undefined) return wingObstacle(x,z,doorOpen)
-  if (Math.abs(x)>366 || z < -260 || z > 455) return 'Wall'
-  if ((x < -170 && z < -210) || (x > 170 && z > 405)) return 'Storage'
+  if (staffInside && Math.hypot(x-staffPosition[0],z-staffPosition[1]) < 45) return 'Vault staff'
+  if (x>366 || x < -426 || z < -345 || z > 540) return 'Wall'
+  if ((x < -170 && z < -295) || (x > 170 && z > 490)) return 'Storage'
   if (Math.abs(x)<138 && z>-240 && z<-50) return 'Gantry'
   if (Math.abs(x)<(s.kv || s.mv ? 185 : 145) && z>=-50 && z<72) return 'Treatment head and arms'
   const cos = Math.cos(s.rot * rad), sin = Math.sin(s.rot * rad)
@@ -31,15 +34,15 @@ export function location(x, z, s, doorOpen) {
   return ''
 }
 
-export function step(p, s, side, forward, doorOpen) {
+export function step(p, s, side, forward, doorOpen, staffInside = false) {
   const dx = side*Math.cos(p.yaw)+forward*Math.sin(p.yaw)
   const dz = side*Math.sin(p.yaw)-forward*Math.cos(p.yaw)
   const n = Math.max(1, Math.ceil(Math.hypot(dx,dz)/5))
   let blocked = ''
   for (let i=0;i<n;i++) {
-    const x = location(p.x+dx/n,p.z,s,doorOpen)
+    const x = location(p.x+dx/n,p.z,s,doorOpen,staffInside)
     if (!x) p.x += dx/n
-    const z = location(p.x,p.z+dz/n,s,doorOpen)
+    const z = location(p.x,p.z+dz/n,s,doorOpen,staffInside)
     if (!z) p.z += dz/n
     blocked = x || z
   }
@@ -48,12 +51,12 @@ export function step(p, s, side, forward, doorOpen) {
 
 // Accessible alternative to walking: choose an unoccupied viewpoint on
 // the operator side. Search in the base frame so the stop follows couch yaw.
-export function pendantStop(s, eyeY) {
+export function pendantStop(s, eyeY, staffInside = false) {
   const point = pendantPosition(s)
   for (const angle of [22, 45, 0, 65, -25, -50, 80, -75]) {
     const a = (angle + s.rot) * rad
     const x = point.x - 90*Math.cos(a), z = point.z + 90*Math.sin(a)
-    if (!location(x,z,s)) return {
+    if (!location(x,z,s,undefined,staffInside)) return {
       x, z, yaw: Math.atan2(point.x-x,z-point.z), pitch: Math.atan2(point.y-eyeY,90),
     }
   }
@@ -61,15 +64,16 @@ export function pendantStop(s, eyeY) {
 }
 
 const labStart = () => ({ x:-205, z:240, yaw:0.707, pitch:-0.12 })
-const departmentStart = () => ({ x:-217, z:235, yaw:0.87, pitch:-0.19, department:true })
+const departmentStart = () => ({ x:-279, z:315, yaw:0.79, pitch:-0.19, department:true })
 
-export function walkMode(canvas, state, invalidate) {
+export function walkMode(canvas, state, invalidate, monitor = {}) {
   const $ = id => document.getElementById(id)
   const keys = new Set()
   // Temporary operator view toward the outer maze door. Exit restores the
   // learner's own position and sightline, including crouch and lens settings.
-  const operator = {...approachStop('console',35.5),y:35.5,yaw:-1.66,pitch:0,fov:66,department:true}
+  const operator = {...approachStop('console',35.5),y:35.5,yaw:-1.51,pitch:0,fov:66,department:true}
   const door = () => inDepartment ? $('door').checked : undefined
+  const staff = () => inDepartment && monitor.staffInside
   let pose = labStart(), other = departmentStart()
   let active = false, inDepartment = false, labWalking = false, held = false, previous = 0
   const stop = () => { keys.clear(); previous = 0 }
@@ -86,6 +90,38 @@ export function walkMode(canvas, state, invalidate) {
     $('walkInfo').textContent = Math.round(pose.y-floor)+' cm · '+pose.fov+'°'
     invalidate()
   }
+  // A station borrows the pointer for its controls. Nested dialogs must
+  // neither forget the prior lock nor reacquire it over an open station.
+  let resumeLock = false, retryLock = false
+  function requestLock() {
+    if (!active || held || $('dialog').open || document.hidden || !document.hasFocus()) return
+    try {
+      canvas.requestPointerLock()?.catch(lockDenied)
+    } catch { lockDenied() }
+  }
+  function lockDenied() {
+    $('lock').textContent = 'Lock mouse'
+    $('walkInfo').textContent = retryLock ? 'Move to resume mouse lock' : 'Mouse unlocked · drag to look'
+  }
+  function hold(id,restore = true) {
+    if (id) suspend()
+    held = id
+    if (!id && restore) resume()
+  }
+  function suspend() {
+    resumeLock ||= document.pointerLockElement === canvas || retryLock
+    retryLock = false
+    release()
+  }
+  function resume() {
+    if (!resumeLock || held || $('dialog').open) return
+    resumeLock = false
+    // Escape alone may not provide browser activation. In that case
+    // use the next intentional movement key as the return gesture.
+    retryLock = true
+    if (navigator.userActivation?.isActive === false) lockDenied()
+    else requestLock()
+  }
   function release() {
     stop()
     if (document.pointerLockElement === canvas) document.exitPointerLock()
@@ -93,6 +129,7 @@ export function walkMode(canvas, state, invalidate) {
   function department(on) {
     if (on === inDepartment) return
     if (on) labWalking = active
+    resumeLock = retryLock = false
     release()
     held = false
     inDepartment = on
@@ -106,7 +143,10 @@ export function walkMode(canvas, state, invalidate) {
   function setActive(on) {
     active = on
     stop()
-    if (!on && document.pointerLockElement === canvas) document.exitPointerLock()
+    if (!on) {
+      resumeLock = retryLock = false
+      release()
+    }
     $('walkBar').hidden = !on
     $('walk').textContent = on ? 'Exit walk' : 'Walk'
     $('walk').setAttribute('aria-pressed',on)
@@ -121,14 +161,15 @@ export function walkMode(canvas, state, invalidate) {
   $('walk').onclick = () => { if (!inDepartment) setActive(!active) }
   $('stance').onclick = () => { pose.crouch = !pose.crouch; update() }
   $('eyeHeight').oninput = $('walkFov').oninput = update
-  $('lock').onclick = async () => {
-    try { await canvas.requestPointerLock() }
-    catch { $('lock').textContent = 'Drag to look' }
-  }
-  document.addEventListener('pointerlockerror', () => { $('lock').textContent = 'Drag to look' })
+  $('lock').onclick = requestLock
+  document.addEventListener('pointerlockerror',lockDenied)
   document.addEventListener('pointerlockchange', () => {
-    $('lock').textContent = document.pointerLockElement === canvas ? 'Esc to unlock' : 'Lock mouse'
-    stop()
+    const locked = document.pointerLockElement === canvas
+    $('lock').textContent = locked ? 'Esc to unlock' : 'Lock mouse'
+    if (!locked) return stop()
+    if (!active || held || $('dialog').open || document.hidden || !document.hasFocus()) return release()
+    retryLock = false
+    $('walkInfo').textContent = Math.round(pose.y-floor)+' cm · '+pose.fov+'°'
   })
   document.addEventListener('mousemove', e => {
     if (active && !held && document.pointerLockElement === canvas) look(e.movementX*.003,e.movementY*.003)
@@ -137,21 +178,28 @@ export function walkMode(canvas, state, invalidate) {
   const bindings = () => [...mapping().move,'arrowleft','arrowright','arrowup','arrowdown']
   document.addEventListener('keydown', e => {
     if (!active || held || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return
+    if (e.key === 'Escape') retryLock = false
     if (!inDepartment && e.key === 'Escape' && !document.pointerLockElement) return setActive(false)
     if (e.target.matches?.('input,select,textarea')) return
     const key = e.key.toLowerCase()
     if (key === mapping().crouch && !e.repeat) $('stance').click()
     if (!bindings().includes(key)) return
     e.preventDefault()
+    if (retryLock && !e.repeat) {
+      retryLock = false
+      requestLock()
+    }
     keys.add(key)
     invalidate(true)
   })
   document.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
-  window.addEventListener('blur',stop)
-  document.addEventListener('visibilitychange',stop)
+  function loseFocus() { resumeLock = retryLock = false; stop() }
+  window.addEventListener('blur',loseFocus)
+  window.addEventListener('pagehide',loseFocus)
+  document.addEventListener('visibilitychange',loseFocus)
   document.addEventListener('focusin',e=>{ if (e.target.matches?.('input,select')) stop() })
   function move(side, forward) {
-    const obstacle = step(pose,state(),side,forward,door())
+    const obstacle = step(pose,state(),side,forward,door(),staff())
     $('walkInfo').textContent = obstacle || Math.round(pose.y-floor)+' cm · '+pose.fov+'°'
   }
   for (const b of document.querySelectorAll('[data-step]')) b.onclick = () => {
@@ -161,7 +209,7 @@ export function walkMode(canvas, state, invalidate) {
   }
   function advance(t) {
     if (!active) return false
-    if (location(pose.x,pose.z,state(),door())) {
+    if (location(pose.x,pose.z,state(),door(),staff())) {
       pose.x = -205
       pose.z = 240
       $('walkInfo').textContent = 'Repositioned'
@@ -183,18 +231,24 @@ export function walkMode(canvas, state, invalidate) {
     get interact() { return mapping().interact },
     get pose() { return active ? pose : null },
     get view() {
+      if (inDepartment && $('simulationView') && canvas.clientWidth>760) {
+        // Close view along the bore, with space for the sectional image.
+        const aspect = canvas.clientWidth/canvas.clientHeight
+        return {x:entrance+270,y:16,z:suiteById.simulation.z,yaw:Math.PI/2+.34,
+          pitch:-.14,fov:Math.min(61,76/aspect),department:true}
+      }
       if (held === 'rack' || held === 'bench') return kitView(held,state(),canvas.clientWidth,canvas.clientHeight)
       return held === 'console' ? operator : active ? pose : null
-    }, advance, stop, release, department,
+    }, advance, stop, suspend, resume, department,
     get inDoorway() {
       const p = inDepartment ? pose : other
       return atDoor(p.x,p.z)
     },
     get held() { return !!held },
-    hold(id) { release(); held = id },
+    hold,
     approach(id = 'pendant') {
       id = destination(id,pose.x,door())
-      const spot = id === 'pendant' ? pendantStop(state(),pose.y) : approachStop(id,pose.y,pose.x)
+      const spot = id === 'pendant' ? pendantStop(state(),pose.y,staff()) : approachStop(id,pose.y,pose.x)
       if (!spot) return
       stop()
       Object.assign(pose,spot)

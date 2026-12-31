@@ -1,7 +1,7 @@
 import { Euler, Vector3 } from 'three'
-import { bays, benchActions, kit, rackAction, whereabouts } from './inventory.js'
+import { environment, bays, benchActions, kit, rackAction, whereabouts } from './inventory.js'
 import { couch, equipment, railSlots, tankExercise, waterFill, waterSetup } from './geometry.js'
-import { wingX, wingZ } from './route.js'
+import { rackX, wingZ } from './route.js'
 import { maxRise } from './level.js'
 
 const keys = Object.keys(bays)
@@ -22,7 +22,7 @@ export function kitView(id,s,w,h) {
   const distance = rack ? 238 : 116
   const scale = Math.max((rack ? 296 : 100)/(w-side), (rack ? 195 : 94)/(h-bottom))
   const yaw = rack ? Math.PI/2 : .38, pitch = rack ? 0 : -.38
-  const focus = rack ? new Vector3(wingX+955,16,wingZ-90) :
+  const focus = rack ? new Vector3(rackX-28,16,wingZ-90) :
     new Vector3(0,s.objects.water ? 17 : 5,0).applyMatrix4(point(s.objects.water ? 'water' : s.active,s))
   const eye = new Vector3(side*scale/2,-bottom*scale/2,distance)
     .applyEuler(new Euler(pitch,-yaw,0,'YXZ')).add(focus)
@@ -67,6 +67,16 @@ export function kitPanel(run,edit) {
       else field.value = field.defaultValue
     }
   }
+  const inputs = panel.querySelectorAll('[data-condition]')
+  for (const field of inputs) {
+    const key = field.dataset.condition
+    field.min = environment[key].min
+    field.max = environment[key].max
+    field.onchange = () => {
+      if (field.validity.valid && field.value !== field.defaultValue) edit(key,field.valueAsNumber)
+      else field.value = field.defaultValue
+    }
+  }
   const index = el('railSlot')
   for (const [i,z] of railSlots.entries()) index.add(new Option('Slot '+(i+1)+' · Y −'+z+' cm',z))
   index.onchange = () => edit('index',Number(index.value))
@@ -95,7 +105,7 @@ export function kitPanel(run,edit) {
       if (!rack && loc === 'shelf') continue
       const actions = rack ? [rackAction(s,key)].filter(Boolean) : benchActions(s,key)
       if (rack && actions.length)
-        marker(key,actions[0],(loc==='shelf' ? '+ ' : '↩ ')+label,new Vector3(wingX+952,y+19,wingZ+z))
+        marker(key,actions[0],(loc==='shelf' ? '+ ' : '↩ ')+label,new Vector3(rackX-31,y+19,wingZ+z))
       if (!rack && key==='cable' && actions.length)
         marker(key,actions[0],text[actions[0]]+' cable',new Vector3(18,35,22).applyMatrix4(equipment(s,'water')))
       rows.push('<div class="kitRow '+loc+'"><span class="bayCode">'+code+'</span><div>'+label+
@@ -112,6 +122,10 @@ export function kitPanel(run,edit) {
     const tank = s.objects.water
     el('kitLevel').hidden = rack || !tankExercise(s)
     if (!el('kitLevel').hidden) {
+      for (const field of inputs) {
+        const key = field.dataset.condition
+        field.value = field.defaultValue = (tank.ambient?.[key] ?? environment[key].start).toFixed(1)
+      }
       index.value = tank.y===0 || railSlots.includes(-tank.y) ? String(-tank.y) : 'free'
       for (const axis of ['X','Y']) {
         const field = el('screw'+axis)

@@ -163,3 +163,13 @@ test('Repeated mode switches, trips and door states reuse geometry and leave the
   }
   assert.deepEqual(s,before)
 })
+
+test('The expanded rooms allow more circulation while fixtures and walls block the viewer',()=>{
+  const s = initial()
+  for (const [x,z] of [[-410,310],[110,510],[795,-640],[1380,-590],[1450,180]]) {
+    assert.equal(location(x,z,s,true),'')
+  }
+  for (const [x,z] of [[-470,310],[0,581],[1150,-690],[1520,-420],[1200,260],[1170,40]]) {
+    assert.ok(location(x,z,s,true))
+  }
+})

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
 import { initial, setupTank, setupWaterScan, waterSetup, updateMount } from '../src/geometry.js'
-import { assemblyIssue, assemblyStep, bays, kit, placeFromTray, removeFromCouch, setFill,
+import { KitHistory, setCondition, assemblyIssue, assemblyStep, bays, kit, placeFromTray, removeFromCouch, setFill,
   transfer, whereabouts } from '../src/inventory.js'
 import { conditions, kitView } from '../src/kit.js'
 import { expose, sample } from '../src/dosimetry.js'
@@ -153,4 +153,37 @@ test('Longitudinal indexing moves the chamber with the tank. Couch alignment rec
   align(s,'water')
   assert.equal(s.y,25)
   assert.ok(Math.abs(expose(s,waterSetup(s),100).charge-17.6)<1e-10)
+})
+
+test('Bench edits require fresh instrument readings and leave charge unchanged',()=>{
+  const s = setup()
+  for (const k of ['thermometer','barometer']) {
+    move(s,k,'take')
+    move(s,k,'read')
+  }
+  assert.ok(setCondition(s,'temperature',24.2))
+  assert.equal(conditions(s),'99.8 kPa')
+  assert.ok(setCondition(s,'pressure',75.6))
+  assert.equal(conditions(s),'')
+  for (const value of [NaN,Infinity,0,150,75.65]) assert.ok(!setCondition(s,'pressure',value))
+  for (const k of ['thermometer','barometer']) move(s,k,'read')
+  assert.equal(conditions(s),'24.2 °C · 75.6 kPa')
+  assert.ok(Math.abs(expose(s,waterSetup(s),100).charge-17.6)<1e-10)
+})
+
+test('Kit history isolates snapshots, limits retention and discards redo on a new action',()=>{
+  const h = new KitHistory()
+  let s = initial()
+  h.save(s)
+  move(s,'water','take')
+  s = h.move(s,false)
+  assert.equal(whereabouts(s,'water'),'shelf')
+  s = h.move(s,true)
+  assert.equal(whereabouts(s,'water'),'carried')
+  s = h.move(s,false)
+  for (let i=0;i<40;i++) h.save(s)
+  assert.equal(h.past.length,32)
+  assert.equal(h.move(s,true),undefined)
+  h.clear()
+  assert.equal(h.move(s,false),undefined)
 })

@@ -104,7 +104,7 @@ Leveling adds paired screw controls, a repeatable tilt, a bull’s-eye vial with
 
 An optional reference detector now has its own arm, cable, beam’s-eye marker, synthetic output comparison and paired CSV. It remains fixed relative to the tank during a depth scan. Tests cover rotated projections, field edges, disconnected channels, cancellation of shared output changes, CSV snapshots and repeated mounting. The model treats the detector as a point with uniform response inside the opening.
 
-Department now supports a complete manual water setup and return trip. The rack has nine bays. The tank, chamber cable, rim detector and accessories use the same experiment as Laboratory. The cart is an inventory abstraction. Environmental instruments provide fixed illustrative observations. Configurable conditions, general attachment ports, film holders and detector arrays remain open.
+Department now supports a complete manual water setup and return trip. The rack has nine bays. The tank, chamber cable, rim detector and accessories use the same experiment as Laboratory. The cart is an inventory abstraction. Thermometer and barometer observations can be varied independently and must be retaken after a change. Rack and bench undo and redo are scoped to one visit. General attachment ports, film holders and detector arrays remain open.
 
 ## Phase 3.12 · Equipment troubleshooting
 
@@ -114,7 +114,7 @@ Manual Department measurements now include synthetic reference pairs, lateral pr
 
 ## Phase 3.13 · Procedural spatial cues
 
-Studio offers opt-in equipment and instrument sounds, a test cue, separate levels, master mute and event captions. Audio follows the active camera. Each room has a short reflection, the vault door attenuates remote sounds and an optional ventilation level defaults to zero. Connector, pump and simulated start cues follow device state. The context suspends between events with ventilation off. Intercom and more detailed motor or fault sounds remain open. No real-world warning sequences are reproduced.
+Studio offers opt-in equipment and instrument sounds, a test cue, separate levels, master mute and event captions. Audio follows the active camera. Each room has a short reflection, the vault door attenuates remote sounds and an optional ventilation level defaults to zero. Connector, pump and simulated start cues follow device state. The context suspends between events with ventilation off. The intercom was added in 3.15. More detailed motor or fault sounds remain open. No real-world warning sequences are reproduced.
 
 Walk camera regression check: turn sideways and away from the treatment head, both by dragging and with mouse lock. Toggling the beam path should leave the scene unchanged when the beam is entirely out of view. Both renderers now clip guide segments and translucent beam faces to the camera frustum before projection.
 
@@ -132,8 +132,40 @@ The **Water exposure** activity adds an explicit simulated beam start and stop a
 
 Offline checks in Chromium and Firefox covered the regular and standalone builds across CPU and software WebGL 2. They included a 1 mm laser offset, BB return, a blocked start, interruption, manual restart, signal and charge acquisition, switching modes and reset. Tests also cover the route, console sightline, display resources and interrupted timers.
 
-The [current priorities](IMMERSIVE_ROADMAP.md#13-execution-instructions) revisit Phases 3.8–3.13 before staff and assignments. The current console has no live vault feed, occupancy detection, emergency stop latch or intercom.
+### Phase 3.15 follow-up · Monitoring and interruptions
+
+Both Department water activities now share two local vault views at the outside console. A scripted intercom lets the learner invite a staff member through the open door and request an exit. The learner inspects both views and confirms the room before enabling one sample. Camera B loss, staff presence and latched stops block acquisition. The console and vault stops release locally with a separate reset at the console. Warning signs, optional tones and text track the simulated exposure. The ordinary stop cancels one reading. A fault, door change or loss of the station also clears room confirmation.
+
+The camera views reuse the Three.js scene and sleep when unchanged. Hardware profiling remains open. See [the measurements](PERFORMANCE.md#vault-monitoring). The staff member has a fixed position and scripted replies. Staff navigation remains open. The first assignment is described in 3.16. The simulated room check cannot establish actual occupancy or clinical readiness.
+
+The [current priorities](IMMERSIVE_ROADMAP.md#13-execution-instructions) retain equipment and performance work alongside the first assignment. Mouse lock now resumes after station interactions. A movement key supplies a fresh gesture if the browser declines a lock request after Escape.
 
 ## Verification of the 3.8–3.13 follow-up
 
-The manual equipment round trip, leveling and couch indexing, shared Laboratory setup, signal and charge, reference pairs, field survey, interrupted starts, CSV, reset and earlier ODI and BB activities passed offline browser checks in Chromium with software WebGL 2 and Firefox with CPU rendering. Tests also covered custom interaction keys, the narrow couch view and all three graphics budgets. See [PERFORMANCE.md](PERFORMANCE.md#equipment-rack-and-camera-visibility) for measurements and hardware limitations. Continue with hardware profiling, additional physical accessories, deeper equipment QA and intercom work before staff assignments.
+The manual equipment round trip, leveling and couch indexing, shared Laboratory setup, signal and charge, reference pairs, field survey, interrupted starts, CSV, reset and earlier ODI and BB activities passed offline browser checks in Chromium with software WebGL 2 and Firefox with CPU rendering. Tests also covered custom interaction keys, the narrow couch view and all three graphics budgets. See [PERFORMANCE.md](PERFORMANCE.md#equipment-rack-and-camera-visibility) for measurements and hardware limitations. Continue with hardware profiling, additional physical accessories, deeper equipment QA and further work on the [first staff assignment](IMMERSIVE_ROADMAP.md#13-execution-instructions).
+
+### 3.8–3.13 follow-up · Circulation and equipment practice
+
+The main passage is wider, the vault and adjoining rooms have more floor area and higher ceilings, and both renderers use less edge darkening. Static signs use stroke geometry. Studio still controls brightness and field of view. Storage now opens the full rack for every activity. Manual practice adds undo, redo and adjustable instrument observations.
+
+### 3.16 · First assignment and staff
+
+The Physics office and Department work board offer an optional laser investigation. The therapist reports a discrepancy. The mentor provides the independent reference. Bring the BB from Storage, confirm the exercise setup, record at the console, recenter at the pendant, repeat and return the BB. The local notebook takes a handoff note and offers the other example. Both paths passed in offline Chromium using software WebGL and CPU. Colleagues have fixed locations and optional scripted prompts. Free exploration still starts in the vault.
+
+### 3.17 · Simulation room
+
+The simulated scanner, table and offset phantom share local X, Y and Z translations with a synthetic section viewer. Adjust the slice and table separately. Studio also opens the experiment directly. Both browser builds reproduced the 24 mm sphere at its central plane and retained the centered setup in Laboratory. This is an analytic phantom exercise only.
+
+### 3.18 · Geometric planning room
+
+Compare two manually arranged apertures in a geometric section and transfer a selected light field to the vault. Both distributions reproduced a shared area change from 65.3% to 44.2% when reducing field B’s X2 to 1 cm. The comparison is independent of the simulation phantom and the water logs. It does not create a treatment plan.
+
+### 3.19 · Dosimetry lab and connected workrooms
+
+The manual water assignment connects Storage, the pendant, the delivery console and Dosimetry. The instrument checks, two electrometer readings, reference pair, graph and exports share the existing water model. The equipment assignment keeps a separate set of observations for review. Planning can restore the required open field without losing either comparison field.
+
+The corridor continues past Storage to the four new rooms. The map, signs, floor routes, lighting, scenery, workstation displays and optional colleagues support the same visits on foot. The larger vault keeps the offset maze and external control desk. [Measurements](PERFORMANCE.md#expanded-department) cover doorway visibility, room visits, camera motion and idle behavior.
+
+Browser checks included both distributions in Chromium, the Firefox site with software WebGL and the Firefox standalone build in CPU mode. The optical comparison, 24 mm sphere, two-field overlap and 88% water ratio reproduced the expected examples. The assignment and handoff are optional. No clinical plan, image acquisition or scoring is involved.
+
+Remaining work includes physical integrated-GPU profiling, more varied staff interactions, additional accessories and deeper equipment troubleshooting. The existing scope limits for clinical workflows still apply.

@@ -151,11 +151,12 @@ export function transfer(s,key,action) {
     case 'plug': case 'unplug': tank.detector.connected = action === 'plug'; break
     case 'fill': case 'drain': setFill(s,action === 'fill' ? waterDepth : 0); break
     case 'align': align(s,'water'); break
-    case 'read':
+    case 'read': {
       // Invented observations only. No temperature or pressure correction.
-      if (key === 'thermometer') tank.temperature = 21.4
-      else tank.pressure = 99.8
+      const field = key === 'thermometer' ? 'temperature' : 'pressure'
+      tank[field] = tank.ambient?.[field] ?? environment[field].start
       break
+    }
     default: return false
   }
   return true
@@ -177,4 +178,43 @@ export function assemblyStep(s) {
       !tilted(s) && waterSetup(s).offset > 1e-7)
     return ['Setup','Use Align to move the couch and center the chamber on the beam axis.','pendant']
   return issue ? ['Setup',issue,'pendant'] : null
+}
+
+// Exercise inputs belong to this tank. Readouts remain blank until a learner
+// uses the corresponding instrument, including after a change of conditions.
+export const environment = {
+  temperature:{start:21.4,min:10,max:35},
+  pressure:{start:99.8,min:50,max:110},
+}
+
+export function setCondition(s,key,value) {
+  if (!tankExercise(s) || !Object.hasOwn(environment,key)) return false
+  const tank = s.objects.water, {start,min,max} = environment[key]
+  if (!Number.isFinite(value) || value<min || value>max || !Number.isInteger(value*10)) return false
+  if ((tank.ambient?.[key] ?? start) === value) return false
+  tank.ambient ??= {}
+  tank.ambient[key] = value
+  delete tank[key]
+  return true
+}
+
+// Only equipment sessions can be rolled back. Measurement logs, control
+// room state and the walking pose never enter a snapshot.
+export class KitHistory {
+  past = []
+  future = []
+  clear() {
+    this.past.length = this.future.length = 0
+  }
+  save(current) {
+    this.past.push(structuredClone(current))
+    if (this.past.length > 32) this.past.shift()
+    this.future.length = 0
+  }
+  move(current,redo) {
+    const [from,to] = redo ? [this.future,this.past] : [this.past,this.future]
+    if (!from.length) return
+    to.push(structuredClone(current))
+    return from.pop()
+  }
 }

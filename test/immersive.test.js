@@ -56,7 +56,7 @@ test('Walking cannot cross the near couch, walls or base, even on a large step',
   assert.equal(step(p,s,0,500),'Couch')
   assert.ok(p.z >= 188)
   assert.equal(step(p,s,-600,0),'Wall')
-  assert.ok(p.x>=-366)
+  assert.equal(p.x,-425)
   s.rot = 90
   assert.equal(location(165,0,s),'Couch base')
   assert.equal(measure(s).distance,100)

@@ -51,7 +51,7 @@
           </div>
           <label>Walk speed<select id="walkSpeed"><option value="55">Slow</option><option value="130" selected>Normal</option><option value="225">Fast</option></select></label>
           <label>Eye height (cm)<input id="eyeHeight" type="range" min="130" max="195" value="165"></label>
-          <label>Field of view<input id="walkFov" type="range" min="40" max="90" value="66"></label>
+          <label>Field of view<input id="walkFov" type="range" min="40" max="90" value="72"></label>
           <details id="acoustics">
             <summary>Spatial sound</summary>
             <label>Enable sound<input type="checkbox" id="sound"></label>
@@ -62,6 +62,7 @@
               <button class="border" id="testSound">Test at isocenter</button></div>
             <p id="soundStatus">Muted</p>
           </details>
+          <button class="border" id="studies">Phantom workstations</button>
           <label>Performance<input type="checkbox" id="diagnostics"></label>
           <pre id="stats" hidden></pre>
         </div>
@@ -102,6 +103,7 @@
               <option value="assembly">Assemble water kit</option>
               <option value="water">Water exposure</option>
             </select>
+            <button id="workBoard" class="border">Work board</button>
             <p id="taskHint" role="status"></p>
             <div class="line">
               <button class="border" id="approach">Go to pendant</button>
@@ -138,7 +140,9 @@
             </div>
             <button data-act="saveODI"><b data-icon="notebook"></b>Record ODI</button>
             <button id="waterPreset" hidden>Set up water scan</button>
+            <button id="recenterBB" hidden>BB to iso</button>
             <button id="bbTransfer" hidden></button>
+            <button data-emergency="vault" title="Emergency stop (F8)" hidden>Emergency stop</button>
             <div id="recordStatus" role="status"></div>
           </div>
           <div id="kitPins" hidden></div>
@@ -146,11 +150,20 @@
             <div class="line"><strong id="kitTitle"></strong>
               <button id="leaveKit" aria-label="Leave equipment station" title="Leave station (Esc)"><b data-icon="close"></b></button>
             </div>
+            <button data-emergency="vault" title="Emergency stop (F8)" hidden>Emergency stop</button>
             <p role="status" id="kitHint"></p>
-            <div class="line kitCaption">Inventory <span id="kitCount"></span></div>
+            <div class="line kitCaption"><span id="kitCount"></span>
+              <div><button class="border" id="kitUndo">Undo</button> <button class="border" id="kitRedo">Redo</button></div>
+            </div>
             <div id="kitList"></div>
             <div id="kitLevel" hidden>
               <div id="kitDepth"></div>
+              <details id="environment">
+                <summary>Simulated conditions</summary>
+                <label class="line">Water temperature (°C)<input type="number" data-condition="temperature" step="0.1" required></label>
+                <label class="line">Air pressure (kPa)<input type="number" data-condition="pressure" step="0.1" required></label>
+                <p>Use Read on the thermometer or barometer after changing a value.</p>
+              </details>
               <label class="line">Couch index
                 <select id="railSlot"><option value="free" disabled>Between slots</option><option value="0">Origin · Y 0 cm</option></select>
               </label>
@@ -163,34 +176,72 @@
             <small>Illustrative readings · No environmental correction</small>
           </section>
           <div id="consolePanel" class="surface" role="group" aria-label="Delivery console" hidden>
-            <div class="line"><strong id="stationTitle">Room laser check</strong>
-              <button id="leaveConsole" aria-label="Leave console" title="Leave console (Esc)"><b data-icon="close"></b></button>
+            <div id="watch" hidden>
+              <div class="line"><strong>Vault cameras</strong><span id="feedState">Standby</span></div>
+              <div id="views">
+                <figure><canvas id="cameraA" width="320" height="180" aria-label="Wide view of simulated vault"></canvas><figcaption>A · Vault</figcaption></figure>
+                <figure><canvas id="cameraB" width="320" height="180" aria-label="Opposite view of simulated couch"></canvas><figcaption>B · Couch</figcaption></figure>
+              </div>
+              <div class="row">
+                <button class="border" id="confirmClear">Confirm room clear</button>
+                <button id="cameraFault">Test camera loss</button>
+              </div>
+              <div class="line"><strong>Intercom</strong><small>Simulated</small></div>
+              <div id="transcript" role="status">
+                <span id="request">Control · Standby</span>
+                <span id="reply">Open the door to invite staff.</span>
+              </div>
+              <div class="row">
+                <button class="border" id="intercomCheck">Radio check</button>
+                <button class="border" id="staffCall">Call staff inside</button>
+              </div>
             </div>
-            <div id="laserStation">
-              <div id="consoleViews"></div>
-              <div class="line">Laser to BB <output id="consoleDistance"></output></div>
-              <p id="consoleVector"></p>
-              <button id="consoleRecord">Record laser check</button>
-              <p id="consoleSaved" role="status"></p>
+            <div id="desk">
+              <div id="consoleHeader">
+                <div class="line"><strong id="stationTitle">Room laser check</strong>
+                  <button id="leaveConsole" aria-label="Leave console" title="Leave console (Esc)"><b data-icon="close"></b></button>
+                </div>
+                <div class="line"><span id="consoleLamp" role="status">Beam off</span>
+                  <button data-emergency="console" id="emergencyStop" title="Emergency stop (F8)">Emergency stop</button>
+                </div>
+                <button id="resetStop" class="border" hidden>Reset emergency stop</button>
+              </div>
+              <div id="laserStation">
+                <div id="consoleViews"></div>
+                <div class="line">Laser to BB <output id="consoleDistance"></output></div>
+                <p id="consoleVector"></p>
+                <div id="laserBrief" hidden>
+                  <details><summary>Ask Mira · Therapist</summary><p>The ball looked 5 mm off the cross. I left the room lasers alone. Let’s repeat the reading after you center the ball.</p></details>
+                  <div id="jobReadings"></div><p id="jobNext"></p>
+                </div>
+                <button id="consoleRecord">Record laser check</button>
+                <p id="consoleSaved" role="status"></p>
+              </div>
+              <div class="line"><span id="doorLabel">Access door</span><button class="border" id="consoleDoor"></button></div>
+              <div id="delivery" hidden>
+                <div class="line">Readout<select id="consoleMode" aria-label="Water measurement">
+                  <option value="charge">Electrometer</option><option value="signal">Signal</option>
+                  <option value="pair">Reference pair</option><option value="survey">Field survey</option>
+                </select></div>
+                <label class="line">Cavity depth (cm)<input id="consoleDepth" type="number" step="0.1" min="0" max="30"></label>
+                <label class="line" id="consoleMUrow">Monitor units<input id="consoleMU" type="number" step="1" min="1"></label>
+                <label class="line" id="driftRow" hidden>Output change (%)<input id="consoleDrift" type="number" step="0.1" min="-10" max="10" required></label>
+                <div id="consoleSurvey" hidden></div>
+                <div id="waterGuide" hidden></div>
+                <div id="conditions"></div>
+                <div id="tankMonitor"></div>
+                <div id="equipmentStatus"></div>
+                <p id="exposureStatus" role="status"></p>
+                <div class="row">
+                  <button id="enableBeam" class="border">Enable beam</button>
+                  <button id="startBeam">Start simulated beam</button>
+                </div>
+                <button id="stopBeam" hidden>Stop beam</button>
+                <p id="exposureResult" role="status"></p>
+                <button id="consoleReview" class="border">Review</button>
+              </div>
+              <p>Training model only · No clinical dose or safety validation.</p>
             </div>
-            <div class="line">Access door <button class="border" id="consoleDoor"></button></div>
-            <div id="delivery" hidden>
-              <div class="line">Readout<select id="consoleMode" aria-label="Water measurement">
-                <option value="charge">Electrometer</option><option value="signal">Signal</option>
-                <option value="pair">Reference pair</option><option value="survey">Field survey</option>
-              </select></div>
-              <label class="line">Cavity depth (cm)<input id="consoleDepth" type="number" step="0.1" min="0" max="30"></label>
-              <label class="line" id="consoleMUrow">Monitor units<input id="consoleMU" type="number" step="1" min="1"></label>
-              <label class="line" id="driftRow" hidden>Output change (%)<input id="consoleDrift" type="number" step="0.1" min="-10" max="10" required></label>
-              <div id="consoleSurvey" hidden></div>
-              <div id="conditions"></div>
-              <div id="tankMonitor"></div>
-              <p id="exposureStatus" role="status"></p>
-              <button id="startBeam">Start simulated beam</button>
-              <button id="stopBeam" hidden>Stop beam</button>
-              <p id="exposureResult" role="status"></p>
-            </div>
-            <p>Training model only · No clinical dose or safety validation.</p>
           </div>
         </div>
         <button id="laserWarning" hidden>Laser offsets set · QA</button>

@@ -43,6 +43,7 @@ export function diagnostics(scene, stats, invalidate) {
         stats.calls + (hardware ? ' calls' : ' batches') + ' · ' + stats.triangles + ' triangles',
         stats.visible + ' meshes · ' + stats.geometries + ' geometries',
         stats.textures + ' textures' + (hardware ? ' · ~' + (stats.bytes / 1048576).toFixed(1) + ' MiB GPU*' : ''),
+        ...(stats.feedFrames ? ['Vault cameras · '+stats.feedFrames+' views drawn (CPU)'] : []),
         ...(hardware ? ['* Mesh buffers + depth mask'] : []),
       ].join('\n')
     }

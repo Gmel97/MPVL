@@ -96,3 +96,65 @@ Both rails add one merged mesh with 240 triangles when visible. A second mesh ma
 After a full manual return trip, the previously occupied solid-water bay also contained its case. At 890 × 660, Standard, both browsers reported 76 submitted meshes, 5,540 triangles and 329 geometries for this rack. During 12 scripted cable transfers Chromium software WebGL 2 reported P95 / P99 of 283.3 / 283.3 ms, one texture and about 4.7 MiB for mesh buffers and the optical depth mask. Firefox CPU reported 333.9 / 333.9 ms, zero textures. Both stopped drawing at idle. These runs used different browser engines and do not compare renderer speed.
 
 The optional ventilation loop adds a 32,000-sample mono buffer, approximately 125 KiB before browser overhead. It keeps the audio context running only when requested and visible. Default ventilation is zero and the context suspends between events. Web Audio analyzer checks confirmed a nonzero speaker cue, ventilation and simulated start signal in headless Firefox. Physical playback and perceived balance still require a listening check.
+
+## Vault monitoring
+
+The two 320 × 180 canvases reuse the existing scene and a single CPU raster buffer, including when the main view uses WebGL. The optical mask in the preview is 192 × 192. No extra WebGL context or continuous camera loop is created. Scene changes refresh the pair. Imager motion is sampled at most once per 125 ms with a final update at rest. The cameras suspend outside the water console, behind dialogs and on focus loss. Studio counts individual camera views separately from the main pass.
+
+The Node 24.12.0 benchmark ran before and after the console changes. The last row alternates the two viewpoints with a water setup, open door and staff member. It measures one scene update and traversal per sample. It excludes rasterization.
+
+| Scenario | Meshes before → after | Triangles before → after | Median / P95 after (ms) |
+| --- | ---: | ---: | ---: |
+| Laboratory idle | 315 → 315 | 41,462 → 41,462 | 0.116 / 0.206 |
+| Water assembly | 406 → 406 | 44,498 → 44,498 | 0.124 / 0.221 |
+| Open maze | 395 → 408 | 49,090 → 50,602 | 0.138 / 0.210 |
+| Control | 96 → 98 | 8,408 → 8,600 | 0.028 / 0.033 |
+| Rack after culling | 71 → 71 | 5,468 → 5,468 | 0.180 / 0.229 |
+| Vault cameras | 410 | 48,058 | 0.139 / 0.207 |
+
+Offline headless checks at 900 × 665, Standard, changed the chamber depth 14 times from Control. The operator pass submitted 46 meshes and 6,306 triangles. Studio reported 349 geometries. Firefox software WebGL 2 reported one texture, about 4.5 MiB of mesh buffers and depth mask, and a P95 frame interval of 133 ms. Chromium CPU reported zero textures and 416.7 ms P95. Main and camera frame counts held steady for another 700 ms after idle. Repeated staff and warning transitions reused the same geometry objects in the scene test.
+
+These short runs include scripted input and exclude gaps of 500 ms or more. They cannot predict sustained hardware performance. The buffer estimates exclude CPU preview storage and browser allocations. Integrated GPU timing, total process memory, power and physical speaker balance remain unmeasured.
+
+## Expanded department
+
+Node 24.12.0, Intel i7-8750H, same 60 warmups and 360 measured updates per scenario. The first run included the console and camera changes. The second includes the expanded vault, rooms 04–07 and doorway visibility checks. The corridor scenario moves 6 cm each step. Simulation moves the table. Counts are peak traversal counts before rasterization. Only “rack culled” includes the camera frustum test. Timing varies with machine load.
+
+| Scenario | Meshes after | Triangles after | Earlier median / P95 (ms) | New median / P95 (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| idle | 326 | 42,810 | 0.119 / 0.209 | 0.137 / 0.334 |
+| orbit | 326 | 42,810 | 0.112 / 0.157 | 0.118 / 0.261 |
+| gantry | 326 | 42,810 | 0.115 / 0.250 | 0.117 / 0.149 |
+| collimator | 326 | 42,810 | 0.117 / 0.275 | 0.117 / 0.152 |
+| couch + arms | 326 | 42,810 | 0.110 / 0.155 | 0.118 / 0.152 |
+| MLC | 383 | 36,942 | 0.127 / 0.167 | 0.135 / 0.170 |
+| water | 390 | 43,434 | 0.123 / 0.222 | 0.129 / 0.260 |
+| loaded | 392 | 47,058 | 0.177 / 0.289 | 0.122 / 0.167 |
+| reload | 392 | 47,058 | 0.117 / 0.157 | 0.123 / 0.155 |
+| assembly | 417 | 45,846 | 0.123 / 0.217 | 0.126 / 0.173 |
+| leveling | 417 | 45,850 | 0.186 / 0.372 | 0.155 / 0.254 |
+| detector | 426 | 46,830 | 0.124 / 0.235 | 0.127 / 0.168 |
+| pendant | 326 | 42,810 | 0.150 / 0.292 | 0.148 / 0.227 |
+| maze | 554 | 70,628 | 0.197 / 0.339 | 0.153 / 0.224 |
+| control | 167 | 15,484 | 0.029 / 0.033 | 0.115 / 0.171 |
+| rack | 200 | 18,050 | 0.143 / 0.235 | 0.142 / 0.282 |
+| rack culled | 72 | 4,962 | 0.176 / 0.277 | 0.052 / 0.097 |
+| vault cameras | 423 | 48,584 | 0.145 / 0.233 | 0.131 / 0.269 |
+| corridor | 315 | 45,136 | — | 0.042 / 0.060 |
+| office | 236 | 25,208 | — | 0.033 / 0.064 |
+| simulation | 93 | 16,940 | — | 0.015 / 0.027 |
+| planning | 83 | 10,868 | — | 0.012 / 0.012 |
+| dosimetry | 84 | 11,752 | — | 0.013 / 0.015 |
+
+An intermediate open-maze run traversed 669 meshes and 93,648 triangles. Caching fixed wing matrices and limiting furniture traversal through suite openings reduced that workload. The larger maze still submits more geometry than the earlier build.
+
+Offline headless Chromium, Standard, 900 × 665 viewport, 1170 × 741 settled canvas. Open the vault door, enable Studio diagnostics and use the map to visit 04 through 07 three times. The dosimetry desk view settled at 53 visible meshes, 9,744 triangles and 643 scene geometries on both renderers. Each round stopped drawing at idle for at least another 650 ms. The software WebGL estimate held at 6.4 MiB for uploaded mesh buffers and depth mask with one texture. CPU used no textures.
+
+Reset diagnostics and hold the left arrow in Dosimetry for 3.4 seconds, then release and let the frame settle. Frame intervals include input and settling. CPU motion uses the reduced pixel budget.
+
+| Build and renderer | Frames | Mean (ms) | P95 / P99 (ms) | Final frame CPU draw (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Site, CPU | 64 | 63.8 | 83.3 / 283.4 | 287.6 |
+| Standalone, software WebGL 2 | 32 | 116.7 | 133.4 / 150.0 | 1.0 |
+
+The WebGL estimate reached 6.5 MiB after turning. GPU timing was unavailable. These short software runs measure the headless environment. Physical integrated graphics, sustained frame rates, total memory, power and speaker response remain unmeasured.

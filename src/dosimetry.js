@@ -32,6 +32,14 @@ export function waterBlock(s, setup) {
   return null
 }
 
+export function depthFieldError(s) {
+  if (s.x1 !== -5 || s.x2 !== 5 || s.y1 !== -5 || s.y2 !== 5)
+    return { error: 'In Field, select the 10 × 10 cm jaw preset.' }
+  if (s.leaves.some(([a, b]) => a !== -20 || b !== 20))
+    return { error: 'In Field, choose Retract all under Multileaf collimator.' }
+  return null
+}
+
 // One fixed setup per depth profile. Never extrapolate a different field or SSD.
 export function sample(s, setup) {
   const block = waterBlock(s,setup)
@@ -40,10 +48,8 @@ export function sample(s, setup) {
   if (setup.ssd == null || Math.abs(setup.ssd - 100) > 1e-7)
     return { error: 'Align the water surface to isocenter for 100 cm SSD.' }
   if (s.objects.ruler) return { error: 'Remove the ruler for this exercise.' }
-  if (s.x1 !== -5 || s.x2 !== 5 || s.y1 !== -5 || s.y2 !== 5)
-    return { error: 'In Field, select the 10 × 10 cm jaw preset.' }
-  if (s.leaves.some(([a, b]) => a !== -20 || b !== 20))
-    return { error: 'In Field, choose Retract all under Multileaf collimator.' }
+  const fieldError = depthFieldError(s)
+  if (fieldError) return fieldError
   // Match the 0.1 cm input grid and discard transform roundoff.
   const depth = Math.max(0, Math.round(setup.depth * 10) / 10)
   return { depth, reading: signal(depth) }

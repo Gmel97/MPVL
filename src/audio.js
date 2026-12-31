@@ -51,6 +51,10 @@ export const acoustics = {
   maze:    {delay:.028, mix:.21, air:290},
   hall:    {delay:.035, mix:.12, air:360},
   storage: {delay:.017, mix:.07, air:240},
+  simulation:{delay:.034, mix:.12, air:460},
+  planning:{delay:.017, mix:.06, air:340},
+  dosimetry:{delay:.024, mix:.08, air:380},
+  office:  {delay:.018, mix:.05, air:320},
   control: {delay:.021, mix:.06, air:540},
 }
 
@@ -187,6 +191,11 @@ export function audioPanel() {
     gain.gain.cancelScheduledValues(time)
     gain.gain.setTargetAtTime(level*(shadow ? .12 : test ? .60 : .34),time,.009)
     gain.gain.setTargetAtTime(0,time+(test ? .75 : .10),.035)
+    if (name === 'Intercom' || name === 'Emergency stop') {
+      osc.frequency.setTargetAtTime(name === 'Intercom' ? 740 : 290,time+.18,.01)
+      gain.gain.setTargetAtTime(level*.27,time+.22,.009)
+      gain.gain.setTargetAtTime(0,time+.38,.035)
+    }
     scheduleIdle()
     if (!level) return status('Raise the ' + (group === 'instrumentLevel' ? 'Instruments' : 'Equipment') + ' slider')
     if (direct) return status('Speaker test · direct output')
@@ -219,6 +228,8 @@ export function audioPanel() {
         build('Pump','triangle',96,'motorLevel')
         build('Placement','sine',175,'motorLevel')
         build('Simulated beam on','triangle',535,'instrumentLevel')
+        build('Intercom','sine',610,'instrumentLevel')
+        build('Emergency stop','triangle',380,'instrumentLevel')
         build('Reading','sine',720,'instrumentLevel')
         build('Speaker test','sine',490,'instrumentLevel')
         build('Check','sine',490,'instrumentLevel')
@@ -281,6 +292,8 @@ export function audioPanel() {
       sound(action==='read' ? 'Reading' : 'Placement',pos)
     },
     transfer: action => sound('Placement', ['take','return'].includes(action) ? stations.shelf : new Vector3()),
+    intercom: () => sound('Intercom',stations.console),
+    emergency: where => sound('Emergency stop',where === 'console' ? stations.console : new Vector3(-68,-28,130)),
     beamStart: () => sound('Simulated beam on',stations.console),
     consoleReading: () => sound('Reading',stations.console),
     placement: s => sound('Placement',reference(s,s.active)),

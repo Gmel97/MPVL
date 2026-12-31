@@ -18,7 +18,7 @@ void main() {
   float key = max(0., dot(n, vec3(-.45,.81,.37)));
   float rim = max(0., dot(n, vec3(.7,.44,-.55)));
   float spec = max(0., dot(n, vec3(-.65,.62,.44)));
-  shade = .64 + .115*n.y + .35*key + .27*rim + .26*pow(spec,20.);
+  shade = .70 + .115*n.y + .35*key + .27*rim + .26*pow(spec,20.);
 }`
 
 const fragment = `#version 300 es
@@ -52,7 +52,7 @@ void main() {
   float unit = d/focal;
   float tag = material.w;
   vec2 screen = (gl_FragCoord.xy - viewport*.5)/focal;
-  float light = roomLight * shade * (1. - .42*dot(screen,screen));
+  float light = roomLight * shade * (1. - min(.13,.065*dot(screen,screen)));
   vec2 xz = world.xz;
   if (world.y < floorY + 2.) {
     vec2 local = mat2(yaw.x,yaw.y,-yaw.y,yaw.x)*xz - vec2(0.,114.);
@@ -60,12 +60,14 @@ void main() {
     float b = dot(base*base,vec2(.00006,.0001));
     float c = dot(local,local)*.00026;
     light *= 1. - .54/(1.+b*b) - .56/(1.+c*c) - .14/(1.+dot(local*local,vec2(1.,.1))*.00032);
-    light *= 1. - .18*min(1.,dot(xz,xz)/120000.);
+    light *= 1. - .10*min(1.,dot(xz,xz)/120000.);
     if (tag == 1.) {
       vec2 grid = abs(xz - round(xz/60.)*60.);
-      light *= 1. - .21*max(0.,1.-min(grid.x,grid.y)/(.25+.9*unit));
+      light *= 1. - .095*max(0.,1.-min(grid.x,grid.y)/(.25+.9*unit));
     }
   }
+  if (tag == 6.) light = roomLight;
+  else if (world.y > 148. && world.y < 212.) light += .21*roomLight*smoothstep(148.,185.,world.y);
   vec3 rgb = material.rgb * (tag == 2. ? 1. : light);
   if (tag == 3. || tag == 4.) rgb += vec3(74.,36.,42.)*(tag == 3. ? .56 : .65);
   if (lightOn) {

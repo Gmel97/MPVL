@@ -17,7 +17,7 @@ These sources inform the simulation and lab guide. For redistributed material an
 
 ### Department access and layout
 
-The fictional external-beam area draws on the IAEA’s [Radiotherapy Facilities, Human Health Reports No. 10, §5.3 and Figs. 3–4](https://www-pub.iaea.org/MTCD/Publications/PDF/Pub1645web-46536742.pdf#page=18) for the relationship between treatment room, access maze, nearby equipment storage and external controls. [Safety Reports Series No. 47, §§3.5–3.9](https://www-pub.iaea.org/MTCD/Publications/PDF/Pub1223_web.pdf#page=26) informs the view of the entrance, warning displays, inhibition with an open door, interruption and deliberate restart. The geometry, signs and exercise timing are original illustrations. The software omits real monitoring, communication, shielding and safety systems. It cannot verify a facility design or local regulatory compliance.
+The fictional external-beam area draws on the IAEA’s [Radiotherapy Facilities, Human Health Reports No. 10, §5.3 and Figs. 3–4](https://www-pub.iaea.org/MTCD/Publications/PDF/Pub1645web-46536742.pdf#page=18) for the relationship between treatment room, access maze, nearby equipment storage and external controls. [Safety Reports Series No. 47, §§3.5–3.9](https://www-pub.iaea.org/MTCD/Publications/PDF/Pub1223_web.pdf#page=26) informs the view of the entrance, warning displays, observation of the room, two-way communication, interruption and deliberate restart. MPVL’s two camera poses, intercom script, confirmation button, stop sequence and timing are fictional exercise choices. The software omits real monitoring, communication, shielding and safety systems. It cannot verify a facility design or local regulatory compliance.
 
 ### Exercise models
 
@@ -35,4 +35,8 @@ The room, movement bounds and sound cues are original illustrative design choice
 
 ### Additional synthetic experiments
 
-The fixed environmental readings, field-size multiplier, linear profile edge and example observations are invented for MPVL. Their definitions are in [PHYSICS.md](PHYSICS.md#synthetic-field-survey). No external dataset, protocol values or calibration coefficients were used.
+The configurable environmental readings, field-size multiplier, linear profile edge and example observations are invented for MPVL. Their definitions are in [PHYSICS.md](PHYSICS.md#synthetic-field-survey). No external dataset, protocol values or calibration coefficients were used.
+
+The [geometric sections](PHYSICS.md#geometric-sections) use a sphere-plane intersection. The [light-field comparison](PHYSICS.md#geometric-light-field-comparison) uses the existing source and aperture transforms. Phantom dimensions, grid spacing and examples are original exercise choices. No patient or treatment data are used.
+
+The [two-depth assignment](PHYSICS.md#two-depth-water-assignment) uses the existing synthetic profile, charge per monitor unit and common-output reference example. Its fictional instrument observations and equipment notes contain no patient data or measured calibration values.
