@@ -1551,3 +1551,15 @@ dialog:has(#fieldsView) { width:min(625px,95vw) }
   dialog:has(#roomPanel)::backdrop { backdrop-filter:none; background:none }
   .department:has(#roomPanel) :is(#walkBar,#vaultTask,.stationTarget,#accessStatus) { visibility:hidden }
 }
+
+.extraRound { border-top:1px solid #36485b; padding:12px 0 }
+.extraRound p { margin:5px 0; color:#c3d2e1 }
+#patternSheet textarea { display:block; width:100%; min-height:64px; margin:8px 0 }
+#patternSheet .instrument { width:100%; max-height:310px }
+#patternSheet output { color:var(--mint) }
+#patternControls button, #factorControls button { margin:5px 0; width:100% }
+
+#padSettings { margin:9px 0; line-height:1.45 }
+#padSettings summary { cursor:pointer; color:var(--mint) }
+#padStatus { display:block; font-size:12px; color:#ffdf9c }
+.padFocus { outline:3px solid #ffdf9c !important; outline-offset:1px; scroll-margin:8px }

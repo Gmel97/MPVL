@@ -80,3 +80,13 @@ export function buildCart(root,{group,box,cyl,mesh,batchMarks,phantom}) {
     cart.updateMatrixWorld(true)
   }
 }
+
+// Fixed parking pads avoid blocking doors, staff paths and assisted stops.
+export const parkingPads={
+  storage:{x:1340,z:-605,yaw:0,label:'02 · Storage'},
+  vault:{x:-315,z:68,yaw:Math.PI/2,label:'01 · Vault'},
+}
+export function parkCart(room,pose) {
+  const pad=parkingPads[room]
+  return pad && Math.hypot(pad.x-pose.x,pad.z-pose.z)>80 ? pad : null
+}

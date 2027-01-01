@@ -62,6 +62,21 @@ function workstation(parent,{box,cyl,group,batchMarks,display},{id,color}) {
       }
     }
   }
+  // Mouse, coiled notebook and a task chair tucked under the far monitor.
+  box(desk,steel,544,-45,37,18,1,15)
+  box(desk,ink,544,-43,37,10,4,6,1)
+  box(desk,white,553,-45,-86,28,2,22)
+  for (let i=0;i<6;i++) {
+    box(desk,navy,543+4*i,-43,-96,1,3,3)
+    box(desk,steel,543+4*i,-43,-85,.45,.5,13)
+  }
+  box(desk,navy,511,-83,-45,40,7,45,2)
+  box(desk,color,490,-64,-45,6,49,45,2)
+  cyl(desk,steel,511,-105,-45,4,38)
+  for (const side of [-1,1]) {
+    box(desk,navy,511,-121,-45+side*10,37,4,5)
+    for (const end of [-1,1]) cyl(desk,ink,511+end*16,-125,-45+side*10,4,4,'z')
+  }
   // Keyboard, small instrument and a bench lamp.
   box(desk,navy,544,-45,0,19,3,55)
   for (let i=-2;i<=2;i++) box(desk,steel,544+i*3,-43,0,2,1,51)
@@ -179,16 +194,25 @@ function buildRoom(root,builders,suite,person) {
   } else slats(shell,box,674,0,350)
   box(shell,color,665,titleHeight,0,6,40,308)
   box(shell,wood,225,-32,-258,176,194,46)
+  // The books are fully enclosed when the cabinet is shut. Keep them
+  // out of the wall batches so closed cabinets skip the shelf geometry.
+  const books=group(inside)
+  books.name=suite.id+'-books'
+  for (const side of [-1,1]) {
+    box(shell,wood,225+side*86,-32,-227,4,194,22)
+    box(shell,wood,225,-32+side*95,-227,174,4,22)
+  }
   for (let i=0;i<4;i++) {
     const y = -102+i*46
-    box(shell,navy,225,y,-234,167,40,3)
+    box(books,navy,225,y,-234,167,40,3)
     for (let j=0;j<15;j++) {
       const h = 22+(i*3+j*7)%16
       if (j%6===5) continue
-      box(shell,[steel,white,color,wood][(i+j)%4],149+j*11,y-20+h/2,-229,10,h,11)
-      box(shell,white,149+j*11,y-10,-223,6,3,2)
+      box(books,[steel,white,color,wood][(i+j)%4],149+j*11,y-20+h/2,-229,10,h,11)
+      box(books,white,149+j*11,y-10,-223,6,3,2)
     }
   }
+  batchMarks(books,0)
   batchMarks(shell,0)
   lettering(room,[[sign,-8,132,0,2.6]])
   lettering(inside,[[sign,661,titleHeight,0,3.2]])
@@ -204,7 +228,7 @@ function buildRoom(root,builders,suite,person) {
   const fittings=buildFittings(room,inside,builders,suite)
   // Keep a traveling colleague out of the home room's dimmer cache.
   const colleague = person(contents,builders,staffX(0),staffZ(0),color,-.91,suite.id)
-  return {room,inside,doorway,contents,colleague,update,fittings}
+  return {room,inside,doorway,contents,colleague,update,fittings,books}
 }
 
 export function buildSuites(root,builders,person) {
@@ -225,14 +249,15 @@ export function buildSuites(root,builders,person) {
     // Inside a room all exterior rays must pass through its doorway.
     // Keep the shared floor visible even when the entire court is hidden.
     const here = suiteAt(eye.x,eye.z)
-    const enclosed = here && frustum && !frustum.intersectsBox(rooms[here.index].doorway)
+    const sealed=id=>monitor.routes?.doorFraction(id)===0
+    const enclosed = here && (sealed(here.id) || (frustum && !frustum.intersectsBox(rooms[here.index].doorway)))
     lounge.visible = !enclosed
     if (lounge.visible) clock(monitor.shiftMinutes)
     court.visible = !enclosed && (eye.z < annexStart ||
       (entrance-eye.x)*580 >= (eye.z-annexStart)*(1365-entrance))
     for (let i=0;i<rooms.length;i++) {
       const {u,v} = localAt(suites[i],eye.x,eye.z)
-      const {room,inside,doorway,contents,colleague,update,fittings} = rooms[i]
+      const {room,inside,doorway,contents,colleague,update,fittings,books} = rooms[i]
       const visit=monitor.routes?.visit
       const traveling=visit?.home===room.name
       const parent=traveling ? area : contents
@@ -246,7 +271,8 @@ export function buildSuites(root,builders,person) {
       room.visible = court.visible || here===suites[i]
       if (!room.visible) continue
       fittings(monitor.routes)
-      inside.visible = here===suites[i] || (!monitor.routes?.closed.has(room.name) && (!frustum || frustum.intersectsBox(doorway)))
+      books.visible=!!monitor.routes?.cabinets.has(room.name)
+      inside.visible = here===suites[i] || (!sealed(room.name) && (!frustum || frustum.intersectsBox(doorway)))
       if (!inside.visible) continue
       // Limit furniture to rays that could pass through the 222 cm
       // doorway. The shells also form the perimeter of the court.

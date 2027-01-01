@@ -515,6 +515,13 @@ function scanningRail(water) {
   const loop = new Mesh(new TubeGeometry(path, 24, 0.25, 6), null)
   loop.userData = { c: black }
   cable.add(loop)
+  const outer=new Mesh(new TubeGeometry(new CatmullRomCurve3([
+    [16,34,0],[23,36,1],[26,31,10],[26,30,22],[21,35,26],[18,35,22.5],
+  ].map(p=>new Vector3(...p))),24,.28,6),null)
+  outer.name='outer-cable'
+  outer.userData={c:black}
+  cable.add(outer)
+  for (const z of [4,10]) box(kit,silver,16,35.5,z,1.8,1.8,.65)
   cyl(cable, teal, 18, 35, 22.3, 0.45, 1.6, 'z')
   return s => {
     const { water, chamber } = s.objects
@@ -522,6 +529,8 @@ function scanningRail(water) {
     if (!kit.visible) return
     carriage.visible = !!chamber?.mounted
     cable.visible = carriage.visible && chamber.connected
+    outer.visible=!!chamber?.sideLoop
+    loop.visible=!outer.visible
     lamp.userData.c = cable.visible ? aqua : 0xffae53
     if (!carriage.visible) return
     const height = chamber.h + items.chamber[4] - water.h
@@ -663,6 +672,13 @@ function equipmentModels(root) {
     box(layer, teal, 0, 1 + j * 2, 15, 0.3, 1.8, 0.08)
     return layer
   })
+  const marks=group(slabs)
+  marks.name='field-marks'
+  for (const side of [-5,5]) {
+    box(marks,0xffb133,side,.045,0,.14,.09,10.2)
+    box(marks,0xffb133,0,.045,side,10.2,.09,.14)
+  }
+  batchMarks(marks,0)
   phantom(bb)
   const base = box(water, white, 0, 0.5, 0, 42, 1, 42)
   const updateLevel = levelingHardware(water)
@@ -688,6 +704,8 @@ function equipmentModels(root) {
   batchMarks(ruler, 1)
   return s => {
     const fill = waterFill(s)
+    marks.visible=!!s.objects.slabs?.marked
+    marks.position.y=2*slabCount(s)
     layers.forEach((layer,j)=>{layer.visible=j<slabCount(s)})
     base.scale.y = tankExercise(s) ? 0.55 : 1
     base.position.y = tankFloor - base.scale.y / 2

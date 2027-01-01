@@ -35,6 +35,18 @@
         <button id="grip" hidden title="Move selected equipment" aria-label="Move equipment with arrows or drag"></button>
         <div id="studio" class="surface" hidden>
           <button class="border" id="startShift">Start shift in Physics</button>
+          <details id="padSettings">
+            <summary>Controller · USB gamepad</summary>
+            <label>Enable controller<input id="padEnabled" type="checkbox"></label>
+            <output id="padStatus" aria-live="off">Off</output>
+            <label>Test inputs only<input id="padTest" type="checkbox" autocomplete="off"></label>
+            <small>Move both sticks and press buttons to check the readings. Press ○ to finish testing.</small>
+            <label>Look speed<input id="padSpeed" type="range" min=".5" max="4" value="2" step=".1"></label>
+            <label>Dead zone<input id="padZone" type="range" min=".05" max=".45" value=".18" step=".01"></label>
+            <label>Stick axes<select id="padAxes"><option value="auto">Auto</option><option value="standard">Standard</option><option value="separate">Split triggers</option></select></label>
+            <p>Press a button to connect. Left stick moves, right stick looks. × interacts, ○ backs out, □ crouches, △ opens Map. L1 opens Shift log, R1 approaches, Options toggles Studio.</p>
+            <p>D-pad up/down selects controls, left/right adjusts values. Press × to activate a highlighted button. Use the keyboard for notes.</p>
+          </details>
           <label>Graphics budget<select id="profile">
             <option value="low">Low</option><option value="standard" selected>Standard</option><option value="high">High</option>
           </select></label>
@@ -50,18 +62,17 @@
             <label>Interact <input maxlength="1" value="E"></label>
             <small id="keyStatus" role="status"></small>
           </div>
-          <label>Walk speed<select id="walkSpeed"><option value="55">Slow</option><option value="130" selected>Normal</option><option value="225">Fast</option></select></label>
           <label>Eye height (cm)<input id="eyeHeight" type="range" min="130" max="195" value="165"></label>
           <label>Field of view<input id="walkFov" type="range" min="40" max="90" value="72"></label>
           <details id="acoustics">
             <summary>Spatial sound</summary>
-            <label>Enable sound<input type="checkbox" id="sound"></label>
+            <label>Enable sound<input type="checkbox" id="sound" checked autocomplete="off"></label>
             <label>Equipment<input type="range" id="motorLevel" min="0" max="100" value="45"></label>
             <label>Instruments<input type="range" id="instrumentLevel" min="0" max="100" value="30"></label>
             <label>Ventilation<input type="range" id="airLevel" min="0" max="100" value="0"></label>
             <div class="row"><button class="border" id="speakerTest">Speaker test</button>
               <button class="border" id="testSound">Test at isocenter</button></div>
-            <p id="soundStatus">Muted</p>
+            <p id="soundStatus">Ready · Click or press a key to activate</p>
           </details>
           <button class="border" id="studies">Phantom workstations</button>
           <label>Performance<input type="checkbox" id="diagnostics"></label>
@@ -102,6 +113,10 @@
               <option value="odi">Optical distance</option>
               <option value="bb">BB phantom round trip</option>
               <option value="assembly">Assemble water kit</option>
+              <option value="star">Star shot</option>
+              <option value="fence">Picket fence</option>
+              <option value="coincidence">Light &amp; radiation fields</option>
+              <option value="factors">Output factors</option>
               <option value="wl">Winston–Lutz · Four views</option>
               <option value="water">Water exposure</option>
             </select>
@@ -122,6 +137,7 @@
           <button class="stationTarget" id="pendantTarget" hidden><kbd>E</kbd><span></span></button>
           <button class="stationTarget" id="doorTarget" hidden><kbd>E</kbd><span></span></button>
           <button class="stationTarget" id="shelfTarget" hidden><kbd>E</kbd><span></span></button>
+          <button class="stationTarget near" id="wallKey" hidden><kbd>E</kbd><span></span></button>
           <button class="stationTarget" id="visitorTarget" hidden><kbd>E</kbd><span></span></button>
           <button class="stationTarget" id="staffTarget" hidden><kbd>E</kbd><span></span></button>
           <button class="stationTarget" id="consoleTarget" hidden><kbd>E</kbd><span></span></button>
@@ -147,6 +163,8 @@
               <button data-guide="light" role="switch"><b data-icon="light"></b>Light field</button>
             </div>
             <button data-act="saveODI"><b data-icon="notebook"></b>Record ODI</button>
+            <button id="preparePattern" hidden>Prepare pattern</button>
+            <button id="markField" hidden>Mark light field</button>
             <button id="prepareBall" hidden>Prepare Winston–Lutz</button>
             <button id="waterPreset" hidden>Set up water scan</button>
             <button id="recenterBB" hidden>BB to iso</button>
@@ -165,6 +183,13 @@
               <div><button class="border" id="kitUndo">Undo</button> <button class="border" id="kitRedo">Redo</button></div>
             </div>
             <div id="kitStack"></div>
+            <details id="basePlacement" hidden>
+              <summary>Manual placement · Couch coordinates</summary>
+              <label class="line">Lateral X (cm)<input type="number" data-base="x" step=".1" required></label>
+              <label class="line">Longitudinal Y (cm)<input type="number" data-base="y" step=".1" required></label>
+              <small>Moves the base and mounted components. Align the couch separately. Use Laboratory for rotation.</small>
+            </details>
+            <label class="line" id="leadLine" hidden>Cable routing<select id="leadPath"><option value="0">Rail clips</option><option value="1">Outer loop</option></select></label>
             <div id="kitList"></div>
             <div id="kitLevel" hidden>
               <div id="kitDepth"></div>
@@ -229,6 +254,11 @@
               </div>
               <div class="line"><span id="doorLabel">Access door</span><button class="border" id="consoleDoor"></button></div>
               <div id="delivery" hidden>
+                <div id="patternControls" hidden>
+                  <label class="line">Aperture<select id="patternView"></select></label>
+                  <button id="restoreView">Restore aperture</button>
+                  <button id="inspectPattern" class="border">Inspect composite</button>
+                </div>
                 <div id="ballControls" hidden>
                   <label class="line">Gantry<select id="ballAngle"></select></label>
                   <div id="ballTable" class="gauge"></div>
@@ -255,6 +285,11 @@
                 </div>
                 <button id="stopBeam" hidden>Stop beam</button>
                 <p id="exposureResult" role="status"></p>
+                <div id="factorControls" hidden>
+                  <p id="factorText"></p>
+                  <button class="border" id="nextFactor"></button>
+                  <button id="saveFactors">Save factors to shift</button>
+                </div>
                 <button id="consoleReview" class="border">Review</button>
               </div>
               <p>Training model only · No clinical dose or safety validation.</p>

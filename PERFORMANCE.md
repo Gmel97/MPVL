@@ -244,3 +244,27 @@ For the browser comparison, run the preceding atrium procedure in offline headle
 The new atrium view added 21 visible meshes and 456 triangles. Both renderers returned to 229 visible meshes, 44,120 triangles and 862 total geometries after each tour. The previous build had 783 geometries. Neither build advanced the frame counter during the idle checks. CPU used zero textures. Software WebGL reported one texture and an estimated 7.0 MiB for mesh buffers and the depth mask after each tour, rising to 7.3 MiB after turning.
 
 The software WebGL turn took longer on average. This short test samples different headings at low frame rates. Its final views differed substantially in visible geometry. Use a fixed sequence of camera poses on the target hardware before drawing conclusions about a GPU slowdown. No physical GPU timing, power or process memory measurements were available.
+
+## Optional equipment rounds
+
+Repeated the 27-case scene benchmark before and after adding the room details and skipping hidden cabinet contents. Node 24.12, i7-8750H, 60 warm-up steps and 360 measured steps. Selected results show visible geometry and CPU update times in ms. These runs precede the final controller and audio defaults.
+
+| View | Meshes before → after | Triangles before → after | Median / P95 before | Median / P95 after |
+| --- | ---: | ---: | ---: | ---: |
+| Idle | 332 → 332 | 43,522 → 43,522 | .141 / .280 | .134 / .284 |
+| Manual assembly | 423 → 425 | 46,558 → 46,582 | .133 / .192 | .134 / .192 |
+| Maze | 835 → 841 | 115,532 → 112,532 | .226 / .354 | .232 / .342 |
+| Corridor | 563 → 572 | 78,992 → 76,988 | .100 / .183 | .103 / .168 |
+| Atrium, culled | 252 → 258 | 44,654 → 42,902 | .175 / .352 | .159 / .251 |
+| Office, culled | 68 → 71 | 9,378 → 9,126 | .035 / .055 | .039 / .067 |
+| Cart, culled | 226 → 226 | 42,242 → 40,034 | .173 / .302 | .181 / .301 |
+| Visitor, culled | 273 → 279 | 49,078 → 47,326 | .183 / .322 | .194 / .392 |
+
+Repeated the preceding three-tour browser check. Both builds settled at 262 visible meshes, 43,088 triangles and 910 geometries on each return. Frame counters stayed still for 650 ms at rest. CPU used no textures. Software WebGL used one texture and estimated 7.0 MiB of mesh and depth buffers on return and 7.3 MiB after turning.
+
+| Standard profile | Office walk mean / P95 / P99 (ms) | Atrium turn mean / P95 / P99 (ms) |
+| --- | ---: | ---: |
+| Site CPU | 74.3 / 116.6 / 116.6 | 106.8 / 333.4 / 400.0 |
+| Standalone software WebGL | 206.1 / 283.3 / 283.3 | 220.6 / 283.2 / 283.2 |
+
+The added furnishings increased mesh counts, while several views submitted fewer triangles. Frame times varied by view and renderer. These software runs do not establish a speedup on integrated graphics. Hardware timing, power and process memory remain unmeasured.

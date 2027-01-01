@@ -43,7 +43,7 @@ export function buildFittings(room,inside,{box,group,batchMarks},suite) {
   const cabinet=group(inside)
   cabinet.name=suite.id+'-cabinet'
   for (const sign of [-1,1]) {
-    box(cabinet,white,225+sign*43,-32,-219,85,189,4)
+    box(cabinet,white,225+sign*43,-32,-219,86,189,4)
     box(cabinet,navy,225+sign*8,-19,-215,3,30,5)
     box(cabinet,suite.color,225+sign*43,36,-216,63,7,2)
   }
@@ -68,14 +68,15 @@ export function buildFittings(room,inside,{box,group,batchMarks},suite) {
     if (o.isMesh && o.userData.tag!=='lit') materials.push([o.userData,o.userData.c])
   })
   let dim=false, open=false
-  let shut
+  let previous
   return routes=>{
-    const closed=!!routes?.closed.has(suite.id)
-    if (closed!==shut) {
-      shut=closed
+    const fraction=routes?.doorFraction(suite.id) ?? 1
+    if (fraction!==previous) {
+      previous=fraction
+      const travel=116*fraction*fraction*(3-2*fraction)
       // Slide clear of the jambs on the atrium side of the wall.
       leaves.forEach((leaf,i)=>{
-        leaf.position.set(-13,0,closed?0:(i?116:-116))
+        leaf.position.set(-13,0,i?travel:-travel)
         leaf.updateMatrixWorld(true)
       })
     }
@@ -127,7 +128,7 @@ export function roomPanel(id,routes,eye,modal,refresh) {
     panel.dataset.view=part
     el('roomMessage').textContent=''
     if (part==='door') {
-      if (!routes.toggleDoor(id,eye)) el('roomMessage').textContent='Clear the doorway first.'
+      if (!routes.slide(id,eye)) el('roomMessage').textContent='Clear the doorway first.'
     } else if (!set.delete(id)) set.add(id)
     sync()
   }

@@ -202,7 +202,7 @@ export function audioPanel() {
     if (direct) return status('Speaker test · direct output')
     status(name+' · '+(eye.distanceTo(pos)/100).toFixed(1)+' m'+(shadow?' · muffled':''))
   }
-  enabled.onchange = () => {
+  function activate() {
     if (!enabled.checked) return off()
     try {
       if (!ctx) {
@@ -238,9 +238,20 @@ export function audioPanel() {
       setRoom()
       ventilation()
       listen()
-      sound('Speaker test',new Vector3())
+      note.textContent='Ready'
+      ctx.resume().catch(unavailable)
     } catch (error) { unavailable(error) }
   }
+  // Unlock silently within the first browser activation. Controller
+  // discovery alone may not supply user activation in every browser.
+  function unlock(event) {
+    if (!event.isTrusted || document.hidden) return
+    if (enabled.checked && !ctx) activate()
+    for (const type of gestures) document.removeEventListener(type,unlock,true)
+  }
+  const gestures=['pointerdown','keydown','click']
+  for (const type of gestures) document.addEventListener(type,unlock,true)
+  enabled.onchange=activate
   el('speakerTest').onclick = () => {
     if (enabled.checked) sound('Speaker test',new Vector3())
     else note.textContent = 'Enable sound to test'

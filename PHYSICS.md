@@ -239,3 +239,14 @@ For the vented chamber illustration, kTP = [(T + 273.15) / 293.15] × (101.325 /
 The clean input uses D = 0. The offset example uses +0.030 nC. The table shows (raw − measured dark) × kTP only after the input-off reading exists. Call these signed values A at +200 V, B at −200 V and C at +100 V. The summary displays A/MU, 100 × (|B|/A − 1) and 100 × (1 − C/A). It uses unrounded values.
 
 Only the air-density scaling follows a published relationship. The voltage labels, simplified response ratios, gains and offsets are invented. The exercise omits leakage current over time, equilibration, humidity, recombination physics, dose conversion and clinical recommendations. It leaves the depth curve, charge per MU, PDD and reference pair logs unchanged.
+
+## Optional equipment rounds
+
+The stack top locates the isocenter plane. The pendant aligns it by compensating the selected lateral and longitudinal placement with couch travel. The composite depicts the full geometric aperture on that plane, including parts outside the stack. There is no simulated film response, image analysis or pass threshold.
+
+- **Star shot** records the perpendicular offset of each slit axis. The existing least-squares fit becomes available after all six distinct angles. In hidden set 1 the 60° line moves −4 mm. The resulting fitted center is (−0.67, +1.15) mm and the largest distance to a line is 2.67 mm.
+- **Picket fence** captures 60 tip pairs at each of five picket centers from −80 to +80 mm. For tips a and b in mm and nominal center p, the gap is b − a and the center error is (a + b)/2 − p. The affected pair is 1 + ((17 × set number) mod 60). Set 1 shifts bank A of pair 18 by +1 mm. Its gap changes from 4 to 3 mm and its center error becomes +0.5 mm.
+- **Field coincidence** requires marking the illuminated 10 cm square before acquiring the synthetic radiation outline. Set 1 translates the latter by (0, +1) mm. The two outlines share a plane.
+- **Output factors** use the existing invented survey signal at 100 cm SSD and 5 cm depth. The latest central reading per width is divided by the first centered 10 cm reading in the survey log. The 5, 10, 15 and 20 cm widths give 0.970, 1.000, 1.030 and 1.060 respectively. Off-axis readings do not enter this calculation.
+
+Set numbers reproduce the software examples. All offsets and signal values are fictional. Cable path changes are visual only.

@@ -11,6 +11,7 @@ import { detectorPanel, reviewPairs, syncDetector } from './detectorPanel.js'
 import { maxRise, tilted, tankSlope, vialCenter } from './level.js'
 import { audioPanel } from './audio.js'
 import { positionTool } from './placement.js'
+import { controller } from './gamepad.js'
 import { walkMode } from './walk.js'
 import { diagnostics } from './diagnostics.js'
 import { Vector3 } from 'three'
@@ -279,6 +280,7 @@ const department = departmentMode({
   },
 })
 const report = diagnostics(scene, render.stats, invalidate)
+controller(walk,department)
 $('#lighting').onchange = e => { render.stats.lighting = +e.target.value; invalidate() }
 $('#door').onchange = e => {
   if (!e.target.checked && walk.inDoorway) {
@@ -1582,11 +1584,15 @@ $('#help').onclick = () =>
 <h3>Try the couch pendant</h3>
 <p>Laboratory opens with the camera menu and full controls. Choose Department for a first-person view of the same experiment. Walk up to the couch pendant or select Go to pendant. Click Use pendant or press E. Record the initial optical distance (ODI), then lower the couch 5 cm with the buttons or enter −15 cm for Couch Z. Record again. How does ODI compare with the source-to-axis distance (SAD)?</p>
 <p>Click the close button or press E again to put the pendant down. If the mouse was locked, it locks again when you leave. After Escape, a movement key may be needed to resume mouse look. Open Notes here or under Laboratory → Couch to compare readings and download a CSV. Switching modes keeps your setup and notes. A running scan pauses until you resume it in Laboratory. Temporary QA stations are view-only in Department.</p>
+<h3>USB controller and sound</h3>
+<p>In Studio open Controller, enable it and press a button. The left stick moves and the right stick looks. Use × to interact, ○ to back out, □ to crouch and △ for Map. D-pad up and down highlights controls. Left and right adjust values. L1 opens Shift log, R1 approaches the next stop and Options opens Studio. Sound starts enabled. Click or press a key to activate browser audio.</p>
 <h3>Explore the department</h3>
 <p>Choose BB phantom round trip in the activity list. Follow the maze to the door. Click its prompt or press E to open it, then follow the signs to Storage. Map and Go to offer assisted travel. If stopped at the closed vault door, open it and choose your destination again.</p>
 <p>Take the BB from its shelf and place it using the couch pendant. Compare the ball center with the room lasers at the control console and record the difference in the QA log. The beam stays off. Collect the phantom at the pendant and return it to storage.</p>
 <p>When carrying equipment, look down or open Cart to check the load. With solid water on the couch, use the pendant to add a 2 cm slab at fixed couch height. At the default setup the ODI drops from 100 to 98 cm.</p>
 <p>For Winston–Lutz · Four views, take the BB and choose Prepare Winston–Lutz at the pendant. In Control, close the door, inspect both feeds and confirm room clearance. At each cardinal angle enable and start a separate simulated exposure. Compare the U and V offsets in mm. Review opens the shared QA log.</p>
+<p>For star shot, picket fence or field coincidence, prepare solid water at the pendant. Mark the light field for coincidence. In Control, select each aperture and request a separate exposure. Inspect the composite and save it to your shift. Compare a baseline with a repeatable hidden fault.</p>
+<p>For Output factors, prepare the water setup. At Control, use the suggested square sizes with the chamber centered. Review the ratios to the 10 cm square and save them to the shift.</p>
 <h3>Follow a physics shift</h3>
 <p>Studio → Start shift in Physics opens the office from either mode with staff visits enabled. If stopped at the vault door, open it and repeat the shortcut. In rooms 04–07, use Room controls to try the lights, storage and door. Staff will wait at a closed door. Shift log shows the visitor and lets you recall them.</p>
 <p>At the lounge board, press E and choose Start shift. Review the six tasks, then walk to the next room or select Visit. Department → Shift log shows the same observations. Its clock points to the first unsaved round. Click Talk to or face a colleague and use the indicated interaction key. In workrooms you can ask staff to step over to the equipment. Give them room to walk.</p>
@@ -1608,7 +1614,7 @@ $('#help').onclick = () =>
 <p>Try Test camera loss or Emergency stop during a sample. Restore camera B or release each stop where it was pressed. After releasing all stops, reset at the console. F8 presses the local stop at the console, pendant or couch bench. Check the room again before enabling.</p>
 <p>Opening the door, pressing Stop beam, leaving the console or losing focus interrupts the reading. Nothing restarts automatically. These controls are fictional. MPVL does not model shielding or establish safe clinical procedures.</p>
 <h3>Walk through the vault</h3>
-<p>Choose Walk and use WASD or the step buttons. Drag or use the arrows to look. C toggles crouching. Mouse lock is optional. Press Escape to unlock. Exit walk returns to your orbit view. Studio adjusts eye height, speed, keyboard layout, field of view, illumination, display budget, sound and diagnostics. Movement → Custom accepts six unique letters or digits. The station markers show the current interaction key. Navigation limits are approximate.</p>
+<p>Choose Walk and use WASD or the step buttons. Drag or use the arrows to look. C toggles crouching. Mouse lock is optional. Press Escape to unlock. Exit walk returns to your orbit view. Walking speed is 2.7 m/s. Studio adjusts eye height, keyboard layout, field of view, illumination, display budget, sound and diagnostics. Movement → Custom accepts six unique letters or digits. The station markers show the current interaction key. Navigation limits are approximate.</p>
 <p>In Equipment choose Position in vault. Drag the handle or focus it and press the arrows. Shift steps by 1 cm. Center, rotate and undo changes within the positioning session. Use the numeric controls for height. The vault door and procedural sounds are illustrative.</p>
 <h3>Try a surface setup</h3>
 <p>Reset the lab. The 10 cm stack starts with its top at isocenter. Lower the couch from −10 to −15 cm. ODI should change from 100 to 105 cm. The 10 cm jaw opening projects to 10.5 cm there. Turn off room lasers to inspect the light field.</p>

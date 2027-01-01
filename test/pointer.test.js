@@ -30,6 +30,9 @@ test('Stations borrow mouse lock, preserve drag mode and respect a deliberate re
   t.after(()=>{ delete globalThis.document; delete globalThis.window })
   const walk = walkMode(canvas,initial,()=>{})
   walk.department(true)
+  const {x,z}=walk.pose
+  walk.drive([0,-1],[0,0],.1,2)
+  assert.ok(Math.abs(Math.hypot(walk.pose.x-x,walk.pose.z-z)-27)<1e-8)
   walk.hold('pendant')
   walk.hold('')
   assert.equal(doc.pointerLockElement,null)

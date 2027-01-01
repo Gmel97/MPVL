@@ -271,7 +271,7 @@ Features:
 - WASD movement
 - Mouse-controlled viewing direction
 - Pointer lock with clear exit controls
-- Adjustable movement speed
+- Single walking speed of 270 cm/s at full input, with analog stick control
 - Adjustable simulated eye height
 - Crouching
 - Camera collision detection

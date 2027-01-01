@@ -1,6 +1,6 @@
 // The rack, cart and couch describe one experiment. Only the cart needs
 // additional state. Attached parts live on their existing equipment objects.
-import { align, refHeight, mountChamber, setupTank, tankExercise, waterDepth, waterFill, waterSetup } from './geometry.js'
+import { items, updateMount, align, refHeight, mountChamber, setupTank, tankExercise, waterDepth, waterFill, waterSetup } from './geometry.js'
 import { detectorHome } from './detector.js'
 import { sample } from './dosimetry.js'
 import { tilted } from './level.js'
@@ -217,4 +217,27 @@ export class KitHistory {
     to.push(structuredClone(current))
     return from.pop()
   }
+}
+
+// Local offsets keep the base within the illustrative 52 cm tabletop.
+export function placeBase(s,key,value) {
+  const id=bases.find(k=>s.objects[k])
+  if (!id || !Number.isFinite(value)) return false
+  const base=s.objects[id]
+  if (key==='lead') {
+    if (!s.objects.chamber?.connected || ![0,1].includes(value)) return false
+    s.objects.chamber.sideLoop=!!value
+    return true
+  }
+  if (key!=='x' && key!=='y') return false
+  const [low,high]=placementLimits(id,key)
+  if (value<low || value>high || base.r) return false
+  base[key]=value
+  s.active=id
+  updateMount(s)
+  return true
+}
+export function placementLimits(id,key) {
+  const half=items[id][key==='x'?1:3]/2
+  return key==='x'?[half-26,26-half]:[Math.max(-100,half-166),Math.min(50,62-half)]
 }

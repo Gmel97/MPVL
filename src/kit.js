@@ -1,5 +1,5 @@
 import { Euler, Vector3 } from 'three'
-import { environment, bays, benchActions, kit, rackAction, whereabouts } from './inventory.js'
+import { bases, placementLimits, environment, bays, benchActions, kit, rackAction, whereabouts } from './inventory.js'
 import { couch, equipment, railSlots, tankExercise, waterFill, waterSetup } from './geometry.js'
 import { rackX, wingZ } from './route.js'
 import { maxRise } from './level.js'
@@ -77,6 +77,12 @@ export function kitPanel(run,edit) {
       else field.value = field.defaultValue
     }
   }
+  const positions=panel.querySelectorAll('[data-base]')
+  for (const control of positions) control.onchange=()=>{
+    if (control.validity.valid) edit(control.dataset.base,control.valueAsNumber)
+    else control.value=control.defaultValue
+  }
+  el('leadPath').onchange=e=>edit('lead',+e.target.value)
   const index = el('railSlot')
   for (const [i,z] of railSlots.entries()) index.add(new Option('Slot '+(i+1)+' · Y −'+z+' cm',z))
   index.onchange = () => edit('index',Number(index.value))
@@ -119,6 +125,20 @@ export function kitPanel(run,edit) {
       list.innerHTML = html
       if (focus.dataset.item) list.querySelector('[data-item="'+focus.dataset.item+'"]')?.focus({preventScroll:true})
     }
+    const base=bases.find(k=>s.objects[k])
+    el('basePlacement').hidden=rack || !base
+    if (!rack && base) {
+      for (const field of positions) {
+        const axis=field.dataset.base
+        const [min,max]=placementLimits(base,axis)
+        field.min=min
+        field.max=max
+        field.disabled=!!s.objects[base].r
+        field.value=field.defaultValue=s.objects[base][axis]
+      }
+    }
+    el('leadLine').hidden=rack || !s.objects.chamber?.connected
+    el('leadPath').value=s.objects.chamber?.sideLoop?'1':'0'
     const tank = s.objects.water
     el('kitLevel').hidden = rack || !tankExercise(s)
     if (!el('kitLevel').hidden) {

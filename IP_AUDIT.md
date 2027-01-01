@@ -58,3 +58,7 @@ Rechecked [US11043142B2, independent claims 1, 12 and 19](https://patents.google
 ## Workroom movement and BB projections
 
 Revisited [US11043142B2, claims 1, 12 and 19](https://patents.google.com/patent/US11043142B2/en#claims). The staff visits are triggered by optional apparatus observations. The proposed console exercise uses a physical ball phantom, the existing point projection and four manually requested angles. It records geometric offsets only. There is no virtual patient record, treatment plan, treatment course or assessment of clinical errors. The earlier review limits still apply.
+
+## Department pattern studies and staff routines
+
+Reviewed [US11043142B2, claims 1, 12 and 19](https://patents.google.com/patent/US11043142B2/en#claims) again for these extensions. Optional tasks collect individual synthetic aperture projections, chamber ratios and the learner’s equipment observations. Seeded examples change an apparatus parameter. Staff routines operate on room geometry and exploration time. No patient chart, electronic treatment record, treatment course, plan comparison or trainee scoring is involved. The review limits above still apply.

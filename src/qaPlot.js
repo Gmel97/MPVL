@@ -29,8 +29,8 @@ export function instrument(id, q, result) {
       return line(x - ny * 61, y - nx * 61, x + ny * 61, y + nx * 61,
         angle === q.view ? mint : '#8199b6', angle === q.view ? 2 : 1)
     })
-    return svg(traces.join('') + dot(150 + p.x * 7, 65 - p.y * 7, gold) +
-      label(76, 143, 'Selected axis', mint) + label(216, 143, 'Fitted center', gold))
+    return svg(traces.join('') + (p.lines.length===6 ? dot(150 + p.x * 7, 65 - p.y * 7, gold) : '') +
+      label(76, 143, 'Selected axis', mint) + label(216, 143, p.lines.length===6?'Fitted center':'Fit after 6', gold))
   }
   if (id === 'fence') {
     const strips = p.shots.map(shot => shot.tips.map(([a, b], i) => {
@@ -40,7 +40,7 @@ export function instrument(id, q, result) {
     }).join('')).join('')
     const [a, b] = pairs[q.pair - 1]
     return svg(strips + label(17, 76 - (a + b) * 1.65, q.pair, gold) +
-      label(150, 155, 'Five pickets · selected pair enlarged below') +
+      label(150, 155, p.shots.length+' / 5 pickets · selected pair below') +
       rect(90, 165, 120, 13, grid) +
       line(90 + q.bias * 30, 171, 210, 171, gold, 7) + label(150, 195, 'Gold gap vs 4 mm reference'), 203)
   }

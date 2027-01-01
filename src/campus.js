@@ -34,7 +34,7 @@ export function annexObstacle(x,z,routes) {
     // Overlap the 30 cm atrium perimeter so even sub-centimeter steps cross.
     if (u < -32 || Math.abs(v)>roomSpan/2) continue
     if (u>650 || Math.abs(v)>roomSpan/2-28 || (u<=28 && Math.abs(v)>84)) return 'Wall'
-    if (u<=28 && routes?.closed.has(room.id)) return 'Workroom door closed'
+    if (u<=28 && (routes?.closed.has(room.id) || routes?.sliding?.has(room.id))) return 'Workroom door closed'
     return suiteObstacle(room,u,v,routes)
   }
   if (x<west+30 || x>2495 || z< -1875 || (x<1395 && z< -1295) ||
@@ -51,6 +51,7 @@ function suiteObstacle(room,u,v,routes) {
   if (Math.hypot(u-607,v-218)<58) return 'Planter'
   if (room.id==='simulation' && ((u>282 && u<550 && Math.abs(v)<60) ||
       (u>405 && u<550 && Math.abs(v)<130))) return 'Scanner'
+  if (room.id!=='simulation' && u>460 && Math.abs(v+45)<49) return 'Desk chair'
   if (u>493 && Math.abs(v)<150) return 'Workstation'
   if (v < -202 && u>110 && u<346) return 'Bookcase'
   return ''
@@ -75,12 +76,32 @@ function visitPath(home,t) {
   ]
 }
 export class StaffRoutes {
+  parked = null
   closed = new Set()
   dim = new Set()
   drawers = new Set()
   cabinets = new Set()
   visit = null
   queue = []
+  sliding = new Map()
+  slide(id,eye) {
+    const from=this.doorFraction(id)
+    if (!this.toggleDoor(id,eye)) return false
+    this.sliding.set(id,{fraction:from})
+    return true
+  }
+  doorFraction(id) {
+    return this.sliding.get(id)?.fraction ?? (this.closed.has(id)?0:1)
+  }
+  advanceDoors(time) {
+    for (const [id,motion] of this.sliding) {
+      const dt=Math.max(0,time-(motion.last??time))
+      motion.last=time
+      motion.fraction+=(this.closed.has(id)?-1:1)*dt/520
+      if (dt && (motion.fraction<=0 || motion.fraction>=1)) this.sliding.delete(id)
+    }
+    return !!this.sliding.size
+  }
   toggleDoor(id,eye) {
     if (this.closed.delete(id)) return true
     for (const p of [eye,this.visit]) {
@@ -121,7 +142,8 @@ export class StaffRoutes {
     const x=v.x+dx*(stride/(length||1)), z=v.z+dz*(stride/(length||1))
     v.blocked=''
     if (Math.hypot(x-eye.x,z-eye.z)<55) v.blocked='Waiting for you to step aside'
-    for (const id of this.closed) {
+    for (const {id} of suites) {
+      if (!this.closed.has(id) && !this.sliding.has(id)) continue
       const local=localAt(suiteById[id],x,z)
       if (Math.abs(local.u)<40 && Math.abs(local.v)<120) v.blocked='Waiting at '+suiteById[id].name
     }
@@ -145,9 +167,37 @@ export class StaffRoutes {
     }
     return !v.arrived
   }
+  // Independent errands use time spent exploring the staff wing. No
+  // interval or animation loop is kept alive to wait for the next trip.
+  routines=false
+  elapsed=0
+  nextErrand=15000
+  worker=0
+  advanceRoutine(time) {
+    if (!this.routines) { this.lastTick=null; return }
+    const dt=time-(this.lastTick??time)
+    this.lastTick=time
+    if (dt>0 && dt<500) this.elapsed+=dt
+    const v=this.visit
+    if (v?.routine && v.arrived) {
+      v.arrival??=this.elapsed
+      if (this.elapsed-v.arrival>=12000) this.recall()
+    }
+    if (this.elapsed<this.nextErrand || this.visit || this.trip) return
+    this.send(suites[this.worker].id)
+    this.visit.routine=true
+    this.worker=(this.worker+1)%suites.length
+    this.nextErrand=this.elapsed+60000
+  }
   positions = new Float32Array(suites.length)
   trip = null
   reset() {
+    this.sliding.clear()
+    this.routines=false
+    this.elapsed=this.worker=0
+    this.lastTick=null
+    this.nextErrand=15000
+    this.parked=null
     this.closed.clear()
     this.dim.clear()
     this.drawers.clear()

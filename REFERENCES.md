@@ -50,3 +50,7 @@ The independent replay uses the vented-chamber temperature and pressure relation
 ### Adjustable stack and four-view exercise
 
 The plate-count example uses the existing geometric distance model. The Department BB exercise reuses the Laboratory point projection described in [PHYSICS.md](PHYSICS.md#department-equipment). Plate limits, example offsets, equipment movement and sample timing are original teaching choices. No machine measurements or clinical action limits were added.
+
+### Optional equipment rounds and controller input
+
+The Department exercises reuse the geometric checks and invented field survey documented in [PHYSICS.md](PHYSICS.md#optional-equipment-rounds). The example faults and schedules are original teaching choices. The controller follows the [W3C standard gamepad layout](https://www.w3.org/TR/gamepad/#remapping) and [MDN browser discovery guidance](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API/Using_the_Gamepad_API). [Mozilla’s controller mapping](https://github.com/mozilla-firefox/firefox/blob/main/dom/gamepad/GamepadRemapping.cpp) identifies supported DualShock 4 models. No browser source code is bundled.

@@ -6,11 +6,15 @@ import { staffPosition } from './feeds.js'
 import { kitView } from './kit.js'
 import { pendantMount, pendantPosition } from './pendant.js'
 import { clamp, floor, items, rad } from './geometry.js'
-import { atDoor, approachStop, destination, wingObstacle } from './route.js'
+import { doorX, atDoor, approachStop, destination, wingObstacle } from './route.js'
+
+export const walkSpeed=270 // cm/s at full input
 
 // Renderer X/Z in cm. Conservative footprints include space for the viewer.
 // These are navigation limits only, never clinical collision checks.
 export function location(x, z, s, doorOpen, staffInside = false, routes) {
+  const parked=routes?.parked
+  if (parked && Math.hypot(x-parked.x,z-parked.z)<62) return 'Parked cart'
   if (x > 366 && doorOpen !== undefined) return wingObstacle(x,z,doorOpen,routes)
   if (staffInside && Math.hypot(x-staffPosition[0],z-staffPosition[1]) < 45) return 'Vault staff'
   if (x>366 || x < -426 || z < -345 || z > 540) return 'Wall'
@@ -223,7 +227,7 @@ export function walkMode(canvas, state, invalidate, monitor = {}) {
     const dt = previous ? Math.min(.1,(t-previous)/1000) : 1/60
     previous = t
     const [left,right,forward,back,l,r,u,d] = bindings().map(k=>Number(keys.has(k)))
-    const distance = dt * +$('walkSpeed').value / Math.max(1,Math.hypot(right-left,forward-back))
+    const distance = dt * walkSpeed / Math.max(1,Math.hypot(right-left,forward-back))
     move((right-left)*distance,(forward-back)*distance)
     pose.yaw += (r-l)*dt*1.6
     pose.pitch = clamp(pose.pitch+(u-d)*dt*1.2,-1.42,1.42)
@@ -231,10 +235,16 @@ export function walkMode(canvas, state, invalidate, monitor = {}) {
   }
   function cart() {
     const s=state()
-    return cartPose(pose,(x,z)=>location(x,z,s,door(),staff(),monitor.routes))
+    return monitor.routes?.parked ?? cartPose(pose,(x,z)=>location(x,z,s,door(),staff(),monitor.routes))
   }
   return {
     cart,
+    drive([side,vertical],[yaw,pitch],dt,speed) {
+      if (!active || held) return
+      const distance=dt*walkSpeed
+      move(side*distance,-vertical*distance)
+      look(yaw*speed*dt,pitch*speed*dt*.8)
+    },
     startShift() {
       if (inDepartment) return
       other={...departmentStart(),...approachStop('office',35.5)}
@@ -251,6 +261,10 @@ export function walkMode(canvas, state, invalidate, monitor = {}) {
           pitch:-.14,fov:Math.min(61,76/aspect),department:true}
       }
       if (held === 'rack' || held === 'bench') return kitView(held,state(),canvas.clientWidth,canvas.clientHeight)
+      if (active && inDepartment && !held && monitor.routes?.parked) {
+        const spot=monitor.routes.parked
+        return {...pose,cart:(pose.x<doorX)===(spot.x<doorX)?spot:null}
+      }
       if (active && inDepartment && !held && Object.keys(state().carried).length) {
         const spot=cart()
         if (spot && $('cartContents')) return {...pose,cart:spot,yaw:spot.yaw,
@@ -273,7 +287,10 @@ export function walkMode(canvas, state, invalidate, monitor = {}) {
       // door always uses destination() and its explicit control.
       if (inDepartment && monitor.routes) {
         for (const key of [suiteAt(pose.x,pose.z)?.id,id])
-          if (suiteById[key]) monitor.routes.closed.delete(key)
+          if (suiteById[key]) {
+            monitor.routes.closed.delete(key)
+            monitor.routes.sliding.delete(key)
+          }
       }
       stop()
       Object.assign(pose,spot)

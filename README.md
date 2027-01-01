@@ -51,9 +51,9 @@ Drag to orbit, right-drag to pan and scroll to zoom. For precise changes, type a
 
 Entering Department pauses an automated scan. Resume or stop it in Laboratory. During a paused scan or temporary QA station you can look around the vault, but the pendant stays unavailable. Resetting or reloading clears the notebook. Save a CSV first to keep a copy.
 
-**Storage** opens the full equipment rack in every activity. Browsing keeps your current task. Taking a case starts manual setup. Taking the BB keeps an active manual setup or Winston–Lutz exercise and otherwise selects the BB round trip.
+**Storage** opens the full equipment rack in every activity. Browsing keeps your current task. Taking a case starts manual setup, except that taking solid water keeps the active pattern exercise. Taking the BB keeps an active manual setup or Winston–Lutz exercise and otherwise selects the BB round trip.
 
-When carrying equipment, look down to see the loaded cart or select **Cart** to inspect its contents and bay numbers. The cart follows you, shifts to the side near obstacles and disappears from view in tight spaces and at stations. Use the rack or couch controls to move items.
+When carrying equipment, look down to see the loaded cart or select **Cart** to inspect its contents and bay numbers. The cart follows you, shifts to the side near obstacles and disappears from view in tight spaces and at stations. Use the rack or couch controls to move items. In Storage or the vault, choose **Cart → Park in this room** to leave the load on a fixed parking spot. Step clear of the spot first. Return to that room and choose **Collect cart** before using it elsewhere.
 
 ### Try a physics shift
 
@@ -63,9 +63,9 @@ In **Department**, walk to the board beside the lounge clock or choose **Map →
 
 Open **Department → Shift log** or use **Map → Lounge · Rounds board** and press **E**. The lounge clock points to the earliest round without a saved observation and shows 17:00 once all rounds have entries. Each entry has a room shortcut and an activity. The suggested times are optional. Walk up to Jo, Lea, Eli, Sam or Mira and click **Talk to** for hints. With mouse lock, aim at the person until the interaction key appears on their prompt. In rooms 04–07 you can ask the colleague to walk to the equipment and back. Step aside if you block their path.
 
-- In rooms 04–07, try **Room controls** to dim the lights, open a cabinet or close the door. Physics, Planning and Dosimetry also have a working desk drawer. Step clear of the threshold first. From the atrium, approach a closed door to open it. Map travel opens workroom doors automatically. The vault door always needs a separate action.
+- In rooms 04–07, try **Room controls** to dim the lights, open a cabinet or close the door. Physics, Planning and Dosimetry also have a working desk drawer. Step clear of the threshold first. From the atrium, approach a closed door to open it. Wait for the door to finish sliding before crossing. Just inside a doorway, face the wall switch and press **E** to change the lighting. Map travel opens workroom doors automatically. The vault door always needs a separate action.
 - Try **Talk to Jo → Walk to Simulation room** and follow Jo across the atrium. With automatic visits enabled, saving the first observation for each workroom sends its colleague to the next room in the table, with Dosimetry returning to Physics. The last two rounds have no staff trips. Visits run one at a time while you explore the atrium and workrooms. Staff wait at closed doors.
-- Use **Shift log → Return to home room** to call a visitor back. The clock and skylight follow your saved rounds. Taking a break does not advance them.
+- Use **Shift log → Return to home room** to call a visitor back. Enable **Independent staff rounds while exploring** for optional visits between workrooms even before saving a round. Ask a colleague about equipment QA to choose an extra exercise. The clock and skylight follow your saved rounds. Taking a break does not advance them.
 
 | Round | How to save an observation |
 | --- | --- |
@@ -77,6 +77,16 @@ Open **Department → Shift log** or use **Map → Lounge · Rounds board** and 
 | 15:30 · Control | Measure the field edges, open **Review** and save the 10 cm profile. |
 
 Open **Shift log** again to add equipment notes and **Download handoff · TXT**. Saving replaces only that round’s previous entry. The log is local to this session. Reset and reload clear it. Use fictional equipment observations only.
+
+### Add equipment QA to the shift
+
+At the lounge rounds board or in **Shift log**, scroll to **Equipment QA · Optional**. Choose an exercise. These four entries appear in the text handoff and leave the six scheduled rounds unchanged.
+
+1. For **Star shot**, **Picket fence** or **Field coincidence**, use the existing solid water or take it from Storage bay 08. At the vault pendant choose **Prepare pattern**. Enter the stack position, select **Baseline** or **Hidden fault** and choose **Place and align**. Repeat the same exercise and fault set number to reproduce the offset.
+2. For field coincidence, turn on the light field and choose **Mark light field** before leaving the vault.
+3. Go to **03 · Control**, close the vault door, inspect both simulated views and choose **Confirm room clear**. Select an **Aperture**, then **Enable beam → Start simulated beam**. Repeat separately for each of six star angles, five pickets or the single field outline.
+4. **Inspect composite** shows only completed views. Repeating a view replaces it in the composite and keeps the earlier QA log entry. Try changing **Inspect leaf pair** for a picket fence. After the last view, write an observation and choose **Save to shift**. For a hidden fault, **Reveal setting** shows what changed. **Review** opens the log and CSV.
+5. For **Output factors**, choose **Set up water scan** at the pendant or use an aligned water setup. At Control, sample the central axis at 5 cm depth for 10, 5, 15 and 20 cm square fields. Use the suggested field button and start each sample separately. The first centered 10 cm sample in the shared survey log is the reference. Choose **Save factors to shift**.
 
 ### Investigate a reported laser discrepancy
 
@@ -106,6 +116,8 @@ Choose **Department → BB phantom round trip**. Follow the floor markings on fo
 4. Try a **Couch index** slot. The amber tabs identify the selected position. The chamber follows the tank along the table. **Align** brings it back onto the beam axis without moving the tank relative to the table.
 5. Optional items include the reference detector, ruler, thermometer and barometer. Use **Read** for illustrative temperature and pressure values. Open **Simulated conditions** at the couch to change either input, then take a fresh reading. Changing the fill clears the temperature. **Undo** and **Redo** cover your last 32 equipment actions at the current rack or couch station. Leaving the station clears this history. Neither reading adjusts the synthetic signal. Remove the ruler before sampling.
 6. Stay in this activity and follow steps 2–4 below at the outside console. To pack up, return to the couch using **Map**. Disconnect cables, collect the chamber, detach the reference detector, remove any ruler, drain the tank and collect it. Return the cart contents at the rack.
+
+At the couch, expand **Manual placement · Couch coordinates** to change the base X and Y for an unrotated tank, stack or BB. Mounted parts follow the base. Align separately. With a connected chamber, switch **Cable routing** between **Rail clips** and **Outer loop**. Both changes support **Undo** and **Redo**.
 
 **Laboratory → Equipment** shares the cart and couch. Selecting a carried item in the tray places it directly. Removing it there returns it to storage. Laboratory presets remain available for quick experiments.
 
@@ -356,9 +368,25 @@ Three.js, Lucide, Feather and Inter retain their respective licenses. The build 
 
 Open **Studio** to adjust the graphics budget, change room illumination, slide the door or show rendering diagnostics. The standard budget preserves the original WebGL resolution policy. Low reduces the pixel cap on large screens. See [performance notes](PERFORMANCE.md) for interpretation and hardware limitations.
 
-Choose **Walk** in Laboratory for first-person inspection with the side panel still available. Use WASD or the step buttons to move, drag or use the arrow keys to look and press C to crouch. Optional **Lock mouse** captures the pointer until Escape. **Exit walk** returns to the laboratory camera. Studio offers a ZQSD layout, eye height, speed and field of view. Under **Movement → Custom**, choose six distinct letters or digits for movement, crouch and interaction. The footer and station markers follow the last valid layout. Arrow keys still turn the camera. Reload to restore defaults. Department uses the same movement controls.
+Choose **Walk** in Laboratory for first-person inspection with the side panel still available. Use WASD or the step buttons to move, drag or use the arrow keys to look and press C to crouch. Optional **Lock mouse** captures the pointer until Escape. **Exit walk** returns to the laboratory camera. Walking uses one speed of 2.7 m/s at full input. Studio offers a ZQSD layout, eye height and field of view. Under **Movement → Custom**, choose six distinct letters or digits for movement, crouch and interaction. The footer and station markers follow the last valid layout. Arrow keys still turn the camera. Reload to restore defaults. Department uses the same movement controls.
 
 In **Equipment**, select an item and choose **Position in vault**. Drag the mint handle or focus it and press arrow keys. Shift gives whole-centimeter snapping. **Turn 90°**, **Center**, **Undo** and **Redo** act on the selected item. Use the numeric controls for height or arbitrary angles. When looking along the placement plane, tilt the view or use keys. Finish positioning before changing the setup.
+
+### Use a USB controller
+
+Connect a PS4 controller, focus the lab in your browser and choose **Studio → Controller · USB gamepad → Enable controller**. Press and release a controller button. Look for **Connected**. Select **Test inputs only** to check both sticks and the button labels, then press **○** to end the test. Close Studio and enter Department.
+
+| Control | Action |
+| --- | --- |
+| Left / right stick | Move / look. In a panel the right stick scrolls. |
+| × / ○ | Interact or activate the highlighted button / back |
+| □ / △ | Crouch or stand / map |
+| L1 / R1 | Shift log / approach a station |
+| Options | Toggle Studio |
+| D-pad up / down | Highlight the previous or next control |
+| D-pad left / right | Change a selected value or list option |
+
+Leave **Stick axes** on **Auto** first. If the right stick reads incorrectly, try **Standard** or **Split triggers**. Raise **Dead zone** for drift. **Look speed** changes turning only. Use a keyboard for notes. If the controller stays on **Waiting**, refocus the lab and press another button. Try the local server in [Launch from a terminal](#launch-from-a-terminal) if the browser blocks access from a file.
 
 ## Repeat a troubleshooting exercise
 
@@ -366,6 +394,6 @@ Open **QA → Repeatable QA practice**. Enter a whole set number from 1 to 99999
 
 ## Spatial sound
 
-Open **Studio → Spatial sound** and enable sound to hear a direct speaker test. Compare **Speaker test** with **Test at isocenter** to check distance attenuation. Both use the Instruments slider. Adjust equipment and instrument levels separately. Connect a cable, fill the tank, try the intercom or start a simulated exposure at the console. Short cues and captions follow the equipment state. A closed vault door muffles sounds from the other side. Each room has a different short reflection.
+Sound starts enabled on each page load. Click in the lab or press a key once to let the browser start audio. To check the output, open **Studio → Spatial sound**. Compare **Speaker test** with **Test at isocenter** to check distance attenuation. Both use the Instruments slider. Adjust equipment and instrument levels separately. Connect a cable, fill the tank, try the intercom or start a simulated exposure at the console. Short cues and captions follow the equipment state. A closed vault door muffles sounds from the other side. Each room has a different short reflection.
 
-**Ventilation** adds a quiet filtered room sound. It defaults to zero so audio can suspend between actions. Uncheck **Enable sound** for master mute. Sound starts off on each page load. All sounds and beam indicators are fictional teaching cues.
+**Ventilation** adds a quiet filtered room sound. It defaults to zero so audio can suspend between actions. Uncheck **Enable sound** for master mute. All sounds and beam indicators are fictional teaching cues.

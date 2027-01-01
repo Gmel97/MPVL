@@ -1,4 +1,5 @@
-import { handoff, worldAt, suiteById, staffX, staffZ } from './campus.js'
+import { assignments } from './patternPanel.js'
+import { suites, handoff, worldAt, suiteById, staffX, staffZ } from './campus.js'
 import { Vector3 } from 'three'
 
 const schedule = [
@@ -56,6 +57,7 @@ export class Shift {
   report() {
     return ['MPVL · Synthetic equipment observations',
       ...schedule.map(([id,time,title])=>time+'  '+title+'\n'+(this.records.get(id)??'—')),
+      ...assignments.filter(([id])=>this.records.has(id)).map(([id,title])=>title+'\n'+this.records.get(id)),
       'Shift notes\n'+this.note].join('\n\n')
   }
 }
@@ -74,6 +76,8 @@ export function shiftPanel(log,modal,workspaces,visit,routes,profile) {
         ${next && !log.onHandoff?`<button class="action" id="beginRounds">${completed?'Resume':'Start'} shift</button>
           <p>Stay at the board and enable staff visits. Walk to your first task or choose Visit below.</p>`:''}`:`<p>The clock shows the earliest unsaved round or 17:00 at handoff. Work in any order. Visit a room on foot or open the activity here. At a closed vault door, open it and choose Visit again. Assisted travel opens workroom doors.</p>`}
         <label><input type="checkbox" id="autoVisits" ${log.onHandoff?'checked':''}> Send staff to the next workroom after a first saved room observation</label>
+        <label><input type="checkbox" id="staffRoutines" ${routes.routines?'checked':''}> Independent staff rounds while exploring</label>
+        <p>${routes.routines?'Next departure · '+people[suites[routes.worker].id][0]+' · '+Math.ceil(Math.max(0,routes.nextErrand-routes.elapsed)/1000)+' s of active exploration, once the route is free.':'Optional visits run independently of saved observations.'}</p>
         ${courier?`<p>${people[courier.home][0]} · ${courier.blocked || (courier.returning?'Returning to '+suiteById[courier.home].name:
           (courier.arrived?'Visiting ':'Walking to ')+suiteById[handoff[courier.home]].name)}</p>
           ${courier.returning?'':'<button class="border" id="recallStaff">Return to home room</button>'}`:''}
@@ -83,6 +87,11 @@ export function shiftPanel(log,modal,workspaces,visit,routes,profile) {
           <div class="row"><button class="border" data-visit="${id}">Visit ${id==='profile'?'03':suiteById[shiftRoom(id)].number}</button>
           <button class="border" data-open="${id}">${id==='profile'?'Profile guide':'Open activity'}</button></div></div>
         </article>`).join('')}
+        <h3>Equipment QA · Optional</h3>
+        <p>Prepare each setup at the vault pendant. Take individual readings at Control. Choose Hidden fault during pattern setup for troubleshooting.</p>
+        ${assignments.map(([id,title,hint])=>`<div class="extraRound"><b>${title}</b>
+          <p>${hint}</p><output data-entry="${id}"></output>
+          <button class="border" data-open="${id}">${log.records.has(id)?'Repeat':'Select'} · ${title}</button></div>`).join('')}
         <label>Shift notes · This session<textarea id="shiftNotes" rows="3" maxlength="2000" placeholder="Equipment observations only"></textarea></label>
         <button class="action" id="saveShift">Download handoff · TXT</button>
         <p class="muted">The latest saved observation for each activity stays here until you reset or reload the lab. Times are illustrative.</p>
@@ -90,6 +99,12 @@ export function shiftPanel(log,modal,workspaces,visit,routes,profile) {
     if (el('beginRounds')) el('beginRounds').onclick=()=>{
       log.onHandoff=id=>routes.send(id)
       open(true)
+    }
+    el('staffRoutines').onchange=e=>{
+      routes.routines=e.target.checked
+      routes.lastTick=null
+      if (!routes.routines && routes.visit?.routine) routes.recall()
+      open(board)
     }
     el('autoVisits').onchange=e=>{
       log.onHandoff=e.target.checked ? id=>routes.send(id) : null
@@ -116,9 +131,18 @@ export function shiftPanel(log,modal,workspaces,visit,routes,profile) {
   function talk(room) {
     const [name,role,intro,q1,a1,q2,a2] = people[room]
     const id = room==='control'?'office':room
+    const [task,advice]={
+      office:['star','One slit alone cannot locate the common center. Look for the axis that misses the others.'],
+      simulation:['coincidence','Record the light edges before leaving the room. Compare each direction separately.'],
+      planning:['fence','Compare the gold gap across pairs. Does the same leaf stand out in every picket?'],
+      dosimetry:['factors','Use the same chamber position for each square. The 10 cm reading supplies the denominator.'],
+      control:['coincidence','Inspect the marked outline and the projected edges together. You can repeat a fault with its set number.'],
+    }[room]
     modal(name+' · '+role,`<section class="study staffChat">
       <small>Department · Staff conversation</small>
       <p>${intro}</p>
+      <details><summary>What equipment QA can I try?</summary><p>${advice}</p>
+        <button class="border" id="staffPattern">Select ${assignments.find(([key])=>key===task)[1]}</button></details>
       <output id="staffResult"></output>
       <details><summary>${q1}</summary><p>${a1}</p></details>
       <details><summary>${q2}</summary><p>${a2}</p></details>
@@ -135,6 +159,7 @@ export function shiftPanel(log,modal,workspaces,visit,routes,profile) {
       el('dialog').close()
     }
     if (el('staffMeter')) el('staffMeter').onclick=workspaces.meter
+    el('staffPattern').onclick=workspaces[task]
     el('staffTask').onclick = workspaces[id]
     el('staffShift').onclick = ()=>open()
   }
