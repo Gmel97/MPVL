@@ -8,8 +8,8 @@ import { atDoor, approachStop, destination, wingObstacle } from './route.js'
 
 // Renderer X/Z in cm. Conservative footprints include space for the viewer.
 // These are navigation limits only, never clinical collision checks.
-export function location(x, z, s, doorOpen, staffInside = false) {
-  if (x > 366 && doorOpen !== undefined) return wingObstacle(x,z,doorOpen)
+export function location(x, z, s, doorOpen, staffInside = false, routes) {
+  if (x > 366 && doorOpen !== undefined) return wingObstacle(x,z,doorOpen,routes)
   if (staffInside && Math.hypot(x-staffPosition[0],z-staffPosition[1]) < 45) return 'Vault staff'
   if (x>366 || x < -426 || z < -345 || z > 540) return 'Wall'
   if ((x < -170 && z < -295) || (x > 170 && z > 490)) return 'Storage'
@@ -34,15 +34,15 @@ export function location(x, z, s, doorOpen, staffInside = false) {
   return ''
 }
 
-export function step(p, s, side, forward, doorOpen, staffInside = false) {
+export function step(p, s, side, forward, doorOpen, staffInside = false, routes) {
   const dx = side*Math.cos(p.yaw)+forward*Math.sin(p.yaw)
   const dz = side*Math.sin(p.yaw)-forward*Math.cos(p.yaw)
   const n = Math.max(1, Math.ceil(Math.hypot(dx,dz)/5))
   let blocked = ''
   for (let i=0;i<n;i++) {
-    const x = location(p.x+dx/n,p.z,s,doorOpen,staffInside)
+    const x = location(p.x+dx/n,p.z,s,doorOpen,staffInside,routes)
     if (!x) p.x += dx/n
-    const z = location(p.x,p.z+dz/n,s,doorOpen,staffInside)
+    const z = location(p.x,p.z+dz/n,s,doorOpen,staffInside,routes)
     if (!z) p.z += dz/n
     blocked = x || z
   }
@@ -199,7 +199,7 @@ export function walkMode(canvas, state, invalidate, monitor = {}) {
   document.addEventListener('visibilitychange',loseFocus)
   document.addEventListener('focusin',e=>{ if (e.target.matches?.('input,select')) stop() })
   function move(side, forward) {
-    const obstacle = step(pose,state(),side,forward,door(),staff())
+    const obstacle = step(pose,state(),side,forward,door(),staff(),monitor.routes)
     $('walkInfo').textContent = obstacle || Math.round(pose.y-floor)+' cm · '+pose.fov+'°'
   }
   for (const b of document.querySelectorAll('[data-step]')) b.onclick = () => {
@@ -209,7 +209,7 @@ export function walkMode(canvas, state, invalidate, monitor = {}) {
   }
   function advance(t) {
     if (!active) return false
-    if (location(pose.x,pose.z,state(),door(),staff())) {
+    if (location(pose.x,pose.z,state(),door(),staff(),monitor.routes)) {
       pose.x = -205
       pose.z = 240
       $('walkInfo').textContent = 'Repositioned'

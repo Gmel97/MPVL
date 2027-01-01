@@ -79,7 +79,7 @@ function drawSlice(canvas,s) {
   if (!inside) ctx.fillText('Outside phantom',-125,-99)
 }
 
-export function sectionStudy(s,modal,refresh) {
+export function sectionStudy(s,modal,refresh,shift) {
   const el = id=>document.getElementById(id)
   modal('Simulation · Phantom alignment',`
     <div class="study" id="simulationView">
@@ -92,10 +92,12 @@ export function sectionStudy(s,modal,refresh) {
       <label>Slice Y (mm) <input type="range" min="-90" max="90" step="1" id="sliceY"><output id="sliceLabel"></output></label>
       ${['x','y','z'].map(k=>`<label class="line">Phantom ${k.toUpperCase()} (mm)<input type="number" data-axis="${k}" min="-25" max="25" step="1" required></label>`).join('')}
       <div class="row"><button class="border" id="offsetCase">Offset example</button><button class="action" id="centerSection">Center all</button></div>
+      <button id="logSection" class="border">Save section to shift</button>
       <small>Geometric section · No X-rays or HU</small>
     </div>`)
   const inputs = el('simulationView').querySelectorAll('[data-axis]')
   function paint() {
+    el('logSection').textContent = 'Save section to shift'
     drawSlice(el('sectionView'),s)
     const {inside,radius,diameter} = section(s)
     el('sectionResult').textContent = inside ?
@@ -114,6 +116,12 @@ export function sectionStudy(s,modal,refresh) {
     else paint()
   }
   el('sliceY').oninput = e=>{ s.slice = +e.target.value; paint() }
+  el('logSection').onclick = ()=>{
+    const cut = section(s)
+    shift.save('simulation','XYZ '+[s.x,s.y,s.z].join(' / ')+' mm · Slice Y '+s.slice+' mm · '+
+      (cut.radius?'Sphere Ø '+cut.diameter.toFixed(1)+' mm':cut.inside?'No sphere in slice':'Outside cylinder'))
+    el('logSection').textContent = 'Saved to shift'
+  }
   el('offsetCase').onclick = ()=>move(startOffset())
   el('centerSection').onclick = ()=>move({x:0,y:0,z:0,slice:0})
   paint()

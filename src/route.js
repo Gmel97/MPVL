@@ -52,14 +52,14 @@ export function throughMaze({x,z}) {
   return Math.abs(z-center) <= 85*(1+2*k)
 }
 
-export function wingObstacle(x,z,open) {
+export function wingObstacle(x,z,open,routes) {
   if (x <= mouthX+30) return Math.abs(z-212.5) <= 62 ? '' : 'Maze wall'
   if (x < doorX-39) return z < -193 || z > 281 ? 'Maze wall' : ''
   if (x <= doorX+39) {
     if (!atDoor(x,z)) return 'Wall'
     return open ? '' : 'Vault door closed'
   }
-  if (z < annexStart) return annexObstacle(x,z)
+  if (z < annexStart) return annexObstacle(x,z,routes)
   if (z < annexStart+31 && x>partitionX-28) return 'Wall'
   if (Math.hypot(x-wingX-844,z-wingZ-469)<52) return 'Staff'
   if (x > wingX+1270 || z > wingZ+603) return 'Wall'

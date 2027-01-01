@@ -1,4 +1,6 @@
 import { surveyEdit, surveyPoint, surveyCsv } from './survey.js'
+import { profileRecord } from './survey.js'
+import { Shift } from './shift.js'
 import { surveyReview, surveyPanel, syncSurvey } from './surveyPanel.js'
 import { setCondition, environment, attachDetector, connectCable, placeFromTray, removeFromCouch, setFill, transfer as moveEquipment } from './inventory.js'
 import { laserRecord, transferBB } from './route.js'
@@ -190,11 +192,13 @@ const placement = positionTool(() => s, quick => {
   if (quick) audio.placement(s)
 })
 const walk = walkMode(scene, () => s, invalidate, render.monitor)
+const shift = new Shift()
 const department = departmentMode({
+  shift,
   audio, walk, state: () => savedVault?.state ?? s, pause: () => scanner.pause(), refresh: sync, rebuild: show, notes: odiNotes,
   modal, log:qaLog, review: () => act('logQA'),
   water: {
-    logs:{exposures,pairs:detectorLog},
+    logs:{exposures,pairs:detectorLog,survey:surveyLog},
     exportCharge() { downloadCsv('mpvl-synthetic-charge.csv', exposureCsv(exposureSeries(exposures))) },
     get meter() { return electrometer },
     get mu() { return mu },
@@ -331,6 +335,8 @@ function draw(t) {
   k += clamp(+s.kv - k, -delta, delta)
   let moving = m !== +s.mv || k !== +s.kv
   const walking = walk.advance(t)
+  const staffMoving = department.advanceStaff(t)
+  moving ||= staffMoving
   const start = performance.now()
   const targets = department.cameras
   let ready = !!targets?.[1]
@@ -1342,7 +1348,15 @@ function act(a) {
     recordDepth()
   }
   if (a === 'surveySave' && !scanner.active) recordSurvey()
-  if (a === 'surveyReview') return modal('Profiles &amp; output factors',surveyReview(surveyLog,btn,row))
+  if (a === 'surveyReview') {
+    modal('Profiles &amp; output factors',surveyReview(surveyLog,btn,row))
+    const save = $('#logProfile')
+    if (save) save.onclick = ()=>{
+      shift.save('profile',profileRecord(surveyLog))
+      save.textContent = 'Saved to shift'
+    }
+    return
+  }
   if (a === 'surveyExport') return downloadCsv('mpvl-synthetic-survey.csv',surveyCsv(surveyLog))
   if (a === 'surveyClear') return modal('Clear the field survey?',btn('clearSurveyConfirmed','Clear survey','action'))
   if (a === 'clearSurveyConfirmed') {
@@ -1559,6 +1573,9 @@ $('#help').onclick = () =>
 <h3>Explore the department</h3>
 <p>Choose BB phantom round trip in the activity list. Follow the maze to the door. Click its prompt or press E to open it, then follow the signs to Storage. Map and Go to offer assisted travel. If stopped at a closed door, open it and choose your destination again.</p>
 <p>Take the BB from its shelf and place it using the couch pendant. Compare the ball center with the room lasers at the control console and record the difference in the QA log. The beam stays off. Collect the phantom at the pendant and return it to storage.</p>
+<h3>Follow a physics shift</h3>
+<p>Open Department → Shift log for five optional rounds. Click Talk to or face a colleague and use the indicated interaction key. In workrooms you can ask staff to step over to the equipment. Give them room to walk.</p>
+<p>Hand off the laser comparison, save a section in Simulation and save the field comparison in Planning. Finish the water review and save a profile from Field survey → Review. Download the shift notes before reset or reload.</p>
 <h3>Visit the staff wing</h3>
 <p>Follow the corridor past Storage or select a room on the Map. At 04 · Physics office, choose Start investigation on the Work board. Record the laser mismatch, use BB to iso at the pendant and repeat the measurement. Return the BB and compare the signed offsets before handing off.</p>
 <p>At 05 · Simulation, move the slice to Y = −8 mm to see the full 24 mm sphere in a geometric section. At 06 · Planning, narrow one jaw of field B and compare the overlap. Use in vault copies the selected light field. Restore water field returns the vault to an open 10 × 10 cm field at 0°.</p>
@@ -1567,6 +1584,7 @@ $('#help').onclick = () =>
 <p>Open the storage rack and take the water tank, chamber and cable. Leave with Esc. At the couch, place and fill the tank, mount the chamber, connect the cable and align the surface. Try Tilt and zero both screw rises. Use Undo and Redo while at the rack or bench. For the assignment, attach and plug in the reference detector. Adjust Simulated conditions and use Read on the thermometer and barometer. The synthetic response stays fixed. Leave the vault to take a sample in Control. Disconnect the cable and collect the chamber before packing up the drained tank.</p>
 <h3>Compare water readings</h3>
 <p>Readout → Reference pair needs the optional rim detector and cable. Vary Output change and compare the two channels. Field survey uses 5 cm depth and 100 cm SSD. Record X = 0 at 10 × 10 cm first. Change the square size and sample both sides of the field. Review plots each width separately. Restore X = 0 and 10 × 10 cm for a depth scan.</p>
+<p>Try Set 10 × 10 · Next X to position the couch. Enable and start each sample separately. At X = 0 and ±4.9, ±5.2 and ±5.6 cm, Review gives a 10.50 cm width and a 0.60 cm penumbra on each side.</p>
 <h3>Make a simulated exposure</h3>
 <p>Choose Water exposure. Use the pendant to set up the water scan or keep an existing tank and chamber. Leave the vault and operate the console in Control. With the default field, select Electrometer, 5 cm depth and 100 MU.</p>
 <p>Close the door, inspect both camera views and select Confirm room clear. Choose Enable beam, then Start simulated beam. Review the completed 17.600 nC reading here or in Laboratory. Enable each new point separately.</p>

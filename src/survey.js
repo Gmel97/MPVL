@@ -50,3 +50,38 @@ export function surveyCsv(log) {
     ...surveySeries(log).map(p=>[p.width,p.x.toFixed(1),5,100,p.reading.toFixed(3),p.factor?.toFixed(4)??''].join(','))
   ].join('\r\n')+'\r\n'
 }
+
+// Interpolate outward from the recorded center. Large gaps do not resolve
+// the synthetic ramp. Never extrapolate between fields or across the axis.
+export function profileGauge(log,width) {
+  const samples = new Map(log.filter(p=>p.width===width).map(p=>[p.x,p.reading]))
+  const center = samples.get(0)
+  if (!(center>0)) return null
+  function edge(sign) {
+    const points = [...samples].filter(([x])=>sign*x>=0).sort(([x],[y])=>sign*(x-y))
+    function cross(fraction) {
+      const target = center*fraction
+      for (let i=1;i<points.length;i++) {
+        const [x,a] = points[i-1], [y,b] = points[i]
+        if (b===target) return y
+        if (a>target && b<target && Math.abs(y-x)<=.500001)
+          return x+(target-a)*(y-x)/(b-a)
+      }
+      return null
+    }
+    const mid = cross(.5), inner = cross(.8), outer = cross(.2)
+    return {mid,inner,outer,penumbra:inner==null || outer==null ? null : Math.abs(outer-inner)}
+  }
+  const left = edge(-1), right = edge(1)
+  const span = left.mid==null || right.mid==null ? null : right.mid-left.mid
+  return {left,right,span}
+}
+
+export const profileStops = [0,-4.9,-5.2,-5.6,4.9,5.2,5.6]
+export const nextProfileStop = log=>profileStops.find(x=>!log.some(p=>p.width===10 && p.x===x))
+export function profileRecord(log) {
+  const gauge = profileGauge(log,10)
+  if (gauge?.span==null || gauge.left.penumbra==null || gauge.right.penumbra==null) return ''
+  return '10 × 10 cm · Width '+gauge.span.toFixed(2)+' cm · 80–20% L / R '+
+    gauge.left.penumbra.toFixed(2)+' / '+gauge.right.penumbra.toFixed(2)+' cm'
+}

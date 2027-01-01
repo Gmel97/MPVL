@@ -1,4 +1,4 @@
-import { fieldWidth, surveyPoint, surveySeries, widths } from './survey.js'
+import { profileRecord, profileGauge, fieldWidth, surveyPoint, surveySeries, widths } from './survey.js'
 import { waterSetup } from './geometry.js'
 
 export function surveyControls() {
@@ -44,7 +44,13 @@ export function surveyReview(log,btn,row) {
   const curves = widths.map((w,i)=>{
     const series = points.filter(p=>p.width===w).sort((a,b)=>a.x-b.x)
     if (!series.length) return ''
-    return `<g fill="${colors[i]}"><text x="${30+64*i}" y="14">${w} cm</text>
+    const gauge = profileGauge(series,w)
+    const midpoints = gauge?.span==null ? '' : [gauge.left.mid,gauge.right.mid].map(mid=>{
+      const half = y(series.findLast(p=>p.x===0).reading/2)
+      return '<path d="M'+x(mid)+' '+half+'V122" stroke="currentColor" stroke-dasharray="2 2"/>'+
+        '<circle cx="'+x(mid)+'" cy="'+half+'" r="4" fill="none" stroke="currentColor"/>'
+    }).join('')
+    return `<g fill="${colors[i]}" color="${colors[i]}">${midpoints}<text x="${30+64*i}" y="14">${w} cm</text>
       <polyline fill="none" stroke="${colors[i]}" points="${series.map(p=>x(p.x)+','+y(p.reading)).join(' ')}"/>
       ${series.map(p=>'<circle cx="'+x(p.x)+'" cy="'+y(p.reading)+'" r="2.5"/>').join('')}</g>`
   }).join('')
@@ -54,8 +60,25 @@ export function surveyReview(log,btn,row) {
       ${[-12,-6,0,6,12].map(v=>'<text text-anchor="middle" x="'+x(v)+'" y="137">'+v+'</text>').join('')}
       <text text-anchor="middle" x="150" y="156">Chamber X (cm)</text>${curves}
     </svg>
+    ${gaugePanel(points)}
     ${row(btn('surveyExport','Download CSV'),btn('surveyClear','Clear survey'))}
     <table id="samples"><thead><tr><th>Side (cm)</th><th>X (cm)</th><th>a.u.</th><th>Factor</th></tr></thead><tbody>
     ${points.map(p=>'<tr><td>'+p.width+'</td><td>'+p.x.toFixed(1)+'</td><td>'+p.reading.toFixed(2)+'</td><td>'+(p.factor?.toFixed(4)??'—')+'</td></tr>').join('')}
     </tbody></table>`
+}
+
+function gaugePanel(points) {
+  const value = n=>n==null?'—':n.toFixed(2)
+  const series = widths.filter(w=>points.some(p=>p.width===w))
+  return `<section class="gauge"><strong>Profile gauge · cm</strong>
+    <table><thead><tr><th>Square</th><th>50% L / R</th><th>Width</th><th>80–20% L / R</th></tr></thead>
+    <tbody>${series.map(w=>{
+      const g = profileGauge(points,w)
+      return '<tr><td>'+w+'</td><td>'+value(g?.left.mid)+' / '+value(g?.right.mid)+'</td><td>'+value(g?.span)+
+        '</td><td>'+value(g?.left.penumbra)+' / '+value(g?.right.penumbra)+'</td></tr>'
+    }).join('')}</tbody></table>
+    <p>Measure X = 0 first. Bracket 80%, 50% and 20% of the center signal on each side. Rings mark the paired 50% crossings on the plot. The gauge uses linear interpolation over gaps up to 0.5 cm and the latest reading at each X. A dash means more samples are needed.</p>
+    <p>Try 10 × 10 at X = 0 and ±4.9, ±5.2, ±5.6 cm.</p>
+    ${profileRecord(points)?'<button id="logProfile" class="border">Save 10 cm profile to shift</button>':''}
+  </section>`
 }

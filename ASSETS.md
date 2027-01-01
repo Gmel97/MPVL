@@ -21,3 +21,5 @@ The staff office, colleagues, shelving, lighting, monitors, signs and desk equip
 The scanner ring, table, cross marks, geometric phantom and section display were constructed from original primitives, paths and local drawing commands. No medical images are included.
 
 The workrooms use original three-dimensional desk accessories, adjustable table, daylight panels, blinds and room-specific monitor graphics. Field icons on the desks are decorative. The water charge display reads the local log. The phantom section, two-field map and response graph use browser drawing commands and local numbers. No third-party assets or additional dependencies were added.
+
+colleague.js builds original staff silhouettes from elliptical garment sections, tapered limbs and articulated heads. Eye contact reacts to the visitor’s location during rendered frames. The skyline inserts, linear fixtures, equipment details and analytical floor shading use local geometry and arithmetic. No external model or texture is required.

@@ -205,8 +205,16 @@ The simulation-room phantom is an invented cylinder of radius 100 mm and half-le
 
 ## Geometric light-field comparison
 
-A 30 cm square XZ section at Y = 0 is sampled at 1 mm cell centers. The gold disk has center (3, 0) cm and radius 4 cm. Transform each point into the existing beam frame (u, h, −v) and multiply (u, v) by SAD / (SAD − h) to test the jaw limits and leaf pair at isocenter. Aperture intervals include their lower edge and exclude their upper edge. The percentages count disk samples inside field A, field B or their intersection. A and B each include their overlap. They are resolution-dependent area estimates. They contain no weights, energy deposition, optimization or volumetric dose.
+A 30 cm square XZ section at the selected Y is sampled at 1 mm cell centers. The gold insert defaults to a sphere of radius 4 cm centered at (3, 0, 0) cm. Its adjustable ellipsoid has principal radii a, b, c and center (X₀, 0, Z₀). Rotate its XZ axes by θ about the center. At |Y| < b the section has semiaxes a k and c k where k = √(1 − Y²/b²). The analytic area is π a c k². The 6, 4, 2 cm example at Y = 2 cm gives 9π cm² regardless of rotation. At tangency or outside, area is zero and coverage is undefined.
+
+Use renderer coordinates (X, Z, −Y). Transform each point into the existing beam frame (u, h, −v) and multiply (u, v) by SAD / (SAD − h) to test the jaw limits and leaf pair at isocenter. Aperture intervals include their lower edge and exclude their upper edge. The percentages count insert samples inside field A, field B or their intersection. A and B each include their overlap. They are resolution-dependent area estimates. They contain no weights, energy deposition, optimization or volumetric dose.
 
 ## Two-depth water assignment
 
 The assignment reuses the existing synthetic charge and fixed-detector models. For the required depths of 2 and 5 cm, compute 100 × (Q₅ / MU₅) ÷ (Q₂ / MU₂). The example gives 100 × (17.600 / 100) ÷ (10.000 / 50) = 88%. At 5 cm the separate reference-pair example with +5% common output change gives 231 × 100 / 105 = 220 arbitrary units. Temperature and pressure are illustrative instrument observations. They do not enter either calculation. The full notebook and exports continue to use their existing log conventions.
+
+## Profile gauge
+
+Use the most recent sample at each X for a given square width. Starting from the recorded central signal R, search independently toward decreasing and increasing X. For each level T = 0.8R, 0.5R and 0.2R, use an exact crossing or interpolate between consecutive positions with gap ≤ 0.5 cm. For readings A and B at positions u and v, the crossing is u + (v − u)(T − A)/(B − A). Missing measurements give a blank result. The spacing limit is an exercise choice.
+
+Width is the separation of the two 50% crossings. Each penumbra is the absolute separation of the 80% and 20% crossings on that side. At 5 cm depth the synthetic 10 cm square projects to 10.50 cm. The 1 cm linear ramp places 80% and 20% at absolute distances 4.95 and 5.55 cm. The illustrative penumbra is 0.60 cm. Sampling that straddles the ends of the ramp can bias interpolation. The gauge does not infer unrecorded edges from the model.

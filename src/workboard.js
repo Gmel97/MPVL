@@ -65,7 +65,7 @@ export function comparison(job) {
       '<output>'+vector(job[key])+'</output></div>').join('')+'</div>'
 }
 
-export function workBoard({modal,state,choose,blocked,waterLab}) {
+export function workBoard({modal,state,choose,blocked,waterLab,shift}) {
   let job, last
   function open() {
     const current = job ?? last
@@ -111,6 +111,7 @@ export function workBoard({modal,state,choose,blocked,waterLab}) {
     }
     el('handOff').onclick = () => {
       if (!job.finish(state())) return
+      shift.save('office','Laser − BB (mm) · '+vector(job.before)+' → '+vector(job.after)+'\n'+job.note)
       last = job
       job = null
       open()

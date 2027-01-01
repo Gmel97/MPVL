@@ -1,3 +1,4 @@
+import { lettering } from './signs.js'
 import { landscape } from './interior.js'
 import { buildMaze, buildWing, buildSafety } from './wing.js'
 import { doorX, throughMaze } from './route.js'
@@ -85,9 +86,9 @@ function batchMarks(parent, start) {
     child.traverse(o => {
       if (!o.isMesh) return
       const { c, tag } = o.userData
-      const key = c + (tag ?? "")
+      const key = c + (tag ?? "") + (o.geometry.index ? "i" : "v")
       if (!groups.has(key)) groups.set(key,{c,tag,parts:[]})
-      groups.get(key).parts.push(o.geometry.clone().applyMatrix4(o.matrixWorld))
+      groups.get(key).parts.push(o.geometry.clone().deleteAttribute("uv").applyMatrix4(o.matrixWorld))
     })
     child.removeFromParent()
   }
@@ -139,6 +140,9 @@ function room(root) {
         box(w, 0xe0faff, x, 56, -d + 2.1, 2.8, 136, 0.4, 0, 'lit')
       }
     }
+    // A recessed linear fixture above the wall panels.
+    box(w,dark,0,184,-d+5,1160,10,8)
+    box(w,0xfff3d9,0,181,-d+10,1160,4,3,0,'fixture')
     // High level air return, recessed utility sockets and a cable rail.
     for (const x of [-85,85]) {
       box(w, dark, x, 125, -d+2, 57, 16, 2)
@@ -155,9 +159,15 @@ function room(root) {
         }
         box(w,white,x,-35,-d+31,55,4,60)
         box(w,dark,x,40,-d+4,53,80,6)
-        box(w,0x456471,x,40,-d+9,52,78,5)
+        box(w,0x678a91,x,40,-d+9,52,78,5)
         box(w,silver,x,8,-d+13,24,2,3)
       }
+      for (let j=0;j<6;j++) {
+        const x = -302+j*6
+        box(w,silver,x,-28,-d+36,5,12,19)
+        box(w,j%2 ? teal : dark,x,-26,-d+46,4,5,2)
+      }
+      box(w,0xfff3d9,-255,-2,-d+11,162,2,7,0,'fixture')
       box(w,black,-238,-31,-d+24,9,8,16)
       box(w,dark,-238,-8,-d+19,42,29,4)
       box(w,0x173543,-238,-8,-d+22,39,26,2)
@@ -258,10 +268,19 @@ function accelerator(root) {
     for (let j = 0; j < 10; j++) box(g, gray, s * 40, 96, -47 + j * 2, 0.7, 11, 0.85)
     cyl(g, dark, s * 30, 84, 40, 2, 2, 'z')
   }
-  // Small display elements
-  for (let j = 0; j < 3; j++) {
-    box(g, aqua, -14 + j * 14, 91, 42.9, 8, 1, 0.2, 0, 'lit')
-    box(g, silver, -14 + j * 14, 86, 42.9, 5, 1.1, 0.2)
+  // Live gantry and collimator readouts on the rotating head.
+  const angles = [-10.4,10.4].map(x=>{
+    const dial = group(g,x,80,41)
+    dial.scale.setScalar(1.72)
+    return pendantDisplay(dial)
+  })
+  const labels = group(g,0,0,43.2)
+  labels.rotation.y = half
+  lettering(labels,[['G',0,95,-15,.67],['C',0,95,5,.67]])
+  box(g,gray,0,89,43,.6,12,.5)
+  for (const x of [-19,2]) {
+    box(g,teal,x+10,95,43,6,1,.5,0,'lit')
+    cyl(g,aqua,x+16,92,43,.8,.3,'z',.8,'lit')
   }
   cyl(g, dark, 0, 67, 0, 34, 8, 'y', 38)
   cyl(g, silver, 0, 63, 0, 33, 4)
@@ -319,6 +338,8 @@ function accelerator(root) {
     }),
   )
   function cut(s) {
+    angles[0](s.g)
+    angles[1](s.c)
     col.visible = !s.cut
     for (let o of housing) o.visible = !s.cut
     internals.visible = !!s.cut

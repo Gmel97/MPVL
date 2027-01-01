@@ -40,3 +40,5 @@ The configurable environmental readings, field-size multiplier, linear profile e
 The [geometric sections](PHYSICS.md#geometric-sections) use a sphere-plane intersection. The [light-field comparison](PHYSICS.md#geometric-light-field-comparison) uses the existing source and aperture transforms. Phantom dimensions, grid spacing and examples are original exercise choices. No patient or treatment data are used.
 
 The [two-depth assignment](PHYSICS.md#two-depth-water-assignment) uses the existing synthetic profile, charge per monitor unit and common-output reference example. Its fictional instrument observations and equipment notes contain no patient data or measured calibration values.
+
+The [profile gauge](PHYSICS.md#profile-gauge) uses direct linear interpolation of MPVL’s synthetic samples. The [ellipsoid sections](PHYSICS.md#geometric-light-field-comparison) use analytic geometry and existing aperture conventions. The shift order, times, character exchanges and examples are invented for the project.

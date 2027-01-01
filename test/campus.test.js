@@ -138,3 +138,95 @@ test('Doorway visibility preserves the moving table, lab display and shared vaul
   assert.ok(!visible('17.6'))
   assert.deepEqual(s,before)
 })
+
+import { interiorLight } from '../src/lighting.js'
+test('Staff turn toward visitors on camera changes and contact shading stays local to each suite',()=>{
+  const scene = createVault(), s = initial()
+  const [office] = suites
+  const who = scene.root.getObjectByName('office-contents').children.find(m=>m.userData.lookAtVisitor)
+  const head = who.children[1]
+  scene.update(s,new Vector3(entrance+212,35,office.z+55),0,0,false,true)
+  const first = head.rotation.y
+  scene.update(s,new Vector3(entrance+212,35,office.z-178),0,0,false,true)
+  assert.ok(Math.abs(head.rotation.y-first)>.4)
+  for (const room of suites) {
+    assert.ok(interiorLight(entrance+372,room.z-132)<.8)
+    assert.ok(interiorLight(entrance+72,room.z)>.9)
+  }
+  assert.deepEqual(s,initial())
+})
+
+test('Baked scenery and staff meshes contain finite vertex positions and normals',()=>{
+  createVault().root.traverse(o=>{
+    if (!o.isMesh) return
+    for (const key of Object.keys(o.geometry.attributes))
+      assert.ok(o.geometry.attributes[key].array.every(Number.isFinite),key)
+  })
+})
+
+import { insertDefaults, insertSection } from '../src/phantom.js'
+import { Shift } from '../src/shift.js'
+
+test('Rotated ellipsoid slices preserve area, obey longitudinal clipping and rotate their major axis',()=>{
+  const p = {...insertDefaults(),rx:6,rz:2,angle:90,y:2}
+  const cut = insertSection(p)
+  assert.ok(cut.inside(3,5))
+  assert.ok(!cut.inside(5,0))
+  assert.ok(Math.abs(cut.area-9*Math.PI)<1e-10)
+  const {slots} = fieldDefaults()
+  const result = sampleFields(slots,{...p,y:4})
+  assert.equal(result.both,null)
+  assert.equal(result.section.area,0)
+  assert.ok(result.grid.some(v=>v!==0))
+})
+
+test('Noncentral Y slices select the correct leaf, with divergence and rotation',()=>{
+  const {slots:[a]} = fieldDefaults()
+  a.leaves[34] = [0,0]
+  assert.equal(admits(a)(0,0,2.25),false)
+  assert.equal(admits(a)(0,0,-2.25),true)
+  assert.equal(admits(a)(0,0,4.8),true)
+  assert.equal(admits(a)(0,5,4.8),false)
+  a.c = 90
+  assert.equal(admits(a)(0,0,2.25),true)
+})
+
+test('Shift reports retain independent observations and reset explicitly',()=>{
+  const log = new Shift()
+  log.save('office','First observation')
+  log.save('planning','Second observation')
+  log.note = '<text>'
+  assert.match(log.report(),/First observation[\s\S]*Second observation[\s\S]*<text>/)
+  log.reset()
+  assert.doesNotMatch(log.report(),/First observation|Second observation|<text>/)
+})
+
+import { StaffRoutes, staffX, staffZ } from '../src/campus.js'
+import { speaker } from '../src/shift.js'
+
+test('Staff stop for the viewer, remain in their own suite, and take their prompt and collision with them',()=>{
+  const s = initial(), routes = new StaffRoutes()
+  const view = (id,t)=>({x:entrance+staffX(t),z:suites.find(r=>r.id===id).z+staffZ(t)})
+  for (const {id,z} of suites) {
+    const p = {x:entrance+208,z}, block = view(id,.8)
+    routes.start(id)
+    assert.equal(routes.advance('hall',p,0),false)
+    for (let i=0;i<35;i++) routes.advance(id,block,i*100)
+    const t = routes.position(id)
+    assert.ok(t>0 && t<.5)
+    assert.ok(Math.hypot(block.x-view(id,t).x,block.z-view(id,t).z)>=55)
+    for (let i=35;i<65;i++) routes.advance(id,p,i*100)
+    assert.equal(routes.trip,null)
+    assert.equal(routes.position(id),1)
+    const mark = speaker(id,routes).point
+    assert.deepEqual([mark.x,mark.z],[view(id,1).x,view(id,1).z])
+    assert.equal(location(mark.x,mark.z,s,true,false,routes),'Staff')
+    assert.equal(location(view(id,0).x,view(id,0).z,s,true,false,routes),'')
+    routes.start(id)
+    for (let i=65;i<95;i++) routes.advance(id,p,i*100)
+    assert.equal(routes.position(id),0)
+  }
+  routes.start('vault')
+  assert.equal(routes.trip,null)
+  assert.deepEqual(s,initial())
+})

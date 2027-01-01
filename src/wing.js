@@ -1,3 +1,4 @@
+import { colleague } from './colleague.js'
 import { annexStart, entrance, suiteAt, west } from './campus.js'
 import { buildSuites } from './suites.js'
 // Original procedural scenery. Dimensions and travel coordinates in route.js
@@ -25,7 +26,8 @@ export function buildWing(root, builders) {
   const shell = group(wing)
   box(shell,0xe5efef,855,202,110.5,900,8,1051)
   const extension = buildSuites(root,builders,colleague)
-  colleague(wing,builders,844,469,0x576da6,-2.85)
+  const therapist = colleague(wing,builders,844,469,0x576da6,-2.85)
+  const visitor = new Vector3()
   box(shell,wall,1085,35,-415,680,330,8)
   box(shell,0x95b8ba,1085,-89,-415,680,81,12)
   for (const z of [636]) {
@@ -235,6 +237,7 @@ export function buildWing(root, builders) {
     wing.visible = !room || eye.x <= entrance ||
       (eye.x-entrance)*(annexStart-jamb) <= (jamb-eye.z)*(entrance-west)
     if (!wing.visible) return
+    therapist.userData.lookAtVisitor(visitor.copy(eye).sub(wing.position))
     for (const key in cases) cases[key].visible = whereabouts(s,key) === 'shelf'
     lamp.userData.c = open ? amber : mint
     beam.userData.c = monitor.beamOn ? 0xff4839 : monitor.enabled ? amber : trim
@@ -381,41 +384,4 @@ export function buildSafety(vault,{group,box,cyl,mesh,batchMarks}) {
       light.userData.c = on.visible ? 0xff4839 : mint
     }
   }
-}
-
-function colleague(parent,{group,box,cyl,mesh,batchMarks},x,z,scrubs,yaw=-.91,role) {
-  const assistant = group(parent)
-  const fabric = role==='office' ? navy : 0x1b6e81
-  const skin = {planning:0x865941,office:0xc68d6d,dosimetry:0xe4ae81}[role] ?? 0xb77b5a
-  const hair = {office:0x64636a,dosimetry:0x79492e}[role] ?? 0x33272c
-  for (const side of [-1,1]) {
-    const x = side*10
-    box(assistant,white,x,5,4,15,10,26,3)
-    box(assistant,fabric,x,47,0,17,80,19,4)
-    box(assistant,scrubs,side*23,128,0,15,24,21,4).rotation.z = side*.13
-    cyl(assistant,skin,side*26,100,1,5,36,'y',6)
-    mesh(assistant,'sphere',[5,10,8],skin,side*26,80,1).scale.y = 1.6
-  }
-  box(assistant,scrubs,0,109,0,40,63,25,5)
-  cyl(assistant,skin,0,142,0,7,10)
-  mesh(assistant,'sphere',[11,16,12],skin,0,158,1).scale.set(1,1.25,1.04)
-  mesh(assistant,'sphere',[11.4,16,10],hair,0,163,-1)
-  if (role==='simulation' || role==='dosimetry')
-    mesh(assistant,'sphere',[7.5,12,8],hair,0,170,-9)
-  if (role==='office' || role==='planning') {
-    box(assistant,ink,0,163,12,19,.88,1)
-    for (const side of [-1,1]) {
-      for (const dx of [1,9]) box(assistant,ink,side*dx,161,12,.75,4,1)
-      box(assistant,ink,side*5,159,12,8,.75,1)
-    }
-  }
-  box(assistant,white,0,155,11,17,10,4,1)
-  for (const side of [-1,1]) box(assistant,ink,side*4,162,11.1,2,1.5,1)
-  box(assistant,white,-9,121,13,8,11,1,.3)
-  box(assistant,amber,-9,124,14,8,3,1)
-  batchMarks(assistant,0)
-  assistant.position.set(x,floor,z)
-  assistant.rotation.y = yaw
-
-  return assistant
 }

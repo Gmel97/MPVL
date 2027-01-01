@@ -169,3 +169,25 @@ The corridor continues past Storage to the four new rooms. The map, signs, floor
 Browser checks included both distributions in Chromium, the Firefox site with software WebGL and the Firefox standalone build in CPU mode. The optical comparison, 24 mm sphere, two-field overlap and 88% water ratio reproduced the expected examples. The assignment and handoff are optional. No clinical plan, image acquisition or scoring is involved.
 
 Remaining work includes physical integrated-GPU profiling, more varied staff interactions, additional accessories and deeper equipment troubleshooting. The existing scope limits for clinical workflows still apply.
+
+## Physics shift and Phase 4A geometry
+
+### Visuals and performance · 3.8–3.10
+
+The vault head now shows live gantry and collimator angles. Daylight panels, linear lights, work surfaces and floor shading use original procedural details. Both renderers track furniture and staff contact shadows. See [the performance measurements](PERFORMANCE.md#physics-shift).
+
+### Staff and workday · 3.16–3.19
+
+The optional shift log links five rounds with assisted travel, direct activity access, local observations and text handoff. Jo, Mira, Lea, Eli and Sam offer scripted conversations. Staff in rooms 04–07 can make a short trip between two positions in their own room. They stop for the viewer. Interactions in Control and the vault occupancy exercise remain separate.
+
+### Equipment and procedures · 3.11–3.12
+
+The profile gauge estimates field width and both penumbras from saved readings. Guided X positions move the couch, with a fresh manual acquisition required for each position. The shift saves separate observations for laser QA, sphere inspection, field projection, chamber response and field edges.
+
+### Phase 4A · Manual phantom study
+
+Planning now supports ellipsoid dimensions, transverse offset, rotation, an adjustable section plane, a rotatable jaw wireframe and individual leaf-pair editing. Both the section and the vault copy respect the same field geometry. Only the selected aperture and machine angles can be transferred. The study uses ideal geometric projections and has no patient data or dose engine.
+
+### Remaining work
+
+Profile the expanded department on integrated hardware. Consider additional equipment accessories, wider staff routes with obstruction checks, more independent apparatus investigations and further geometric visualizations. Keep the Phase 4B and Phase 5 deferrals in AGENTS.md.

@@ -103,7 +103,8 @@
               <option value="assembly">Assemble water kit</option>
               <option value="water">Water exposure</option>
             </select>
-            <button id="workBoard" class="border">Work board</button>
+            <div class="shiftLinks"><button id="workBoard" class="border">Work board</button>
+              <button id="shiftLog" class="border">Shift log</button></div>
             <p id="taskHint" role="status"></p>
             <div class="line">
               <button class="border" id="approach">Go to pendant</button>
@@ -117,6 +118,7 @@
           <button class="stationTarget" id="pendantTarget" hidden><kbd>E</kbd><span></span></button>
           <button class="stationTarget" id="doorTarget" hidden><kbd>E</kbd><span></span></button>
           <button class="stationTarget" id="shelfTarget" hidden><kbd>E</kbd><span></span></button>
+          <button class="stationTarget" id="staffTarget" hidden><kbd>E</kbd><span></span></button>
           <button class="stationTarget" id="consoleTarget" hidden><kbd>E</kbd><span></span></button>
           <div id="pendant" hidden role="group" aria-label="Couch pendant">
             <div class="line">
@@ -227,6 +229,7 @@
                 <label class="line" id="consoleMUrow">Monitor units<input id="consoleMU" type="number" step="1" min="1"></label>
                 <label class="line" id="driftRow" hidden>Output change (%)<input id="consoleDrift" type="number" step="0.1" min="-10" max="10" required></label>
                 <div id="consoleSurvey" hidden></div>
+                <button id="nextProfile" class="border" hidden></button>
                 <div id="waterGuide" hidden></div>
                 <div id="conditions"></div>
                 <div id="tankMonitor"></div>

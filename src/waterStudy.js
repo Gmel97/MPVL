@@ -80,7 +80,7 @@ function plot(canvas,rows) {
   }
 }
 
-export function waterStudy(study,modal,s,water,choose) {
+export function waterStudy(study,modal,s,water,shift,choose) {
   const {peak,deep,pair} = study.points
   const {exposures,pairs} = water.logs
   const rows = exposureSeries(exposures)
@@ -122,6 +122,8 @@ export function waterStudy(study,modal,s,water,choose) {
   }
   el('waterJob').onclick = ()=>{
     if (study.active && study.ready) {
+      const point = p=>p.depth+' cm · '+fmt(p.charge,3)+' nC / '+p.mu+' MU · '+fmt(p.temperature)+' °C · '+fmt(p.pressure)+' kPa'
+      shift.save('dosimetry',[point(peak),point(deep),'5 / 2 cm · '+fmt(study.pdd)+'% · '+pairText(pair)].join('\n'))
       study.active = false
       el('dialog').close()
       return

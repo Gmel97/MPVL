@@ -158,3 +158,29 @@ Reset diagnostics and hold the left arrow in Dosimetry for 3.4 seconds, then rel
 | Standalone, software WebGL 2 | 32 | 116.7 | 133.4 / 150.0 | 1.0 |
 
 The WebGL estimate reached 6.5 MiB after turning. GPU timing was unavailable. These short software runs measure the headless environment. Physical integrated graphics, sustained frame rates, total memory, power and speaker response remain unmeasured.
+
+## Physics shift
+
+Node 24.12.0 on the Intel i7-8750H environment, all 23 benchmark scenarios. The earlier column uses the expanded department baseline above. These are scene updates with traversal. The room cases include stationary colleagues. They exclude browser rasterization and are subject to timing variation.
+
+| Scenario | Meshes before → after | Triangles after | New median / P95 ms |
+| --- | ---: | ---: | ---: |
+| Laboratory idle | 326 → 332 | 43,522 | 0.126 / 0.251 |
+| Water assembly | 417 → 423 | 46,558 | 0.131 / 0.244 |
+| Maze | 554 → 582 | 73,932 | 0.183 / 0.297 |
+| Control | 167 → 179 | 16,996 | 0.030 / 0.070 |
+| Rack after culling | 72 → 72 | 4,962 | 0.061 / 0.114 |
+| Corridor | 315 → 365 | 50,908 | 0.056 / 0.149 |
+| Office | 236 → 266 | 28,832 | 0.047 / 0.069 |
+| Simulation | 93 → 107 | 18,728 | 0.022 / 0.029 |
+| Planning | 83 → 102 | 12,980 | 0.020 / 0.028 |
+| Dosimetry | 84 → 100 | 13,732 | 0.020 / 0.051 |
+
+Studio diagnostics in offline headless Chromium, Standard at 900 × 665, measured a requested staff walk in Physics and a 3.4 second left turn in Dosimetry. Between them, three map tours through rooms 04–07 each settled at 67 submitted meshes and 11,448 triangles in Dosimetry. Studio counted 738 geometries including hidden objects. The frame count stayed unchanged for 650 ms after each idle indication. The software WebGL estimate stayed at 6.5 MiB after the tours with one texture. CPU used no textures.
+
+| Action | Site CPU mean / P95 / P99 ms | Standalone software WebGL mean / P95 / P99 ms |
+| --- | ---: | ---: |
+| Staff walk | 71.0 / 83.4 / 116.6 | 143.0 / 183.4 / 183.4 |
+| Turn | 71.0 / 83.4 / 299.9 | 124.7 / 149.9 / 150.1 |
+
+The added detail costs geometry and the WebGL turn took longer than the previous software run. The samples are short and include settling. Physical GPU timing, sustained hardware performance, process memory and power remain unverified.

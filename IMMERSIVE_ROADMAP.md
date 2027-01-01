@@ -9,7 +9,7 @@ Build one browser-based medical physics simulator with two equally supported way
 
 A learner might spend five minutes investigating a laser offset in the lab or follow a morning QA assignment from the physics office to the vault and back. Both use the same instruments, physics and measurement history.
 
-The current build supports both modes. Department starts in the vault. The access maze leads to the staff corridor, equipment store, control room, physics office, simulation room, planning room and dosimetry lab. The work board offers laser and water assignments. Staff have fixed positions and optional dialogue. See [ROADMAP.md](ROADMAP.md) for implemented work.
+The current build supports both modes. Department starts in the vault. The access maze leads to the staff corridor, equipment store, control room, physics office, simulation room, planning room and dosimetry lab. The work board offers laser and water assignments. The shift log connects five optional rounds. Workroom staff offer scripted conversations and short walks to the equipment. See [ROADMAP.md](ROADMAP.md) for implemented work.
 
 ## 2. Before implementation
 
@@ -676,7 +676,7 @@ Initial work on Phases 3.8–3.19 is recorded in [ROADMAP.md](ROADMAP.md). Conti
 1. **3.8–3.10 and 3.13** — Measure the longer corridor, the open maze and console views on integrated graphics. Check narrow layouts, sightlines while walking, keyboard access and room acoustics.
 2. **3.11–3.12** — Extend equipment practice beyond the nine storage bays. Preserve manual positioning, instrument observations, independent logs and the physical setup checks.
 3. **3.14–3.15** — Preserve both modes and the external console. Repeat the camera, staff, door, stop and interruption tests when changing room geometry or the acquisition path.
-4. **3.16** — The laser investigation has two setups, fictional colleagues, optional dialogue and a local handoff. Staff stand at fixed positions. Consider additional unscored equipment assignments and movement only after checking performance and occupancy behavior.
+4. **3.16** — The laser investigation has two setups, fictional colleagues, optional dialogue and a local handoff. Keep the shift log optional. Staff can step between two workroom positions. Check obstructions, idle behavior and the separate vault occupancy state before extending their routes.
 5. **3.17–3.19** — Exercise the phantom table and sections, compare manually shaped fields, then restore the vault field and complete the water assignment. Keep phantom geometry separate from patient workflows. Preserve readings across rooms and renderer changes.
 
 For each milestone, review the existing architecture and performance baseline, identify reusable controls and scientific functions, implement the smallest complete activity, run the checks in Section 11 and update the documentation. Reprofile after changes to room loading, displays or character behavior.

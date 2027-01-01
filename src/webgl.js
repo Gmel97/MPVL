@@ -1,3 +1,4 @@
+import { indoorShader } from './lighting.js'
 // WebGL 2 consumes the same Three.js meshes and transforms as the software renderer.
 // No scene pixels are read back. The only offscreen pass masks the optical field.
 import { inView } from './display.js'
@@ -37,6 +38,7 @@ uniform vec2 viewport, yaw;
 uniform float focal, sad, floorY, roomLight;
 out vec4 pixel;
 
+${indoorShader}
 bool illuminated(vec2 uv, float depth) {
   if (uv.x < jaws.x || uv.x > jaws.y || uv.y < jaws.z || uv.y > jaws.w) return false;
   float v = uv.y;
@@ -62,6 +64,7 @@ void main() {
     light *= 1. - .54/(1.+b*b) - .56/(1.+c*c) - .14/(1.+dot(local*local,vec2(1.,.1))*.00032);
     light *= 1. - .10*min(1.,dot(xz,xz)/120000.);
     if (tag == 1.) {
+      light *= interiorLight(xz);
       vec2 grid = abs(xz - round(xz/60.)*60.);
       light *= 1. - .095*max(0.,1.-min(grid.x,grid.y)/(.25+.9*unit));
     }
@@ -308,6 +311,7 @@ export function webglRenderer(gl, scene, tags, stats) {
     gl.uniform1f(u.sad, SAD)
     gl.uniform1f(u.floorY, floor)
     gl.uniform1f(u.roomLight, stats.lighting)
+    if (stats.steps) gl.uniform4fv(u.staffSteps,stats.steps)
     gl.uniform3fv(u.laser, laserIntersection(s).toArray())
     gl.uniform1i(u.lasersOn, s.laser)
     gl.uniform1i(u.lightOn, s.light)

@@ -51,6 +51,20 @@ Entering Department pauses an automated scan. Resume or stop it in Laboratory. D
 
 **Storage** opens the full equipment rack in every activity. Browsing keeps your current task. Taking a case starts manual setup, except that taking the BB outside manual setup selects the BB round trip.
 
+### Try a physics shift
+
+Open **Department → Shift log**. Each entry has a room shortcut and an activity. The suggested times are optional. Walk up to Jo, Lea, Eli, Sam or Mira and click **Talk to** for hints. With mouse lock, aim at the person until the interaction key appears on their prompt. In rooms 04–07 you can ask the colleague to walk to the equipment and back. Step aside if you block their path.
+
+| Round | How to save an observation |
+| --- | --- |
+| 08:00 · Physics office | Investigate the reported laser discrepancy, return the BB and choose **Hand off**. |
+| 09:30 · Simulation | Find the widest sphere section and choose **Save section to shift**. |
+| 11:00 · Planning | Modify one field, choose **Save comparison to shift** and restore the water field. |
+| 13:00 · Dosimetry | Complete the water assignment and choose **Finish review**. |
+| 15:30 · Control | Measure the field edges, open **Review** and save the 10 cm profile. |
+
+Open **Shift log** again to add equipment notes and **Download handoff · TXT**. Saving replaces only that round’s previous entry. The log is local to this session. Reset and reload clear it. Use fictional equipment observations only.
+
 ### Investigate a reported laser discrepancy
 
 Use **Department → Work board** or **Map → 04 · Physics office**. Choose **Start investigation**. Take the BB from Storage and confirm placement at the pendant. This replaces the current setup and laser offsets with an exercise. Record at the console, return to the pendant for **BB to iso**, and record again. Compare the signed readings, collect the BB and return it to the rack. Open the notebook or visit the office to hand off your observations. **Try the other setup** repeats the investigation with the other cause. Dialogue is optional. Your note stays in this session.
@@ -99,7 +113,9 @@ Use **Department → Map** and select a room. If the vault door blocks the route
 
 In **05 · Simulation room**, move Slice Y to −8 mm. The sphere section grows from 17.9 mm to 24.0 mm. Move the phantom in X and Z to bring the center onto the green cross. Set phantom Y and the slice to zero. The diameter should again be 24 mm. **Offset example** restores the exercise.
 
-In **06 · Planning room**, select A or B and vary the gantry, collimator and jaw edges. The drawing shows an XZ section through a geometric phantom. Gold marks the disk of interest. Try changing B’s X2 from 3 to 1 cm and compare the shared region. **Read vault field** imports the actual jaws and leaf banks. **Use in vault** explicitly replaces the vault angles, jaws and leaves, and turns on the light field. Return to **Laboratory → Field** to inspect the result. Choose **Restore water field** before the water exercises. This returns the vault to an open 10 × 10 cm field at zero angles and preserves A and B.
+In **06 · Planning room**, select A or B and vary the gantry, collimator and jaw edges. The drawing shows an XZ section through a geometric phantom. Gold outlines the current section of the insert. Try changing B’s X2 from 3 to 1 cm and compare the shared region. **Read vault field** imports the actual jaws and leaf banks. **Use in vault** explicitly replaces the vault angles, jaws and leaves, and turns on the light field. Return to **Laboratory → Field** to inspect the result. Choose **Restore water field** before the water exercises. This returns the vault to an open 10 × 10 cm field at zero angles and preserves A and B.
+
+**Try a tilted insert.** Expand **3D geometry**. Set X, Y and Z radii to 6, 4 and 2 cm and rotation to 45°. Move Slice Y to 2 cm. The section area is 28.27 cm². Turn **View** to inspect the divergent jaw outlines. Select A, leaf pair 35 and enter 3 cm for both tips. Watch the sampled area change in the slice. The wireframe shows only jaw boundaries. Changing the viewing angle leaves all results unchanged. **Reset insert** restores the sphere. **Retract leaves** affects the selected field.
 
 ### Complete the water assignment
 
@@ -119,6 +135,16 @@ At the outside console, use **Readout** to choose the experiment. Changing a set
 - The field selector moves the jaws. Changing X translates the couch under the beam. Return to X = 0 and 10 × 10 cm before resuming the ordinary depth scan. **Laboratory → Equipment → Profiles & output factors** shares the field log. Reference pairs also appear under **Reference detector**.
 
 These are fictional equipment exercises. The brief delay, room layout, signs and door logic are educational simplifications. They do not validate shielding, room clearance or clinical operating procedures. Laboratory retains direct sampling and automated scans. Its **Beam path** display is a geometric guide. Only the Department water console has the simulated beam-on sequence.
+
+### Measure field width and penumbra
+
+Use **Shift log → Profile guide** or select **Water exposure**. Keep the existing water setup or use the preset at the pendant. At Control choose **Field survey**, 5 cm depth, 100 cm SSD, zero couch and collimator angles and retracted leaves.
+
+1. Choose **Set 10 × 10 · Next X**. This positions the simulated couch and sets the jaws. Check the position before enabling and starting each sample.
+2. Record X = 0 and both signs of 4.9, 5.2 and 5.6 cm. The button skips recorded positions. Clear the survey in Review first if you want an entirely new set.
+3. In **Review**, the profile gauge should show 50% edges at −5.25 and +5.25 cm, a width of 10.50 cm and 80–20% penumbras of 0.60 cm on both sides. Save the observation to the shift. Return X to 0 before a depth scan.
+
+The same gauge works on manually recorded profiles under **Laboratory → Equipment → Profiles & output factors**.
 
 ### Rendering and performance
 

@@ -63,3 +63,19 @@ test('Only measured center samples get output factors. A later 10 cm reference n
   assert.equal(csv[2],'10,0.1,5,100,220.000,')
   assert.deepEqual(log,before)
 })
+
+import { profileGauge, nextProfileStop, profileStops, profileRecord } from '../src/survey.js'
+test('Profile gauge interpolates both descending edges independently and rejects under-sampling',()=>{
+  const points = profileStops.map(x=>({x,width:10,reading:220*Math.max(0,Math.min(1,5.75-Math.abs(x)))}))
+  assert.equal(nextProfileStop(points),undefined)
+  assert.equal(nextProfileStop(points.slice(1)),0)
+  assert.equal(profileGauge(points.slice(1),10),null)
+  assert.equal(profileGauge(points.filter(p=>Math.abs(p.x)!==5.2),10).span,null)
+  assert.equal(profileRecord(points.slice(0,5)),'')
+  const g = profileGauge([...points,...points].reverse(),10)
+  assert.equal(g.span,10.5)
+  assert.equal(g.left.mid,-5.25)
+  for (const edge of [g.left,g.right]) assert.ok(Math.abs(edge.penumbra-.6)<1e-8)
+  assert.equal(profileGauge(points,5),null)
+  assert.ok(profileRecord(points).includes('10.50 cm'))
+})

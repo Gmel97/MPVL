@@ -1,5 +1,6 @@
+import { Vector3 } from 'three'
 import { buildScanner } from './sections.js'
-import { annexStart, end, entrance, roomSpan, suites, west, east } from './campus.js'
+import { staffX, staffZ, annexStart, end, entrance, roomSpan, suites, west, east } from './campus.js'
 import { landscape, planter, slats } from './interior.js'
 import { lettering } from './signs.js'
 import { floor } from './geometry.js'
@@ -103,8 +104,13 @@ function buildRoom(root,builders,suite,person) {
   box(shell,white,340,35,284,680,330,2)
   box(shell,0x9dbdbf,340,-90,282,680,80,2)
   box(shell,white,680,35,0,8,330,580)
+  for (const side of [-1,1]) {
+    box(shell,wood,340,-48,side*279,680,6,5)
+    box(shell,navy,340,-122,side*279,680,12,6)
+    box(shell,steel,340,174,side*279,680,9,6)
+    box(shell,0xfff3df,340,176,side*275,680,5,3,0,'fixture')
+  }
   box(shell,0x9dbdbf,340,-90,-284,680,80,6)
-  box(shell,navy,340,-122,-280,680,14,6)
   box(shell,white,340,202,0,680,8,580)
   for (const side of [-1,1]) {
     box(shell,white,0,35,side*201,10,330,180)
@@ -131,7 +137,13 @@ function buildRoom(root,builders,suite,person) {
       box(shell,steel,673,44,z,7,196,89)
       box(shell,0xcceafa,668,44,z,4,188,82,0,'fixture')
       box(shell,0xeaf6f7,666,2,z,2,104,82,0,'fixture')
-      box(shell,white,664,53,z,3,4,83)
+      // A stylized city silhouette behind the frosted lower panels.
+      for (let j=0;j<7;j++) {
+        const h=19+(j*19+side*7+17)%46
+        box(shell,j%2 ? 0xadcbdc : 0xc1d9e2,664,-49+h/2,z-34+j*11,2,h,11,0,'fixture')
+      }
+      box(shell,white,662,53,z,3,4,83)
+      box(shell,white,661,42,z,4,185,3)
       for (let j=0;j<5;j++) box(shell,white,662,136-j*9,z,7,5,82)
       box(shell,wood,661,-53,z,25,6,94)
     }
@@ -172,12 +184,12 @@ function buildRoom(root,builders,suite,person) {
   contents.name = suite.id+'-contents'
   planter(contents,builders,607,218)
   landscape(contents,builders,494,38,-281,0,265)
-  person(contents,builders,372,-132,color,-.91,suite.id)
+  const colleague = person(contents,builders,staffX(0),staffZ(0),color,-.91,suite.id)
   if (suite.id==='simulation') {
     const move = buildScanner(contents,builders)
-    return {room,contents,update:monitor=>move(monitor.simulation)}
+    return {room,contents,colleague,update:monitor=>move(monitor.simulation)}
   }
-  return {room,contents,update:workstation(contents,builders,suite)}
+  return {room,contents,colleague,update:workstation(contents,builders,suite)}
 }
 
 export function buildSuites(root,builders,person) {
@@ -192,12 +204,16 @@ export function buildSuites(root,builders,person) {
   box(shell,wood,west+9,-40,middle,5,7,length)
   // A landscape at the end of the long circulation sightline.
   landscape(area,builders,840,44,end+9,0,262)
-  const rooms = []
+  const rooms = [], visitor = new Vector3()
   for (const suite of suites) {
     const {z,color} = suite
     for (const dz of [-195,0,195]) {
       box(shell,steel,840,196,z+dz,104,4,95)
       box(shell,0xfaffff,840,193,z+dz,99,3,90,0,'fixture')
+    }
+    for (const side of [-1,1]) {
+      box(shell,wood,840,187,z+side*274,330,24,12)
+      box(shell,0xfff4df,840,174,z+side*274,310,3,8,0,'fixture')
     }
     box(shell,color,840,floor+.32,z,330,1,6)
     box(shell,color,813,floor+.3,z,6,.6,roomSpan)
@@ -222,14 +238,20 @@ export function buildSuites(root,builders,person) {
     if (!area.visible) return
     for (let i=0;i<rooms.length;i++) {
       const dz = Math.abs(eye.z-suites[i].z)
-      const {room,contents,update} = rooms[i]
+      const {room,contents,colleague,update} = rooms[i]
       room.visible = eye.x<entrance+12 || dz<roomSpan/2+30
       // Bound sightlines from the passage through the 222 cm opening.
       // Contents start over 250 cm behind the jamb. Leave the shell
       // visible until the entire room is hidden behind a partition.
       const reach = 116 + (116+roomSpan/2)*Math.max(0,entrance-eye.x)/250
       contents.visible = room.visible && dz <= (eye.x>=entrance ? roomSpan/2 : reach)
-      if (contents.visible && update) update(monitor)
+      if (contents.visible) {
+        const t = monitor.routes?.position(room.name) ?? 0
+        const trip = monitor.routes?.trip
+        colleague.position.set(staffX(t),floor,staffZ(t))
+        colleague.userData.lookAtVisitor(visitor.copy(eye).sub(room.position),trip?.room===room.name ? trip : null)
+        update?.(monitor)
+      }
     }
   }
 }
