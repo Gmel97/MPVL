@@ -705,8 +705,7 @@ export function createVault() {
   const extension = group(root)
   const updateSafety = buildSafety(vault,builders)
   const updateMaze = buildMaze(extension,builders)
-  // Bake the staff wing transforms once. Only the stop button and
-  // simulation table need new world matrices as their controls change.
+  // Bake the staff wing once. Moving props update their own matrices.
   const annex = group(root)
   const updateWing = buildWing(annex,builders)
   annex.updateMatrixWorld(true)
@@ -721,7 +720,7 @@ export function createVault() {
     root,
     setup,
     indicate,
-    update(s, eye, m, k, open = false, department = false, monitor = {}) {
+    update(s, eye, m, k, open = false, department = false, monitor = {}, frustum) {
       const inside = eye.x < doorX
       const across = department && open && throughMaze(eye)
       vault.visible = !department || inside || across
@@ -729,7 +728,7 @@ export function createVault() {
       annex.visible = department && (!inside || across)
       if (department) {
         updateMaze(open,inside,monitor.beamOn)
-        if (annex.visible) updateWing(monitor.inventory ?? s,open,monitor,eye)
+        if (annex.visible) updateWing(monitor.inventory ?? s,open,monitor,eye,frustum)
         extension.updateMatrixWorld()
       }
       if (!vault.visible) return

@@ -38,7 +38,7 @@ Drag to orbit, right-drag to pan and scroll to zoom. For precise changes, type a
 
 ### Try both modes
 
-**Laboratory** opens with the camera menu, side panel and full set of experiments. **Department** puts you on foot in the same vault, with an entrance maze, staff corridor, equipment store, delivery control room and four workrooms. Follow the line past Storage to find Physics, Simulation, Planning and Dosimetry. Each mode remembers your viewpoint. Choose an activity from the list at the top left.
+**Laboratory** opens with the camera menu, side panel and full set of experiments. **Department** puts you on foot in the same vault, with an entrance maze, staff corridor, equipment store, delivery control room and four workrooms. Follow the line past Storage, turn right at the lounge and walk around the tree in the staff atrium. Physics is on the west side, Planning and Simulation are on the north side and Dosimetry is on the east side. Use **Map → Staff atrium** for a view across the court. Each mode remembers your viewpoint. Choose an activity from the list at the top left.
 
 1. Start with the original solid-water setup and select **Department** at the top.
 2. Use WASD or the step buttons to approach the marked pendant, or select **Go to pendant**. Drag to look around. Click **Use pendant** or press **E** when close.
@@ -53,7 +53,7 @@ Entering Department pauses an automated scan. Resume or stop it in Laboratory. D
 
 ### Try a physics shift
 
-Open **Department → Shift log**. Each entry has a room shortcut and an activity. The suggested times are optional. Walk up to Jo, Lea, Eli, Sam or Mira and click **Talk to** for hints. With mouse lock, aim at the person until the interaction key appears on their prompt. In rooms 04–07 you can ask the colleague to walk to the equipment and back. Step aside if you block their path.
+Open **Department → Shift log** or use **Map → Lounge · Rounds board** and press **E**. The lounge clock points to the earliest round without a saved observation and shows 17:00 once all rounds have entries. Each entry has a room shortcut and an activity. The suggested times are optional. Walk up to Jo, Lea, Eli, Sam or Mira and click **Talk to** for hints. With mouse lock, aim at the person until the interaction key appears on their prompt. In rooms 04–07 you can ask the colleague to walk to the equipment and back. Step aside if you block their path.
 
 | Round | How to save an observation |
 | --- | --- |
@@ -61,6 +61,7 @@ Open **Department → Shift log**. Each entry has a room shortcut and an activit
 | 09:30 · Simulation | Find the widest sphere section and choose **Save section to shift**. |
 | 11:00 · Planning | Modify one field, choose **Save comparison to shift** and restore the water field. |
 | 13:00 · Dosimetry | Complete the water assignment and choose **Finish review**. |
+| 14:30 · Instrument bench | Replay a saved charge at three bias settings, measure the input offset and choose **Save to shift**. |
 | 15:30 · Control | Measure the field edges, open **Review** and save the 10 cm profile. |
 
 Open **Shift log** again to add equipment notes and **Download handoff · TXT**. Saving replaces only that round’s previous entry. The log is local to this session. Reset and reload clear it. Use fictional equipment observations only.
@@ -95,6 +96,16 @@ Choose **Department → BB phantom round trip**. Follow the floor markings on fo
 2. Leave the vault. Go through the maze to **03 · Control** and operate the console **outside** the vault. Close the access door. Select **Electrometer**, set depth to **5 cm** and use **100 MU** with the default field.
 3. Inspect **A · Vault** and **B · Couch**. Select **Confirm room clear**. Check the equipment status, then select **Enable beam** and **Start simulated beam**. The signs and console lamp change during the 2.5 s sample.
 4. Expect **17.600 nC**. Enable each new point separately. Choose **Signal** for a separate log in arbitrary units. **Review** opens the selected log and CSV.
+
+### Investigate a meter offset
+
+1. Save a charge with the Electrometer in either mode. Use the 17.600 nC example above, then leave the console.
+2. Visit **07 · Dosimetry lab** and choose **Instrument bench** or use **Studio → Phantom workstations → Instrument bench**. The bench replays the saved charge without another beam start.
+3. Choose Chamber A and Offset example. Enter **20 °C** and **101.325 kPa** and select **Load bench**. If you have read both instruments, their latest observations appear as the initial conditions.
+4. Choose **Read** for each input. Expect **0.0300 nC** with the input off. Subtracting this offset from the +200 V and −200 V readings gives +17.6000 and −17.4240 nC. Compare their magnitudes. At +100 V the net reading falls to 17.1600 nC.
+5. Select **Readings CSV** to keep the individual values and **Save to shift** for a summary. Set up another run with the same source and a different pressure or chamber. Expand **Compare with saved shift entry** before saving the next summary.
+
+The chamber behavior and voltages are fictional. The [bench model](PHYSICS.md#instrument-bench) applies its own air-density correction. The original water measurements stay unchanged. Replacing the run replaces the bench table. Reset and reload clear both.
 
 ### Try the control room interlocks
 

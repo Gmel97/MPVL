@@ -42,3 +42,7 @@ The [geometric sections](PHYSICS.md#geometric-sections) use a sphere-plane inter
 The [two-depth assignment](PHYSICS.md#two-depth-water-assignment) uses the existing synthetic profile, charge per monitor unit and common-output reference example. Its fictional instrument observations and equipment notes contain no patient data or measured calibration values.
 
 The [profile gauge](PHYSICS.md#profile-gauge) uses direct linear interpolation of MPVL’s synthetic samples. The [ellipsoid sections](PHYSICS.md#geometric-light-field-comparison) use analytic geometry and existing aperture conventions. The shift order, times, character exchanges and examples are invented for the project.
+
+### Instrument bench
+
+The independent replay uses the vented-chamber temperature and pressure relationship from IAEA [Technical Reports Series No. 483, §5.4.1, Eq. 36](https://www-pub.iaea.org/MTCD/Publications/PDF/D483_web.pdf#page=115). The [AAPM TG-51 addendum](https://pmc.ncbi.nlm.nih.gov/articles/PMC5148035/) provides context for why polarity, voltage response and leakage are distinct influences. The [bench](PHYSICS.md#instrument-bench) uses fictional parameters for these comparisons. It does not implement either clinical protocol.

@@ -199,6 +199,7 @@ const department = departmentMode({
   modal, log:qaLog, review: () => act('logQA'),
   water: {
     logs:{exposures,pairs:detectorLog,survey:surveyLog},
+    exportBench(csv) { downloadCsv('mpvl-instrument-bench.csv',csv) },
     exportCharge() { downloadCsv('mpvl-synthetic-charge.csv', exposureCsv(exposureSeries(exposures))) },
     get meter() { return electrometer },
     get mu() { return mu },
@@ -1574,10 +1575,10 @@ $('#help').onclick = () =>
 <p>Choose BB phantom round trip in the activity list. Follow the maze to the door. Click its prompt or press E to open it, then follow the signs to Storage. Map and Go to offer assisted travel. If stopped at a closed door, open it and choose your destination again.</p>
 <p>Take the BB from its shelf and place it using the couch pendant. Compare the ball center with the room lasers at the control console and record the difference in the QA log. The beam stays off. Collect the phantom at the pendant and return it to storage.</p>
 <h3>Follow a physics shift</h3>
-<p>Open Department → Shift log for five optional rounds. Click Talk to or face a colleague and use the indicated interaction key. In workrooms you can ask staff to step over to the equipment. Give them room to walk.</p>
-<p>Hand off the laser comparison, save a section in Simulation and save the field comparison in Planning. Finish the water review and save a profile from Field survey → Review. Download the shift notes before reset or reload.</p>
+<p>Open Department → Shift log or use the lounge board for six optional rounds. Its clock points to the first unsaved round. Click Talk to or face a colleague and use the indicated interaction key. In workrooms you can ask staff to step over to the equipment. Give them room to walk.</p>
+<p>Hand off the laser comparison, save a section in Simulation and save the field comparison in Planning. Finish the water review, investigate a meter offset and save a profile from Field survey → Review. Download the shift notes before reset or reload.</p>
 <h3>Visit the staff wing</h3>
-<p>Follow the corridor past Storage or select a room on the Map. At 04 · Physics office, choose Start investigation on the Work board. Record the laser mismatch, use BB to iso at the pendant and repeat the measurement. Return the BB and compare the signed offsets before handing off.</p>
+<p>Walk past Storage and turn right into the atrium or select a room on the Map. At 04 · Physics office, choose Start investigation on the Work board. Record the laser mismatch, use BB to iso at the pendant and repeat the measurement. Return the BB and compare the signed offsets before handing off.</p>
 <p>At 05 · Simulation, move the slice to Y = −8 mm to see the full 24 mm sphere in a geometric section. At 06 · Planning, narrow one jaw of field B and compare the overlap. Use in vault copies the selected light field. Restore water field returns the vault to an open 10 × 10 cm field at 0°.</p>
 <p>At 07 · Dosimetry, start a manual water assignment. Record charge at 2 and 5 cm and a reference pair at 5 cm, then return to compare the response per MU. Studio → Phantom workstations also opens the simulation, planning and dosimetry activities.</p>
 <h3>Assemble water kit</h3>
@@ -1606,6 +1607,8 @@ $('#help').onclick = () =>
 <h3>Compare charge at different monitor units</h3>
 <p>In the water scan select Electrometer. At 5 cm, choose Expose &amp; log for 100 MU, then 50 MU. The simulated charge halves from 17.600 to 8.800 nanocoulombs (nC). The response stays at 0.176 nC/MU. The display holds the last exposure as you move. Zero display keeps the log. Each new exposure starts at zero.</p>
 <p>Expose at 2 cm to normalize the plot. Review both 5 cm readings at 88% PDD. Signal and Electrometer have separate logs and CSV exports. The ideal chamber response of 0.200 nC/MU at the peak is invented for this exercise. No clinical calibration is implied.</p>
+<h3>Check a meter on the bench</h3>
+<p>After logging a charge, open Studio → Phantom workstations → Instrument bench or visit Dosimetry. Choose a chamber and load the reading. Measure the input with the signal off, then replay the same signal at each bias. Which reading changes sign? Compare raw and air-corrected charges after changing pressure in a second run. Save the readings before replacing the run.</p>
 <h3>Run an automated depth scan</h3>
 <p>In either measurement mode, open Auto scan. Try 0 to 30 cm in 1 cm steps and choose Start scan. Watch the chamber and the plot. Each step uses the same setup checks as a manual reading. Electrometer uses the selected MU at every depth. For a reverse scan, enter a larger start than end. The final step shortens if needed to reach the end.</p>
 <p>Pause and Resume continue from the next depth. Stop keeps acquired readings. Changing tabs or the setup ends the run. Signal keeps one value per depth and Electrometer logs every exposure. Review and export include earlier readings too. Clear the current log first for an isolated run.</p>

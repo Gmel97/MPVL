@@ -1,5 +1,5 @@
 import { colleague } from './colleague.js'
-import { annexStart, entrance, suiteAt, west } from './campus.js'
+import { annexStart, west, suiteAt } from './campus.js'
 import { buildSuites } from './suites.js'
 // Original procedural scenery. Dimensions and travel coordinates in route.js
 // share the vault frame. Rack contents follow the shared inventory.
@@ -228,14 +228,12 @@ export function buildWing(root, builders) {
   screen.rotation.y = -Math.PI/2
   screen.scale.setScalar(3)
   const indicate = display(screen)
-  return (s,open,monitor,eye) => {
-    extension(eye,monitor)
-    // Beyond the suite entrance the wall hides the wing once a ray
-    // through the nearest jamb can no longer reach the passage.
-    const room = suiteAt(eye.z)
-    const jamb = room?.z + 120
-    wing.visible = !room || eye.x <= entrance ||
-      (eye.x-entrance)*(annexStart-jamb) <= (jamb-eye.z)*(entrance-west)
+  return (s,open,monitor,eye,frustum) => {
+    const enclosed = extension(eye,monitor,frustum)
+    // The office faces away from the hall. Elsewhere, keep the wing
+    // whenever a ray through the lounge corner could reach the hall.
+    wing.visible = !enclosed && suiteAt(eye.x,eye.z)?.id!=='office' &&
+      (eye.x<=1365 || (eye.x-west)*580 >= (annexStart-eye.z)*(1365-west))
     if (!wing.visible) return
     therapist.userData.lookAtVisitor(visitor.copy(eye).sub(wing.position))
     for (const key in cases) cases[key].visible = whereabouts(s,key) === 'shelf'

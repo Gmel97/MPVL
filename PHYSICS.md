@@ -218,3 +218,20 @@ The assignment reuses the existing synthetic charge and fixed-detector models. F
 Use the most recent sample at each X for a given square width. Starting from the recorded central signal R, search independently toward decreasing and increasing X. For each level T = 0.8R, 0.5R and 0.2R, use an exact crossing or interpolate between consecutive positions with gap ≤ 0.5 cm. For readings A and B at positions u and v, the crossing is u + (v − u)(T − A)/(B − A). Missing measurements give a blank result. The spacing limit is an exercise choice.
 
 Width is the separation of the two 50% crossings. Each penumbra is the absolute separation of the 80% and 20% crossings on that side. At 5 cm depth the synthetic 10 cm square projects to 10.50 cm. The 1 cm linear ramp places 80% and 20% at absolute distances 4.95 and 5.55 cm. The illustrative penumbra is 0.60 cm. Sampling that straddles the ends of the ramp can bias interpolation. The gauge does not infer unrecorded edges from the model.
+
+## Instrument bench
+
+The bench replays a logged synthetic charge Q with its original depth and MU. It treats Q as the input at 20 °C and 101.325 kPa. These are fixed reference conditions for this separate illustration. It copies both current tank observations when available or starts at 21.4 °C and 99.8 kPa. The learner can edit the replay conditions, which stay fixed across one run.
+
+For the vented chamber illustration, kTP = [(T + 273.15) / 293.15] × (101.325 / P), with T in °C and P in kPa. See [the air-density reference](REFERENCES.md#instrument-bench). The replay scales the input by 1/kTP, then adds the fixed electronics offset D. The signed raw reading is D + Q × gain × response / kTP. Input off reads D alone.
+
+| Invented setting | Chamber A | Chamber B |
+| --- | ---: | ---: |
+| Gain | 1 | 0.4 |
+| +200 V response | 1 | 1 |
+| −200 V response | −0.99 | −1.015 |
+| +100 V response | 0.975 | 0.94 |
+
+The clean input uses D = 0. The offset example uses +0.030 nC. The table shows (raw − measured dark) × kTP only after the input-off reading exists. Call these signed values A at +200 V, B at −200 V and C at +100 V. The summary displays A/MU, 100 × (|B|/A − 1) and 100 × (1 − C/A). It uses unrounded values.
+
+Only the air-density scaling follows a published relationship. The voltage labels, simplified response ratios, gains and offsets are invented. The exercise omits leakage current over time, equilibration, humidity, recombination physics, dose conversion and clinical recommendations. It leaves the depth curve, charge per MU, PDD and reference pair logs unchanged.

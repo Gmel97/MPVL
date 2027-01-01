@@ -1417,7 +1417,20 @@ button:disabled {
 #environment input { width:78px }
 
 #vaultTask #workBoard { width:100%; min-height:27px; margin-top:7px; color:#92e9d6 }
-.workspaceMap { display:grid; grid-template-columns:repeat(2,1fr); gap:7px; margin-top:10px }
+.workspaceMap {
+  display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; margin:10px 0;
+  grid-template-areas:". plan plan sim sim ." "office office hub hub lab lab" "clock clock clock clock . .";
+}
+.workspaceMap [data-stop=rounds] { grid-area:clock; align-items:center }
+.workspaceMap [data-stop=office] { grid-area:office }
+.workspaceMap [data-stop=planning] { grid-area:plan }
+.workspaceMap [data-stop=simulation] { grid-area:sim }
+.workspaceMap [data-stop=dosimetry] { grid-area:lab }
+.workspaceMap [data-stop=atrium] { grid-area:hub; background:#193a37; align-items:center; text-align:center }
+.workspaceMap [aria-current=location] { outline:1px solid var(--accent) }
+@media(max-width:520px) {
+  .workspaceMap { grid-template-areas:"plan plan plan sim sim sim" "hub hub hub hub hub hub" "office office office lab lab lab" "clock clock clock clock clock clock" }
+}
 .workspaceMap button {
   flex-direction:column; align-items:flex-start; padding:10px; background:#1e3042;
   border-left:3px solid var(--accent); gap:4px; text-align:left;
@@ -1503,3 +1516,20 @@ dialog:has(#fieldsView) { width:min(625px,95vw) }
 .talkingRange .stationTarget.near:not(#staffTarget):not(:hover) { color:white; background:#101924ed }
 #fieldsView .geometryStudy > div { min-width:0 }
 #fieldsView #fieldPlane, #fieldsView #volumeAngle { width:0 }
+
+#openMeterBench { width:100%; margin-top:8px }
+#meterBench label { display:flex; justify-content:space-between; align-items:center }
+#meterBench select { min-width:0; max-width:78% }
+#meterBench .row { display:flex; flex-wrap:wrap; gap:10px }
+#meterBench .row > * { flex:1 }
+#benchRead { margin:0; background:var(--mint) }
+#benchRead:hover, #loadBench:hover { background:#a3ffeb }
+#meterScreen {
+  display:block; padding:12px; margin-bottom:10px; border:1px solid #315661;
+  background:#102a31; border-radius:6px; font:600 16px monospace; text-align:center;
+}
+#previousMeter { white-space:pre-line }
+#benchRows { font-variant-numeric:tabular-nums }
+#meterBench table { width:100%; margin:12px 0 }
+#meterBench :is(th,td) { text-align:right; padding:4px }
+#meterBench :is(th,td):first-child { text-align:left }

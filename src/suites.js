@@ -1,6 +1,7 @@
-import { Vector3 } from 'three'
+import { Box3, Vector3 } from 'three'
 import { buildScanner } from './sections.js'
-import { staffX, staffZ, annexStart, end, entrance, roomSpan, suites, west, east } from './campus.js'
+import { staffX, staffZ, annexStart, suiteAt, localAt, entrance, roomSpan, suites, west } from './campus.js'
+import { buildAtrium } from './atrium.js'
 import { landscape, planter, slats } from './interior.js'
 import { lettering } from './signs.js'
 import { floor } from './geometry.js'
@@ -95,9 +96,16 @@ function workstation(parent,{box,cyl,group,batchMarks,display},{id,color}) {
 
 function buildRoom(root,builders,suite,person) {
   const {group,box,batchMarks} = builders
-  const room = group(root,entrance,0,suite.z)
+  const room = group(root,suite.x,0,suite.z)
+  room.rotation.y = Math.atan2(-suite.dz,suite.dx)
   room.name = suite.id
-  const shell = group(room)
+  const inside = group(room)
+  const shell = group(inside)
+  const front = group(room)
+  const doorway = new Box3().setFromCenterAndSize(
+    new Vector3(suite.x,-10,suite.z),
+    new Vector3(suite.dx ? 26 : 232,250,suite.dz ? 26 : 232),
+  )
   const {color,sign} = suite
   box(shell,white,340,35,-290,680,330,8)
   // Interior back panel remains visible when adjacent rooms are culled.
@@ -113,14 +121,15 @@ function buildRoom(root,builders,suite,person) {
   box(shell,0x9dbdbf,340,-90,-284,680,80,6)
   box(shell,white,340,202,0,680,8,580)
   for (const side of [-1,1]) {
-    box(shell,white,0,35,side*201,10,330,180)
-    box(shell,0x99baba,0,-90,side*201,13,80,180)
-    box(shell,navy,0,-122,side*201,14,14,180)
-    box(shell,color,0,-9,side*111,19,241,9)
+    box(front,white,0,35,side*201,10,330,180)
+    box(front,0x99baba,0,-90,side*201,13,80,180)
+    box(front,navy,0,-122,side*201,14,14,180)
+    box(front,color,0,-9,side*111,19,241,9)
   }
-  box(shell,white,0,154,0,10,91,222)
-  box(shell,navy,0,107,0,19,10,231)
-  box(shell,color,0,132,0,15,33,230)
+  box(front,white,0,154,0,10,91,222)
+  box(front,navy,0,107,0,19,10,231)
+  box(front,color,0,132,0,15,33,230)
+  batchMarks(front,0)
   for (const x of [110,340,570]) for (const z of [-175,0,175]) {
     box(shell,steel,x,196,z,115,4,58)
     box(shell,0xfffdf6,x,193,z,110,3,54,0,'fixture')
@@ -179,79 +188,62 @@ function buildRoom(root,builders,suite,person) {
     }
   }
   batchMarks(shell,0)
-  lettering(room,[[sign,-8,132,0,2.6],[sign,661,titleHeight,0,3.2]])
-  const contents = group(room)
+  lettering(room,[[sign,-8,132,0,2.6]])
+  lettering(inside,[[sign,661,titleHeight,0,3.2]])
+  const contents = group(inside)
   contents.name = suite.id+'-contents'
   planter(contents,builders,607,218)
   landscape(contents,builders,494,38,-281,0,265)
   const colleague = person(contents,builders,staffX(0),staffZ(0),color,-.91,suite.id)
   if (suite.id==='simulation') {
     const move = buildScanner(contents,builders)
-    return {room,contents,colleague,update:monitor=>move(monitor.simulation)}
+    return {room,inside,doorway,contents,colleague,update:monitor=>move(monitor.simulation)}
   }
-  return {room,contents,colleague,update:workstation(contents,builders,suite)}
+  return {room,inside,doorway,contents,colleague,update:workstation(contents,builders,suite)}
 }
 
 export function buildSuites(root,builders,person) {
-  const {group,box,batchMarks} = builders
-  const area = group(root)
-  const shell = group(area), length = annexStart-end, middle = (end+annexStart)/2
-  box(area,0xc8d6d5,(west+east)/2,floor-.9,middle,east-west,2,length,0,'floor')
-  box(shell,white,840,202,middle,330,8,length)
-  box(shell,white,west,35,middle,10,330,length)
-  box(shell,white,840,35,end,330,330,10)
-  box(shell,0x99baba,west+6,-87,middle,5,85,length)
-  box(shell,wood,west+9,-40,middle,5,7,length)
-  // A landscape at the end of the long circulation sightline.
-  landscape(area,builders,840,44,end+9,0,262)
-  const rooms = [], visitor = new Vector3()
-  for (const suite of suites) {
-    const {z,color} = suite
-    for (const dz of [-195,0,195]) {
-      box(shell,steel,840,196,z+dz,104,4,95)
-      box(shell,0xfaffff,840,193,z+dz,99,3,90,0,'fixture')
-    }
-    for (const side of [-1,1]) {
-      box(shell,wood,840,187,z+side*274,330,24,12)
-      box(shell,0xfff4df,840,174,z+side*274,310,3,8,0,'fixture')
-    }
-    box(shell,color,840,floor+.32,z,330,1,6)
-    box(shell,color,813,floor+.3,z,6,.6,roomSpan)
-    box(shell,navy,686,20,z,5,51,240)
-    box(shell,color,689,50,z,5,8,240)
-    for (const side of [-1,1]) {
-      box(shell,steel,683,35,z+side*206,6,176,108)
-      box(shell,0xd4edf5,687,35,z+side*206,5,168,100,0,'fixture')
-      box(shell,white,690,70,z+side*206,4,5,103)
-      box(shell,white,690,35,z+side*206,4,172,4)
-      box(shell,wood,691,-54,z+side*206,14,6,113)
-    }
-    rooms.push(buildRoom(area,builders,suite,person))
-  }
-  batchMarks(shell,0)
-  lettering(area,suites.map(({sign,z})=>[sign+' >',689,20,z,2.5,-1]))
-  return (eye,monitor)=>{
-    // A view through the control doorway can reach the annex only
-    // along the passage. Keep the floor and walls across that sightline.
-    area.visible = eye.z < -265 || eye.x < entrance ||
-      (eye.x-entrance)*520 <= (eye.z+225)*(entrance-west)
+  const area = builders.group(root)
+  const lounge = builders.group(area)
+  const court = builders.group(area)
+  court.name = 'atrium-court'
+  const clock = buildAtrium(area,lounge,court,builders)
+  const rooms = suites.map(suite=>buildRoom(area,builders,suite,person))
+  const visitor = new Vector3()
+  return (eye,monitor,frustum)=>{
+    // A line through the nearest storage or control jamb must reach
+    // the hall opening. The second turn into the court is at x=1365.
+    const jamb = eye.z < -265 ? -520 : -225
+    area.visible = eye.z < annexStart || eye.x < entrance ||
+      (eye.x-entrance)*(jamb-annexStart) <= (eye.z-jamb)*(entrance-west)
     if (!area.visible) return
+    // Inside a room all exterior rays must pass through its doorway.
+    // Keep the shared floor visible even when the entire court is hidden.
+    const here = suiteAt(eye.x,eye.z)
+    const enclosed = here && frustum && !frustum.intersectsBox(rooms[here.index].doorway)
+    lounge.visible = !enclosed
+    if (lounge.visible) clock(monitor.shiftMinutes)
+    court.visible = !enclosed && (eye.z < annexStart ||
+      (entrance-eye.x)*580 >= (eye.z-annexStart)*(1365-entrance))
     for (let i=0;i<rooms.length;i++) {
-      const dz = Math.abs(eye.z-suites[i].z)
-      const {room,contents,colleague,update} = rooms[i]
-      room.visible = eye.x<entrance+12 || dz<roomSpan/2+30
-      // Bound sightlines from the passage through the 222 cm opening.
-      // Contents start over 250 cm behind the jamb. Leave the shell
-      // visible until the entire room is hidden behind a partition.
-      const reach = 116 + (116+roomSpan/2)*Math.max(0,entrance-eye.x)/250
-      contents.visible = room.visible && dz <= (eye.x>=entrance ? roomSpan/2 : reach)
+      const {u,v} = localAt(suites[i],eye.x,eye.z)
+      const {room,inside,doorway,contents,colleague,update} = rooms[i]
+      room.visible = court.visible || here===suites[i]
+      if (!room.visible) continue
+      inside.visible = here===suites[i] || !frustum || frustum.intersectsBox(doorway)
+      if (!inside.visible) continue
+      // Limit furniture to rays that could pass through the 222 cm
+      // doorway. The shells also form the perimeter of the court.
+      const reach = 116 + (116+roomSpan/2)*Math.max(0,-u)/250
+      contents.visible = Math.abs(v) <= (u>=0 ? roomSpan/2 : reach)
       if (contents.visible) {
         const t = monitor.routes?.position(room.name) ?? 0
         const trip = monitor.routes?.trip
         colleague.position.set(staffX(t),floor,staffZ(t))
-        colleague.userData.lookAtVisitor(visitor.copy(eye).sub(room.position),trip?.room===room.name ? trip : null)
+        colleague.userData.lookAtVisitor(visitor.set(u,eye.y,v),trip?.room===room.name ? trip : null)
         update?.(monitor)
       }
     }
+    return enclosed
   }
 }

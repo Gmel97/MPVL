@@ -80,7 +80,7 @@ function plot(canvas,rows) {
   }
 }
 
-export function waterStudy(study,modal,s,water,shift,choose) {
+export function waterStudy(study,modal,s,water,shift,bench,choose) {
   const {peak,deep,pair} = study.points
   const {exposures,pairs} = water.logs
   const rows = exposureSeries(exposures)
@@ -104,6 +104,7 @@ export function waterStudy(study,modal,s,water,shift,choose) {
         <button class="action" id="waterJob">${study.active ? study.ready?'Finish review':'Resume in Department' : study.ready?'Repeat in Department':'Start in Department'}</button>
       </div>
       <small>Shared session · Both modes</small>
+      <button class="border" id="openMeterBench">Instrument bench · Bias and polarity</button>
       ${rows.length?'<p>Chamber response (nC/MU) by depth (cm)</p><canvas id="responsePlot" width="900" height="344" aria-label="Charge per MU against water depth"></canvas>':'<p>No charge samples yet.</p>'}
       ${pairs.length?'<p>Last saved pair · '+fmt(pairs.at(-1).depth)+' cm<br>'+pairText(pairs.at(-1))+'</p>':''}
       <div class="row">
@@ -113,6 +114,7 @@ export function waterStudy(study,modal,s,water,shift,choose) {
       <p class="muted">PDD = 100 × (Q₅ / MU₅) ÷ (Q₂ / MU₂). The ideal model leaves response unchanged by temperature and pressure. Repeat with different conditions to compare. Assignment snapshots stay separate from the editable logs.</p>
     </section>`)
   if (rows.length) plot(el('responsePlot'),rows)
+  el('openMeterBench').onclick = bench
   el('labCharge').onclick = ()=>water.exportCharge()
   el('labPairs').onclick = ()=>water.review('pair')
   if (el('endWater')) el('endWater').onclick = ()=>{

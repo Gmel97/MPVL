@@ -1,5 +1,5 @@
 import { walkKeys } from './keys.js'
-import { entrance, suiteById } from './campus.js'
+import { worldAt, suiteById } from './campus.js'
 import { staffPosition } from './feeds.js'
 import { kitView } from './kit.js'
 import { pendantMount, pendantPosition } from './pendant.js'
@@ -234,7 +234,7 @@ export function walkMode(canvas, state, invalidate, monitor = {}) {
       if (inDepartment && $('simulationView') && canvas.clientWidth>760) {
         // Close view along the bore, with space for the sectional image.
         const aspect = canvas.clientWidth/canvas.clientHeight
-        return {x:entrance+270,y:16,z:suiteById.simulation.z,yaw:Math.PI/2+.34,
+        return {...worldAt(suiteById.simulation,270,0),y:16,yaw:.34,
           pitch:-.14,fov:Math.min(61,76/aspect),department:true}
       }
       if (held === 'rack' || held === 'bench') return kitView(held,state(),canvas.clientWidth,canvas.clientHeight)

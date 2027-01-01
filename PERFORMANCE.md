@@ -184,3 +184,33 @@ Studio diagnostics in offline headless Chromium, Standard at 900 × 665, measure
 | Turn | 71.0 / 83.4 / 299.9 | 124.7 / 149.9 / 150.1 |
 
 The added detail costs geometry and the WebGL turn took longer than the previous software run. The samples are short and include settling. Physical GPU timing, sustained hardware performance, process memory and power remain unverified.
+
+## Staff atrium
+
+Ran all 25 scenarios with Node 24.12.0 on the Intel i7-8750H host. The first 23 retain the previous scene test setup with 60 warmups and 360 measured updates. The corridor path now turns at the lounge and crosses the court. The two new camera cases use 1080 × 686, a 72° vertical field of view, the map stops, the doorway tests and per-mesh frustum culling. The unculled cases conservatively include meshes behind the camera. Scene traversal timings exclude rasterization.
+
+| Scenario | Meshes before → after | Triangles after | New median / P95 ms |
+| --- | ---: | ---: | ---: |
+| Laboratory idle | 332 → 332 | 43,522 | 0.127 / 0.218 |
+| Water assembly | 423 → 423 | 46,558 | 0.132 / 0.182 |
+| Maze | 582 → 771 | 113,936 | 0.204 / 0.304 |
+| Control | 179 → 179 | 16,996 | 0.031 / 0.057 |
+| Rack after culling | 72 → 75 | 5,250 | 0.059 / 0.108 |
+| Corridor to court | 365 → 499 | 77,420 | 0.085 / 0.134 |
+| Office | 266 → 281 | 48,320 | 0.053 / 0.077 |
+| Simulation | 107 → 244 | 46,752 | 0.043 / 0.071 |
+| Planning | 102 → 281 | 48,320 | 0.052 / 0.072 |
+| Dosimetry | 100 → 453 | 70,324 | 0.075 / 0.103 |
+| Atrium after culling | 204 | 43,478 | 0.135 / 0.203 |
+| Office after culling | 63 | 9,246 | 0.031 / 0.036 |
+
+The open court increases work when several doorways are in view. The initial rack prototype submitted 22,566 triangles after frustum culling. Testing the storage jamb and the turn into the atrium brought that down to 5,250. During room visits the frustum can exclude the entire exterior through the doorway test.
+
+Studio diagnostics in offline headless Chromium used Standard at 900 × 665. The sequence was a staff walk in Physics, three map tours through 04–07 and the atrium, then a 3.4 s left turn at the atrium stop. Both renderers settled at 208 visible meshes and 43,664 triangles with 783 geometries in the scene after each tour. Frame counts stayed fixed for 650 ms at idle each time. CPU used zero textures. Software WebGL reported one texture and an estimated 7.0 MiB after each tour, then 7.4 MiB after the turn exposed additional geometry.
+
+| Action | Site CPU mean / P95 / P99 ms | Standalone software WebGL mean / P95 / P99 ms |
+| --- | ---: | ---: |
+| Staff walk | 64.4 / 83.4 / 83.4 | 127.2 / 150.0 / 150.0 |
+| Atrium turn | 101.6 / 150.0 / 383.4 | 172.2 / 233.3 / 233.4 |
+
+These short software runs include settling frames. The earlier turn was in a smaller room. GPU timer queries were unavailable. Physical integrated graphics, power consumption, sustained performance and process memory remain unmeasured.

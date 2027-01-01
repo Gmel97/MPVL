@@ -1,6 +1,6 @@
 // Repeatable scene graph workload. Does not rasterize or measure browser FPS.
 import { suites } from '../src/campus.js'
-import { stops } from '../src/route.js'
+import { approachStop, stops } from '../src/route.js'
 import { kitView } from '../src/kit.js'
 import { vaultCameras } from '../src/feeds.js'
 import { inView } from '../src/display.js'
@@ -9,7 +9,7 @@ import { createVault } from '../src/vault.js'
 import { initial, setupWaterScan, setWaterDepth, setupTank, mountChamber, align, measure } from '../src/geometry.js'
 const scene = createVault()
 const equipment = () => ({x:0,y:0,h:31,r:0})
-for (const name of ['idle','orbit','gantry','collimator','couch + arms','MLC','water','loaded','reload','assembly','leveling','detector','pendant','maze','control','rack','rack culled','vault cameras','corridor',...suites.map(r=>r.id)]) {
+for (const name of ['idle','orbit','gantry','collimator','couch + arms','MLC','water','loaded','reload','assembly','leveling','detector','pendant','maze','control','rack','rack culled','vault cameras','corridor',...suites.map(r=>r.id),'atrium culled','office culled']) {
   const s = initial(), eye = new Vector3(-310,140,320)
   const preview = name === 'vault cameras'
   const station = suites.find(r=>r.id===name)
@@ -26,12 +26,12 @@ for (const name of ['idle','orbit','gantry','collimator','couch + arms','MLC','w
   }
   if (name === 'loaded') s.objects.ruler = equipment()
   const times = [], geometries = new Set()
-  const rack = name.startsWith('rack')
+  const rack = name.startsWith('rack'), culled = name.endsWith(' culled')
   const frustum = new Frustum()
-  if (rack) {
-    const view = kitView('rack',s,1080,686)
+  if (rack || culled) {
+    const view = rack ? kitView('rack',s,1080,686) : {...approachStop(name.split(' ')[0],35.5),y:35.5,fov:72}
     eye.copy(view)
-    const camera = new PerspectiveCamera(view.fov,1080/686,1,2400)
+    const camera = new PerspectiveCamera(view.fov,1080/686,1,rack?2400:4200)
     camera.position.copy(eye)
     camera.rotation.set(view.pitch,-view.yaw,0,'YXZ')
     camera.updateMatrixWorld()
@@ -48,7 +48,7 @@ for (const name of ['idle','orbit','gantry','collimator','couch + arms','MLC','w
     if (name === 'MLC') { s.cut = true; s.leaves[30][0] = -20 + j % 20 }
     if (name === 'water' || name === 'assembly') setWaterDepth(s,j%31)
     if (name === 'detector') s.objects.water.detector.x = -1 - j%111 / 10
-    if (name === 'corridor') eye.set(820,35,-755-6*j)
+    if (name === 'corridor') eye.set(840+Math.max(0,j-60)*5,35,-755-Math.min(60,j)*4)
     if (name === 'simulation') monitor.simulation = {x:10,y:j%51-25,z:6}
     if (name === 'maze') eye.set(540,35,212-j)
     if (name === 'control') eye.set(stops.console[0],35,stops.console[1])
@@ -67,9 +67,9 @@ for (const name of ['idle','orbit','gantry','collimator','couch + arms','MLC','w
     const t = performance.now()
     if (name === 'pendant') scene.indicate(measure(s).distance)
     const open = rack || name==='maze' || preview
-    scene.update(s,eye,arms,arms,open,open || name==='control' || name==='corridor' || !!station,monitor)
+    scene.update(s,eye,arms,arms,open,open || name==='control' || name==='corridor' || !!station || culled,monitor,culled?frustum:null)
     scene.root.traverseVisible(o => {
-      if (!o.isMesh || (name==='rack culled' && !inView(o,frustum))) return
+      if (!o.isMesh || (culled && !inView(o,frustum))) return
       count++
       geometries.add(o.geometry)
       tris += (o.geometry.index ?? o.geometry.attributes.position).count/3

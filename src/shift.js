@@ -1,4 +1,4 @@
-import { entrance, suiteById, staffX, staffZ } from './campus.js'
+import { worldAt, suiteById, staffX, staffZ } from './campus.js'
 import { Vector3 } from 'three'
 
 const schedule = [
@@ -6,9 +6,11 @@ const schedule = [
   ['simulation','09:30','Inspect the sphere','Find its widest section and save an observation.'],
   ['planning','11:00','Compare apertures','Change field B and log the shared area. Restore the water field before leaving.'],
   ['dosimetry','13:00','Check chamber response','Finish the water assignment with two charges and a reference pair.'],
+  ['meter','14:30','Investigate a meter offset','Use the instrument bench in Dosimetry. Read the dark input and three bias settings.'],
   ['profile','15:30','Measure the field edges','Collect a 10 cm square profile at 5 cm depth. Review the field survey.'],
 ]
 
+const shiftRoom = id=>({profile:'console',meter:'dosimetry'})[id] ?? id
 const people = {
   control:['Mira','Radiation therapist','I saw a 5 mm gap between the ball and the room lasers.',
     'What did you move?', 'I left the room lasers alone. Check the ball against the mechanical reference before changing anything.',
@@ -31,12 +33,18 @@ export function speaker(room,routes) {
   const suite = suiteById[room]
   if (!people[room]) return null
   const t = suite ? routes.position(room) : 0
-  return {name:people[room][0], point:suite ? new Vector3(entrance+staffX(t),-15,suite.z+staffZ(t)) : new Vector3(1104,-15,139)}
+  const {x,z} = suite ? worldAt(suite,staffX(t),staffZ(t)) : {x:1104,z:139}
+  return {name:people[room][0], point:new Vector3(x,-15,z)}
 }
 
 export class Shift {
   records = new Map()
   note = ''
+  get time() { return schedule.find(([id])=>!this.records.has(id))?.[1] ?? '17:00' }
+  get minutes() {
+    const [h,m]=this.time.split(':').map(Number)
+    return h*60+m
+  }
   save(id,text) { this.records.set(id,text) }
   reset() { this.records.clear(); this.note='' }
   report() {
@@ -51,12 +59,12 @@ export function shiftPanel(log,modal,workspaces,visit,routes,profile) {
   function open() {
     modal('Physics shift',`
       <section class="study" id="shiftSheet">
-        <small>Equipment rounds · Flexible schedule</small>
-        <p>Work in any order. Visit a room on foot or open the activity here. A closed door stops travel. Open it and choose Visit again.</p>
+        <small>Equipment rounds · Lounge clock ${log.time}</small>
+        <p>The clock shows the earliest unsaved round or 17:00 at handoff. Work in any order. Visit a room on foot or open the activity here. A closed door stops travel. Open it and choose Visit again.</p>
         ${schedule.map(([id,time,title,hint])=>`<article>
           <time>${time}</time><div><b>${title}</b>
           <p>${hint}</p><output data-entry="${id}"></output>
-          <div class="row"><button class="border" data-visit="${id}">Visit ${id==='profile'?'03':suiteById[id].number}</button>
+          <div class="row"><button class="border" data-visit="${id}">Visit ${id==='profile'?'03':suiteById[shiftRoom(id)].number}</button>
           <button class="border" data-open="${id}">${id==='profile'?'Profile guide':'Open activity'}</button></div></div>
         </article>`).join('')}
         <label>Shift notes · This session<textarea id="shiftNotes" rows="3" maxlength="2000" placeholder="Equipment observations only"></textarea></label>
@@ -68,7 +76,7 @@ export function shiftPanel(log,modal,workspaces,visit,routes,profile) {
     for (const label of el('shiftSheet').querySelectorAll('output')) label.textContent = log.records.get(label.dataset.entry) ?? ''
     for (const b of el('shiftSheet').querySelectorAll('[data-visit]')) b.onclick = ()=>{
       el('dialog').close()
-      visit(b.dataset.visit==='profile'?'console':b.dataset.visit)
+      visit(shiftRoom(b.dataset.visit))
     }
     for (const b of el('shiftSheet').querySelectorAll('[data-open]')) b.onclick = b.dataset.open==='profile'?profile:workspaces[b.dataset.open]
     el('saveShift').onclick = ()=>{
@@ -89,6 +97,7 @@ export function shiftPanel(log,modal,workspaces,visit,routes,profile) {
       <details><summary>${q1}</summary><p>${a1}</p></details>
       <details><summary>${q2}</summary><p>${a2}</p></details>
       ${suiteById[room] ? '<button class="border" id="staffMove">'+(routes.position(room)<.5?'Walk over to the equipment':'Step back from the equipment')+'</button>' : ''}
+      ${room==='dosimetry'?'<button class="border" id="staffMeter">Investigate a meter offset</button>':''}
       <div class="row"><button class="action" id="staffTask">${suiteById[id].action}</button>
       <button class="border" id="staffShift">Shift log</button></div>
     </section>`)
@@ -97,6 +106,7 @@ export function shiftPanel(log,modal,workspaces,visit,routes,profile) {
       routes.start(room)
       el('dialog').close()
     }
+    if (el('staffMeter')) el('staffMeter').onclick=workspaces.meter
     el('staffTask').onclick = workspaces[id]
     el('staffShift').onclick = open
   }

@@ -1,3 +1,4 @@
+import { instrumentBench } from './benchPanel.js'
 import { speaker, shiftPanel } from './shift.js'
 import { nextProfileStop } from './survey.js'
 import { waterStudy, WaterStudy } from './waterStudy.js'
@@ -41,7 +42,7 @@ export function notebook(rows, row, btn) {
     </table>`
 }
 
-const names = {pendant:'pendant', door:'door', shelf:'storage', console:'console', hall:'corridor', maze:'maze'}
+const names = {pendant:'pendant', door:'door', shelf:'storage', console:'console', hall:'corridor', atrium:'atrium', maze:'maze'}
 const bbLabel = {carried:'Carrying BB', shelf:'BB in storage', couch:'BB on couch'}
 const byId = id => el(id+'Target')
 
@@ -54,9 +55,12 @@ function mapView(current,s,open,key) {
   ]
   return `<p>${rooms[current]} · ${bbLabel[bbLocation(s)]} · Beam off</p>
     ${carried.length ? '<p>On cart · '+carried.join(' · ')+'</p>' : ''}
+    <div class="workspaceMap">
+      <button data-stop="atrium" aria-current="${current==='atrium'?'location':'false'}" style="--accent:#a8e7ba"><strong>Staff atrium</strong><small>Tree bench</small></button>
+      <button data-stop="rounds" style="--accent:#f3ce91"><strong>Lounge · Rounds board</strong></button>
+      ${suites.map(r=>`<button data-stop="${r.id}" aria-current="${current===r.id?'location':'false'}" style="--accent:${r.accent}"><strong>${r.number} · ${r.name}</strong><small>${r.action}</small></button>`).join('')}</div>
     <div class="floorPlan">${links.map(([id,room,label,detail])=>
       `<button data-stop="${id}" aria-current="${current===room ? 'location' : 'false'}"><strong>${label}</strong><small>${detail}</small></button>`).join('')}</div>
-    <div class="workspaceMap">${suites.map(r=>`<button data-stop="${r.id}" aria-current="${current===r.id?'location':'false'}" style="--accent:${r.accent}"><strong>${r.number} · ${r.name}</strong><small>${r.action}</small></button>`).join('')}</div>
     <p>Select a station for assisted travel or walk there. At a closed door, click the marker or press ${key.toUpperCase()} to open it. Continue on foot or select the destination again.</p>
     <p>This fictional staff area illustrates access and sightlines. The door interlock is illustrative. No shielding calculation or clinical delivery is simulated.</p>`
 }
@@ -68,12 +72,12 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
   const activity = el('activity'), door = el('door'), doorStatus = el('doorStatus')
   const targets = ['pendant','door','shelf','console']
   const targetsByRoom = {vault:'pendant',maze:'door',hall:'door',storage:'shelf',control:'console'}
-  for (const {id,name} of suites) {
+  for (const {id,name} of [...suites,{id:'rounds',name:'Rounds board'}]) {
     const target = byId('console').cloneNode(true)
     target.id = id+'Target'
     byId('console').after(target)
     targets.push(id)
-    targetsByRoom[id] = id
+    targetsByRoom[id==='rounds'?'atrium':id] = id
     names[id] = name
   }
   const height = el('pendantZ')
@@ -98,9 +102,11 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
     refresh()
   }})
   const simulation = startOffset(), fields = fieldDefaults()
+  const meter = instrumentBench({modal,water,shift,state,review:()=>workspaces.dosimetry()})
   const workspaces = {
+    meter:meter.open,
     office:board.open,
-    dosimetry:()=>waterStudy(lab,modal,state(),water,shift,()=>{
+    dosimetry:()=>waterStudy(lab,modal,state(),water,shift,meter.open,()=>{
       activity.value = 'assembly'
       comparison = ''
       if (!active) select(true)
@@ -132,7 +138,8 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
   el('studies').onclick = () => {
     el('tools').click()
     modal('Phantom workstations','<div class="study"><p>Open an experiment directly or visit its room in Department.</p>'+
-      suites.slice(1).map(r=>'<button class="border" data-study="'+r.id+'">'+r.name+' · '+r.action+'</button>').join('')+'</div>')
+      suites.slice(1).map(r=>'<button class="border" data-study="'+r.id+'">'+r.name+' · '+r.action+'</button>').join('')+
+      '<button class="border" data-study="meter">Instrument bench · Bias and polarity</button></div>')
     for (const button of document.querySelectorAll('[data-study]')) button.onclick = workspaces[button.dataset.study]
   }
   el('workBoard').onclick = () => lab.active && assembly() ? workspaces.dosimetry() : board.open()
@@ -303,6 +310,7 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
     if (id === 'staff') return staff.click()
     if (id !== available && !byId(id).classList.contains('near')) return walk.approach(id)
     if (id === 'door') return toggleDoor()
+    if (id === 'rounds') return rounds.open()
     if (workspaces[id]) return workspaces[id]()
     if (id === 'shelf') return hold('rack')
     if (assembly() && id === 'pendant') return hold('bench')
@@ -528,7 +536,8 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
       const reach = id === 'pendant' ? pendantReach(pose,s) : null
       const point = reach?.point ?? stations[id].clone()
       const distance = Math.hypot(point.x-pose.x,point.z-pose.z)
-      const near = reach ? reach.near : distance <= (suiteById[id] ? 245 : id==='console' ? 185 : 135)
+      const near = reach ? reach.near : distance <= (suiteById[id] ? 245 : id==='console' || id==='rounds' ? 185 : 135)
+      if (id==='rounds' && distance>370) { target.hidden=true; continue }
       point.project(camera)
       target.hidden = Math.abs(point.x)>=1 || Math.abs(point.y)>=1 || Math.abs(point.z)>=1
       if (target.hidden) continue
@@ -537,8 +546,8 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
       target.style.top = clamp((1-point.y)*h/2, 60, h-12) + 'px'
       target.classList.toggle('near',near)
       const label = suiteById[id]?.action ?? {pendant:assembly() ? 'Set up equipment' : 'Use pendant',door:door.checked ? 'Close door' : 'Open door',
-        shelf:'Open rack',console:'Use console'}[id]
-      const title = suiteById[id]?.name ?? {pendant:'Couch pendant',door:'Vault door',shelf:'Equipment rack',console:'Console'}[id]
+        shelf:'Open rack',console:'Use console',rounds:'Check rounds'}[id]
+      const title = suiteById[id]?.name ?? {pendant:'Couch pendant',door:'Vault door',shelf:'Equipment rack',console:'Console',rounds:'Rounds board'}[id]
       write(target.lastElementChild,near ? label : title+' · '+fmt(distance/100)+' m')
     }
     const person = !blocked && speaker(room,routes)
@@ -564,6 +573,7 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
     control.reset()
     routes.reset()
     shift.reset()
+    meter.reset()
     board.reset()
     lab = new WaterStudy()
     Object.assign(simulation,startOffset())
@@ -579,6 +589,6 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
     return routes.advance(currentRoom(),walk.pose,time)
   }
   return { draw, sync, reset, advanceStaff, interrupt, cameraStatus:control.cameraStatus,
-    get cameras() { return control.cameras }, get monitor() { return {...control.monitor,simulation,routes,lastCharge:water.logs.exposures.at(-1)?.charge} },
+    get cameras() { return control.cameras }, get monitor() { return {...control.monitor,simulation,routes,shiftMinutes:shift.minutes,lastCharge:water.logs.exposures.at(-1)?.charge} },
     get beamOn() { return exposure.on }, get active() { return active } }
 }

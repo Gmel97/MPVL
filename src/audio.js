@@ -49,6 +49,7 @@ export function orient(listener, forward, up) {
 export const acoustics = {
   vault:   {delay:.045, mix:.16, air:420},
   maze:    {delay:.028, mix:.21, air:290},
+  atrium:  {delay:.048, mix:.15, air:430},
   hall:    {delay:.035, mix:.12, air:360},
   storage: {delay:.017, mix:.07, air:240},
   simulation:{delay:.034, mix:.12, air:460},

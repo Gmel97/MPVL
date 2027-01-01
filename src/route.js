@@ -1,11 +1,11 @@
-import { entrance, annexStart, annexObstacle, suiteAt, suites } from './campus.js'
+import { entrance, annexStart, annexObstacle, suiteAt, suites, worldAt } from './campus.js'
 // All floor positions use renderer X/Z in cm.
 import { Vector3 } from 'three'
 import { removeFromCouch, transfer, whereabouts } from './inventory.js'
 import { laserCheck } from './geometry.js'
 
 export const rooms = {
-  vault:'LINAC vault', maze:'Vault maze', hall:'Staff corridor', storage:'Equipment storage', control:'Control room',
+  vault:'LINAC vault', maze:'Vault maze', hall:'Staff corridor', atrium:'Staff atrium', storage:'Equipment storage', control:'Control room',
 }
 // The vault opens into an offset maze. The access door is at its outer end.
 // Coordinates describe the walkable illustration only, never barrier thickness.
@@ -13,26 +13,29 @@ export const wingX = 260, wingZ = -330
 export const mouthX = 405, doorX = wingX+405, partitionX = entrance, dividerZ = wingZ+65
 export const rackX = wingX+1243
 export const stations = {
+  rounds: new Vector3(1190,44,-780),
+  atrium: new Vector3(1945,61,-1325),
   door: new Vector3(doorX, 10, wingZ+212.5),
   shelf: new Vector3(rackX, -10, wingZ-90),
   console: new Vector3(wingX+915, 1, wingZ+385),
 }
 export const stops = {
-  maze:[535,212.5], door:[553,stations.door.z], hall:[wingX+510,wingZ+122],
+  rounds:[1190,-960], atrium:[1350,-971], maze:[535,212.5], door:[553,stations.door.z], hall:[wingX+510,wingZ+122],
   shelf:[rackX-91,stations.shelf.z], console:[wingX+1025,wingZ+250],
 }
 for (const suite of suites) {
-  const {id,name,z} = suite
+  const {id,name} = suite
   rooms[id] = name
-  stations[id] = new Vector3(entrance+440,15,z-25)
-  stops[id] = [entrance+206,z-25]
+  const target = worldAt(suite,440,-25), stop = worldAt(suite,206,-25)
+  stations[id] = new Vector3(target.x,15,target.z)
+  stops[id] = [stop.x,stop.z]
 }
 
 export function roomAt(x,z) {
   if (x < mouthX) return 'vault'
   if (x < doorX) return 'maze'
+  if (z<annexStart) return suiteAt(x,z)?.id ?? 'atrium'
   if (x < partitionX) return 'hall'
-  if (z<annexStart) return suiteAt(z)?.id ?? 'hall'
   return z < dividerZ ? 'storage' : 'control'
 }
 

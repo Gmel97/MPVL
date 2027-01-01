@@ -164,7 +164,7 @@ Compare two manually arranged apertures in a geometric section and transfer a se
 
 The manual water assignment connects Storage, the pendant, the delivery console and Dosimetry. The instrument checks, two electrometer readings, reference pair, graph and exports share the existing water model. The equipment assignment keeps a separate set of observations for review. Planning can restore the required open field without losing either comparison field.
 
-The corridor continues past Storage to the four new rooms. The map, signs, floor routes, lighting, scenery, workstation displays and optional colleagues support the same visits on foot. The larger vault keeps the offset maze and external control desk. [Measurements](PERFORMANCE.md#expanded-department) cover doorway visibility, room visits, camera motion and idle behavior.
+The first layout extended the corridor past Storage to the four new rooms. The map, signs, floor routes, lighting, scenery, workstation displays and optional colleagues support the same visits on foot. The larger vault keeps the offset maze and external control desk. [Measurements](PERFORMANCE.md#expanded-department) cover doorway visibility, room visits, camera motion and idle behavior.
 
 Browser checks included both distributions in Chromium, the Firefox site with software WebGL and the Firefox standalone build in CPU mode. The optical comparison, 24 mm sphere, two-field overlap and 88% water ratio reproduced the expected examples. The assignment and handoff are optional. No clinical plan, image acquisition or scoring is involved.
 
@@ -178,7 +178,7 @@ The vault head now shows live gantry and collimator angles. Daylight panels, lin
 
 ### Staff and workday · 3.16–3.19
 
-The optional shift log links five rounds with assisted travel, direct activity access, local observations and text handoff. Jo, Mira, Lea, Eli and Sam offer scripted conversations. Staff in rooms 04–07 can make a short trip between two positions in their own room. They stop for the viewer. Interactions in Control and the vault occupancy exercise remain separate.
+The optional shift log initially linked five rounds with assisted travel, direct activity access, local observations and text handoff. Jo, Mira, Lea, Eli and Sam offer scripted conversations. Staff in rooms 04–07 can make a short trip between two positions in their own room. They stop for the viewer. Interactions in Control and the vault occupancy exercise remain separate.
 
 ### Equipment and procedures · 3.11–3.12
 
@@ -191,3 +191,9 @@ Planning now supports ellipsoid dimensions, transverse offset, rotation, an adju
 ### Remaining work
 
 Profile the expanded department on integrated hardware. Consider additional equipment accessories, wider staff routes with obstruction checks, more independent apparatus investigations and further geometric visualizations. Keep the Phase 4B and Phase 5 deferrals in AGENTS.md.
+
+## Staff atrium and instrument bench
+
+- **3.8–3.10 and 3.15–3.19**. A lounge now connects the original staff hall to a skylit atrium. Four workrooms face the tree bench from three sides. New map stops, floor markings, doorway visibility checks and the rounds board share the same room coordinates. The board clock shows the next unsaved shift time. The vault, maze and operator sightline remain in place. See [performance checks](PERFORMANCE.md#staff-atrium).
+- **3.11–3.12**. A sixth shift entry lets the learner replay one saved charge, investigate a meter offset, compare two synthetic chambers and vary bias and air density. Sam, the Dosimetry station, Studio and the shift log open the same session. Existing water measurements retain their original model.
+- **Next**. Test the atrium on integrated graphics. Expand staff routes beyond their workrooms with clear passage and obstruction tests. Consider visible cart transport, adjustable slab stacks and further independent equipment studies. The clock follows saved observations. There is no autonomous schedule or validated clinical protocol.

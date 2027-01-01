@@ -23,3 +23,5 @@ The scanner ring, table, cross marks, geometric phantom and section display were
 The workrooms use original three-dimensional desk accessories, adjustable table, daylight panels, blinds and room-specific monitor graphics. Field icons on the desks are decorative. The water charge display reads the local log. The phantom section, two-field map and response graph use browser drawing commands and local numbers. No third-party assets or additional dependencies were added.
 
 colleague.js builds original staff silhouettes from elliptical garment sections, tapered limbs and articulated heads. Eye contact reacts to the visitor’s location during rendered frames. The skyline inserts, linear fixtures, equipment details and analytical floor shading use local geometry and arithmetic. No external model or texture is required.
+
+The staff atrium in `src/atrium.js` uses original procedural seating, a planted island, timber roof, skyline panels, a rounds board and a clock with movable hands. Its signage reuses the local line alphabet. The atrium ambience uses the existing synthetic sound system.

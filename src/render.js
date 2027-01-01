@@ -602,7 +602,7 @@ export function renderer(canvas, onLoss, feedScene) {
     frustum.setFromProjectionMatrix(projectionView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     world = camera.matrixWorld.elements
     stats.steps = render.monitor.routes?.positions
-    scene.update(s, eye, m, k, stats.door, walk?.department, render.monitor)
+    scene.update(s, eye, m, k, stats.door, walk?.department, render.monitor, frustum)
     // Suppress beam and laser overlays beyond the outer access door.
     const outside = walk?.department && eye.x >= doorX
     if (outside) s = {...s, light:false, laser:false}
