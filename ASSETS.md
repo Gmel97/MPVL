@@ -25,3 +25,5 @@ The workrooms use original three-dimensional desk accessories, adjustable table,
 colleague.js builds original staff silhouettes from elliptical garment sections, tapered limbs and articulated heads. Eye contact reacts to the visitor’s location during rendered frames. The skyline inserts, linear fixtures, equipment details and analytical floor shading use local geometry and arithmetic. No external model or texture is required.
 
 The staff atrium in `src/atrium.js` uses original procedural seating, a planted island, timber roof, skyline panels, a rounds board and a clock with movable hands. Its signage reuses the local line alphabet. The atrium ambience uses the existing synthetic sound system.
+
+The three-shelf cart, cargo, plate layers, workroom doors, cabinet fronts, desk drawers and wall switches are original Three.js primitives in cart.js, vault.js and fittings.js. Staff visits reuse the articulated figures. The skylight and window colors follow the rounds clock. No new external assets or sounds were added.

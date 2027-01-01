@@ -1,5 +1,8 @@
 import { instrumentBench } from './benchPanel.js'
-import { speaker, shiftPanel } from './shift.js'
+import { BallSeries, angles, ballIssue, ballSetup, prepareBall } from './cardinal.js'
+import { roomPanel, nearEntrance } from './fittings.js'
+import { Vector3 } from 'three'
+import { speaker, shiftPanel, people } from './shift.js'
 import { nextProfileStop } from './survey.js'
 import { waterStudy, WaterStudy } from './waterStudy.js'
 import { fieldStudy, fieldDefaults } from './fieldStudy.js'
@@ -15,7 +18,7 @@ import { controlRoom } from './controlRoom.js'
 import { sample } from './dosimetry.js'
 import { bbLocation, destination, roomAt, rooms, stations, tripStep } from './route.js'
 import { laserPlot } from './laserPlot.js'
-import { clamp, items, SAD, laserCheck, tankExercise, waterSetup } from './geometry.js'
+import { clamp, items, slabCount, slabLimit, SAD, laserCheck, tankExercise, waterSetup } from './geometry.js'
 import { distanceExercise, pendantReach, verticalTravel } from './pendant.js'
 
 const fmt = n => n.toFixed(1)
@@ -36,9 +39,9 @@ export function notebook(rows, row, btn) {
     <p>With the gantry overhead and solid water on the couch, record 100.0 cm. Lower the couch 5 cm and record again. Which distance stayed fixed, SAD or ODI?</p>
     ${rows.length ? controls : '<p>No readings yet.</p>'}
     <table id="odiNotes">
-      <thead><tr><th>Surface</th><th>Gantry</th><th>Z (cm)</th><th>ODI (cm)</th></tr></thead>
+      <thead><tr><th>Surface</th><th>Gantry</th><th>Slabs</th><th>Z (cm)</th><th>ODI (cm)</th></tr></thead>
       <tbody>${rows.map(r => `<tr><td>${r.name}</td><td>${fmt(r.gantry)}°</td>
-        <td>${fmt(r.z)}</td><td>${fmt(r.distance)}</td></tr>`).join('')}</tbody>
+        <td>${r.slabs??'—'}</td><td>${fmt(r.z)}</td><td>${fmt(r.distance)}</td></tr>`).join('')}</tbody>
     </table>`
 }
 
@@ -92,6 +95,9 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
   const currentRoom = () => roomAt(walk.pose.x,walk.pose.z)
   const location = () => bbLocation(state())
   const assembly = () => activity.value === 'assembly'
+  const ball=new BallSeries()
+  const wl=()=>activity.value==='wl'
+  const delivery=()=>wl() || waterTask()
   const waterTask = () => activity.value === 'water' || assembly()
   const usingKit = () => held === 'rack' || held === 'bench'
   let lab = new WaterStudy()
@@ -133,7 +139,49 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
     el('profileReview').onclick = ()=>water.review('survey')
   })
   el('shiftLog').onclick = rounds.open
-  const staff = el('staffTarget')
+  el('cartButton').onclick = ()=>{
+    const s=state(), keys=Object.keys(s.carried).sort((a,b)=>bays[a].code.localeCompare(bays[b].code))
+    if (held || !keys.length) return
+    modal('Equipment cart',`<section class="study" id="cartContents">
+      <small>${keys.length} on cart · Bay numbers</small>
+      ${keys.map(k=>'<p>'+bays[k].code+' · '+bays[k].label+(k==='slabs'?' · '+slabCount(s)+' plates':'')+'</p>').join('')}
+      <p>${walk.cart()?'The cart follows you. Turn or look down to see the handle while walking.':'Cart tucked away. Step into a wider space to see it.'}</p>
+      <p class="muted">Use the rack to return cases or the pendant to unload. Close views move the cart out of sight.</p>
+    </section>`)
+    refresh()
+  }
+  const staff = el('staffTarget'), guest=el('visitorTarget')
+  const roomButton=el('roomButton')
+  guest.onclick=()=>{
+    if (!guest.hidden && routes.visit && !held) rounds.talk(routes.visit.home)
+  }
+  roomButton.onclick=()=>{
+    if (!active || held || blocked) return
+    const id=currentRoom()
+    if (suiteById[id]) return roomPanel(id,routes,walk.pose,modal,refresh)
+    const entry=nearEntrance(walk.pose)
+    if (entry) {
+      if (!routes.toggleDoor(entry.id,walk.pose)) el('walkInfo').textContent='Clear the doorway first'
+      refresh()
+    }
+  }
+  let visited=false
+  el('startShift').onclick=()=>{
+    el('tools').click()
+    if (held) hold('',false)
+    const first=!visited
+    if (first) walk.startShift()
+    select(true)
+    if (!first) {
+      const stop=destination('office',walk.pose.x,door.checked)
+      walk.approach('office')
+      if (stop==='door') {
+        modal('Vault door closed','<p>Open the vault door with the interaction key or door prompt, then choose Studio → Start shift in Physics again.</p>')
+        return
+      }
+    }
+    shift.onHandoff=id=>routes.send(id)
+  }
   staff.onclick = ()=>{ if (!blocked && !held && !staff.hidden) rounds.talk(currentRoom()) }
   el('studies').onclick = () => {
     el('tools').click()
@@ -167,6 +215,28 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
     if (Object.hasOwn(environment,key)) exposure.message = ''
     edit(key,value)
   })
+  function stackControls(id) {
+    const container=el(id)
+    container.className='stackControl'
+    container.innerHTML='<button aria-label="Remove one slab">−</button><output></output><button aria-label="Add one slab">+</button>'
+    const [minus,plus]=container.querySelectorAll('button')
+    function adjust(delta) {
+      if (blocked || held!==(id==='kitStack'?'bench':'pendant') || !state().objects.slabs) return
+      if (held==='bench') history.save(snapshot())
+      edit('slabs',slabCount(state())+delta)
+    }
+    minus.onclick=()=>adjust(-1)
+    plus.onclick=()=>adjust(1)
+    return s=>{
+      container.hidden=!s.objects.slabs || (id==='kitStack' && held!=='bench')
+      if (container.hidden) return
+      const n=slabCount(s)
+      container.querySelector('output').textContent=n+' × 2 cm · '+2*n+' cm'
+      minus.disabled=n<=1
+      plus.disabled=n>=slabLimit(s)
+    }
+  }
+  const pendantStack=stackControls('pendantStack'), kitStack=stackControls('kitStack')
   function handleEquipment(key,action) {
     function move() {
       if (blocked || !active || !usingKit() || (held === 'bench' && !assembly())) return
@@ -174,7 +244,7 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
       history.save(snapshot())
       if (held === 'rack') {
         if (key === 'bb') returned = action === 'return' && !!lastRecord
-        if (action === 'take' && !assembly()) activity.value = key === 'bb' ? 'bb' : 'assembly'
+        if (action === 'take' && !assembly() && !(wl() && key==='bb')) activity.value = key === 'bb' ? 'bb' : 'assembly'
       }
       if (key === 'bb' && ['take','place'].includes(action)) lastRecord = recordedBB = null
       exposure.message = ''
@@ -194,16 +264,18 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
   // modes select independent logs without changing the meter.
   let comparison = ''
   function measurementError(s) {
+    if (wl()) return ballIssue(s)
     if (assembly() && !tankExercise(s)) return assemblyIssue(s)
     if (comparison === 'survey') return surveyPoint(s).error
     if (comparison === 'pair') return compareSignals(s).error
     return sample(s,waterSetup(s)).error
   }
-  const operating = () => active && held === 'console' && waterTask() && !blocked
+  const operating = () => active && held === 'console' && delivery() && !blocked
   const control = controlRoom({
     station:()=>held, operating, refresh, audio,
     pose:()=>walk.pose, equipmentError:()=>measurementError(state()),
     acquire() {
+      if (wl()) return ball.acquire(state(),record)
       const result = water.acquire(comparison)
       if (result && assembly() && lab.active) {
         if (comparison==='pair') lab.observe(state(),'pair',water.logs.pairs.at(-1))
@@ -213,18 +285,19 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
     },
   })
   const {exposure,check,interrupt} = control
-  el('waterLog').onclick = el('consoleReview').onclick = () => water.review(comparison)
+  el('waterLog').onclick = el('consoleReview').onclick = () => wl()?review():water.review(comparison)
+  const editingWater = () => operating() && waterTask() && !exposure.on
   el('consoleSurvey').innerHTML = surveyControls()
   el('consoleSurvey').onchange = e => {
     const input = e.target
-    if (held !== 'console' || exposure.on || comparison !== 'survey') return refresh()
+    if (!editingWater() || comparison !== 'survey') return refresh()
     control.disarm()
     if (!input.validity.valid) return refresh()
     exposure.message = ''
     edit(input.dataset.survey,+input.value)
   }
   el('nextProfile').onclick = ()=>{
-    if (!operating() || exposure.on || comparison!=='survey') return
+    if (!editingWater() || comparison!=='survey') return
     const x = nextProfileStop(water.logs.survey) ?? 0
     control.disarm()
     exposure.message = ''
@@ -233,7 +306,7 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
   }
   el('consoleMU').max = water.maxMU
   el('consoleMode').onchange = e => {
-    if (exposure.on || held !== 'console' || blocked) return refresh()
+    if (!editingWater()) return refresh()
     control.disarm()
     exposure.message = ''
     comparison = ['pair','survey'].includes(e.target.value) ? e.target.value : ''
@@ -243,12 +316,30 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
   for (const [id,key] of [['consoleDepth','depth'],['consoleMU','mu'],['consoleDrift','refDrift']]) {
     el(id).onchange = e => {
       const input = e.target
-      if (held !== 'console' || exposure.on) return refresh()
+      if (!editingWater()) return refresh()
       control.disarm()
       if (!input.validity.valid || !Number.isFinite(input.valueAsNumber)) return refresh()
       exposure.message = ''
       edit(key,input.valueAsNumber)
     }
+  }
+  const angle=el('ballAngle')
+  for (const g of angles) angle.add(new Option(g+'°',g))
+  angle.onchange=()=>{
+    if (!wl() || held!=='console' || exposure.on || blocked || !angles.includes(+angle.value)) return refresh()
+    control.disarm()
+    exposure.message=''
+    edit('g',+angle.value)
+  }
+  el('prepareBall').onclick=()=>{
+    if (held!=='pendant' || !wl() || blocked) return
+    ballSetup(modal,offsets=>{
+      if (held!=='pendant' || !wl() || blocked || !prepareBall(state(),offsets)) return
+      ball.reset()
+      exposure.message=''
+      el('dialog').close()
+      rebuild()
+    })
   }
   el('waterPreset').onclick = () => {
     if (held !== 'pendant' || blocked) return
@@ -264,7 +355,7 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
   }
   function hideTargets() {
     available = ''
-    staff.hidden = true
+    staff.hidden = guest.hidden = roomButton.hidden = true
     for (const id of targets) byId(id).hidden = true
   }
   function hold(id,restore = true) {
@@ -288,7 +379,7 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
   }
   function select(on) {
     if (active === on) return
-    if (on) pause()
+    if (on) { pause(); visited=true }
     if (held) hold('',false)
     active = on
     hideTargets()
@@ -307,14 +398,16 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
   }
   function use(id) {
     if (!active || held || !id || (blocked && id !== 'door')) return
+    if (id === 'visitor') return guest.click()
+    if (id === 'suiteDoor') return roomButton.click()
     if (id === 'staff') return staff.click()
     if (id !== available && !byId(id).classList.contains('near')) return walk.approach(id)
     if (id === 'door') return toggleDoor()
-    if (id === 'rounds') return rounds.open()
+    if (id === 'rounds') return rounds.board()
     if (workspaces[id]) return workspaces[id]()
     if (id === 'shelf') return hold('rack')
     if (assembly() && id === 'pendant') return hold('bench')
-    if (id === 'console' && !waterTask()) activity.value = waterSetup(state()) ? 'water' : 'bb'
+    if (id === 'console' && !delivery()) activity.value = waterSetup(state()) ? 'water' : 'bb'
     hold(id)
   }
   el('labMode').onclick = () => select(false)
@@ -327,6 +420,7 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
   el('consoleDoor').onclick = toggleDoor
   el('tripLog').onclick = () => review()
   activity.onchange = () => {
+    exposure.message=''
     if (held) hold('')
     else refresh()
     scene.focus({preventScroll:true})
@@ -341,7 +435,7 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
   for (const id of targets) byId(id).onclick = () => use(id)
   el('bbTransfer').onclick = () => {
     if (held !== 'pendant' || blocked) return
-    activity.value = 'bb'
+    if (!wl()) activity.value = 'bb'
     if (location() === 'couch') transfer('collect')
     else if (location() === 'carried') {
       const assignment = board.job && !board.job.after ? board.job : null
@@ -391,6 +485,13 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
 
   function deliveryView(s) {
     const setup = waterSetup(s), on = exposure.on
+    el('ballControls').hidden=!wl()
+    el('waterControls').hidden=wl()
+    if (wl()) {
+      angle.value=s.g
+      angle.disabled=on
+      el('ballTable').innerHTML=ball.table(s,log)
+    }
     el('consoleMode').value = comparison || (water.meter ? 'charge' : 'signal')
     el('consoleMUrow').hidden = !!comparison || !water.meter
     el('driftRow').hidden = comparison !== 'pair'
@@ -398,7 +499,7 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
     el('consoleDrift').disabled = on || !s.objects.water?.detector
     el('consoleSurvey').hidden = comparison !== 'survey'
     el('nextProfile').hidden = comparison !== 'survey'
-    if (comparison === 'survey') {
+    if (!wl() && comparison === 'survey') {
       syncSurvey(el('consoleSurvey'),s,on)
       const x = nextProfileStop(water.logs.survey)
       el('nextProfile').disabled = on || !setup || !!s.rot
@@ -420,17 +521,17 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
       : 'No water setup'
     el('exposureStatus').textContent = on ? 'Simulated beam on' : reason || 'Beam off · Door closed'
     el('exposureResult').textContent = exposure.message
-    const count = water.count(comparison)
+    const count = wl()?log.length:water.count(comparison)
     el('consoleReview').disabled = !count || on
     el('consoleReview').textContent = 'Review ' + count
   }
 
   function consoleView(s) {
-    el('delivery').hidden = !waterTask()
-    el('laserStation').hidden = waterTask()
-    el('stationTitle').textContent = waterTask() ? 'Delivery · Water phantom' : 'Room laser check'
+    el('delivery').hidden = !delivery()
+    el('laserStation').hidden = delivery()
+    el('stationTitle').textContent = wl() ? 'Winston–Lutz · mm' : waterTask() ? 'Delivery · Water phantom' : 'Room laser check'
     el('consoleDoor').textContent = door.checked ? 'Close door' : 'Open door'
-    if (waterTask()) return deliveryView(s)
+    if (delivery()) return deliveryView(s)
     el('laserBrief').hidden = !board.job
     if (board.job) {
       el('jobReadings').innerHTML = jobComparison(board.job)
@@ -463,7 +564,7 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
     if (lastRecord && (!log.includes(lastRecord) || (s.objects.bb && s.objects.bb !== recordedBB)))
       lastRecord = recordedBB = null
     if (loc !== 'shelf' || !lastRecord) returned = false
-    const stage = distanceExercise(notes)
+    const stage = distanceExercise(notes,slabCount(s))
     const exercise = s.g % 360 === 0 && surface === items.slabs[0]
     const trip = activity.value === 'bb'
     const setup = waterTask() && waterSetup(s)
@@ -476,8 +577,11 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
     const manual = assembly() && (lab.active ? lab.next(s) : !comparing && assemblyStep(s))
     const job = trip && board.job
     el('workBoard').textContent = lab.active && assembly() ? 'Notebook · Water QA' : board.job ? 'Notebook · Morning QA' : 'Work board'
+    const cartCount=Object.keys(s.carried).length
+    el('cartButton').hidden=!!held || !!blocked || !cartCount
+    el('cartButton').textContent='Cart · '+cartCount
     el('shiftLog').hidden = el('workBoard').hidden = !!held || !!blocked
-    const [progress,hint,goal] = (job && job.next(s)) || manual || (waterTask() ? waterStep : trip ? tripStep(loc,lastRecord,returned,s.laser) :
+    const [progress,hint,goal] = (wl() && ball.next(s,log)) || (job && job.next(s)) || manual || (waterTask() ? waterStep : trip ? tripStep(loc,lastRecord,returned,s.laser) :
       [exercise ? ['1 of 2','2 of 2','Recorded'][stage] : 'Explore',
        exercise ? instruction(stage,distance) : 'Explore this setup or select solid water with the gantry overhead in Laboratory.', 'pendant'])
     next = goal
@@ -489,23 +593,26 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
     el('waterLog').disabled = !count || exposure.on
     el('waterLog').textContent = 'Review ' + count
     el('waterPreset').hidden = activity.value !== 'water'
-    el('tripLog').hidden = !trip || !!blocked
+    el('tripLog').hidden = !(trip || wl()) || !!blocked || exposure.on
     el('tripLog').textContent = 'QA log ' + log.length
-    el('vaultTask').querySelector('[data-act=odiBook]').hidden = trip || waterTask()
+    el('vaultTask').querySelector('[data-act=odiBook]').hidden = trip || delivery()
     el('approach').hidden = !!blocked
     if (usingKit()) {
+      kitStack(s)
       el('kitUndo').disabled = !history.past.length
       el('kitRedo').disabled = !history.future.length
     }
-    if (held === 'rack' && !assembly()) return station.sync(s,held,blocked ||
-      'Select a case or use the list. Take the BB for the laser check or other equipment for manual setup.')
+    if (held === 'rack' && !assembly()) return station.sync(s,held,blocked || (wl() ? hint :
+      'Select a case or use the list. Take the BB for the laser check or other equipment for manual setup.'))
     if (usingKit()) return station.sync(s,held,blocked || (goal === 'pendant' && held === 'rack' ?
       'Kit ready. Leave the rack and go to the couch.' : goal === 'console' ?
       'Ready. Leave the vault and use the control console.' : hint))
     if (held === 'console') return consoleView(s)
     if (held !== 'pendant') return
+    pendantStack(s)
     el('recenterBB').hidden = !(job && job.before && s.objects.bb?.morningCheck)
-    el('bbTransfer').hidden = loc === 'shelf' || waterTask()
+    el('prepareBall').hidden = !wl() || loc==='shelf'
+    el('bbTransfer').hidden = loc === 'shelf' || waterTask() || (wl() && loc==='carried')
     el('bbTransfer').textContent = loc === 'carried' ? 'Place BB on couch' : 'Collect BB from couch'
     el('pendantODI').textContent = valid ? fmt(distance) + ' cm' : '—'
     el('hitSurface').textContent = (surface || 'No surface on axis') + ' · SAD ' + fmt(SAD) + ' cm'
@@ -526,6 +633,12 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
     if (held) return
     available = ''
     const w = scene.clientWidth, h = scene.clientHeight
+    const entry=room==='atrium' && nearEntrance(pose)
+    roomButton.hidden=!!blocked || (!suiteById[room] && !entry)
+    if (!roomButton.hidden) {
+      write(roomButton,entry ? (routes.closed.has(entry.id)?'Open ':'Close ')+entry.name+' door' : 'Room controls')
+      if (entry && routes.closed.has(entry.id)) available='suiteDoor'
+    }
     let nearest = Infinity
     for (const id of targets) {
       const target = byId(id)
@@ -546,7 +659,7 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
       target.style.top = clamp((1-point.y)*h/2, 60, h-12) + 'px'
       target.classList.toggle('near',near)
       const label = suiteById[id]?.action ?? {pendant:assembly() ? 'Set up equipment' : 'Use pendant',door:door.checked ? 'Close door' : 'Open door',
-        shelf:'Open rack',console:'Use console',rounds:'Check rounds'}[id]
+        shelf:'Open rack',console:'Use console',rounds:'Today’s rounds'}[id]
       const title = suiteById[id]?.name ?? {pendant:'Couch pendant',door:'Vault door',shelf:'Equipment rack',console:'Console',rounds:'Rounds board'}[id]
       write(target.lastElementChild,near ? label : title+' · '+fmt(distance/100)+' m')
     }
@@ -556,7 +669,7 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
       const p = person.point.project(camera)
       if (Math.abs(p.x)<1 && Math.abs(p.y)<1 && Math.abs(p.z)<1) {
         const selected = Math.hypot(p.x,p.y)<nearest
-        if (selected) available = 'staff'
+        if (selected) { available = 'staff'; nearest=Math.hypot(p.x,p.y) }
         staff.hidden = false
         staff.classList.toggle('near',selected)
         staff.style.left = clamp((1+p.x)*w/2,68,w-68)+'px'
@@ -564,15 +677,35 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
         write(staff.lastElementChild,'Talk to '+person.name)
       }
     }
-    el('departmentHud').classList.toggle('talkingRange',available==='staff')
+    guest.hidden=true
+    const visitor=routes.visit
+    if (visitor && !blocked && roomAt(visitor.x,visitor.z)===room && Math.hypot(visitor.x-pose.x,visitor.z-pose.z)<335) {
+      const p=new Vector3(visitor.x,-15,visitor.z).project(camera)
+      if (Math.abs(p.x)<1 && Math.abs(p.y)<1 && Math.abs(p.z)<1) {
+        const selected=Math.hypot(p.x,p.y)<nearest
+        if (selected) {
+          available='visitor'
+          staff.classList.remove('near')
+        }
+        guest.hidden=false
+        guest.classList.toggle('near',selected)
+        guest.style.left=clamp((1+p.x)*w/2,68,w-68)+'px'
+        guest.style.top=clamp((1-p.y)*h/2+36,58,h-40)+'px'
+        write(guest.lastElementChild,'Talk to '+people[visitor.home][0])
+      }
+    }
+    el('departmentHud').classList.toggle('talkingRange',available==='staff' || available==='visitor')
     const stop = destination(next,pose.x,door.checked)
     write(el('approach'),stop === 'door' && available === 'door' ? 'Open door' : 'Go to ' + (assembly() && stop==='pendant' ? 'couch' : names[stop]))
   }
   function reset() {
     select(false)
     control.reset()
+    ball.reset()
     routes.reset()
     shift.reset()
+    shift.onHandoff=null
+    visited=false
     meter.reset()
     board.reset()
     lab = new WaterStudy()
@@ -585,8 +718,11 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
     exposure.message = ''
   }
   function advanceStaff(time) {
-    if (!active || held || !routes.trip || document.hidden || el('dialog').open) return false
-    return routes.advance(currentRoom(),walk.pose,time)
+    if (!active || held || document.hidden || el('dialog').open) return false
+    const room=currentRoom()
+    const walking=routes.advance(room,walk.pose,time)
+    const handoff=(suiteById[room] || room==='atrium') && routes.advanceVisit(walk.pose,time)
+    return walking || handoff
   }
   return { draw, sync, reset, advanceStaff, interrupt, cameraStatus:control.cameraStatus,
     get cameras() { return control.cameras }, get monitor() { return {...control.monitor,simulation,routes,shiftMinutes:shift.minutes,lastCharge:water.logs.exposures.at(-1)?.charge} },

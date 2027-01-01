@@ -1,6 +1,6 @@
 // The rack, cart and couch describe one experiment. Only the cart needs
 // additional state. Attached parts live on their existing equipment objects.
-import { align, items, mountChamber, setupTank, tankExercise, waterDepth, waterFill, waterSetup } from './geometry.js'
+import { align, refHeight, mountChamber, setupTank, tankExercise, waterDepth, waterFill, waterSetup } from './geometry.js'
 import { detectorHome } from './detector.js'
 import { sample } from './dosimetry.js'
 import { tilted } from './level.js'
@@ -57,11 +57,11 @@ export function placeFromTray(s,key) {
       delete s.objects.chamber.connected
     }
     for (const base of bases) delete s.objects[base]
-    s.z = -items[key][4]
-    for (const o of Object.values(s.objects)) o.h = items[key][4]
+    s.z = -refHeight(s,key)
+    for (const o of Object.values(s.objects)) o.h = refHeight(s,key)
   }
   const base = bases.find(k=>s.objects[k])
-  s.objects[key] = {x:0,y:0,h:base ? items[base][4] : 0,r:0}
+  s.objects[key] = {x:0,y:0,h:base && base!==key ? s.objects[base].h+refHeight(s,base) : 0,r:0}
 }
 
 export function removeFromCouch(s,key) {

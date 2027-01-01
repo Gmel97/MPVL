@@ -25,7 +25,7 @@ export function displaySize(width, height, dpr, moving, webgl, profile = 'standa
 // Only the source frame, tabletop and equipment affect first-surface visibility.
 // The light aperture, camera and display overlays can change independently.
 export function lightMaskKey(s) {
-  return JSON.stringify([s.g, s.c, s.x, s.y, s.z, s.rot, s.objects])
+  return JSON.stringify([s.g, s.c, s.x, s.y, s.z, s.rot, s.objects, s.objects.slabs ? s.slabCount ?? 5 : null])
 }
 
 // Clip in world space before perspective division. A point behind the eye

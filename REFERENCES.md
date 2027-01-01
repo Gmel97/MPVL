@@ -46,3 +46,7 @@ The [profile gauge](PHYSICS.md#profile-gauge) uses direct linear interpolation o
 ### Instrument bench
 
 The independent replay uses the vented-chamber temperature and pressure relationship from IAEA [Technical Reports Series No. 483, §5.4.1, Eq. 36](https://www-pub.iaea.org/MTCD/Publications/PDF/D483_web.pdf#page=115). The [AAPM TG-51 addendum](https://pmc.ncbi.nlm.nih.gov/articles/PMC5148035/) provides context for why polarity, voltage response and leakage are distinct influences. The [bench](PHYSICS.md#instrument-bench) uses fictional parameters for these comparisons. It does not implement either clinical protocol.
+
+### Adjustable stack and four-view exercise
+
+The plate-count example uses the existing geometric distance model. The Department BB exercise reuses the Laboratory point projection described in [PHYSICS.md](PHYSICS.md#department-equipment). Plate limits, example offsets, equipment movement and sample timing are original teaching choices. No machine measurements or clinical action limits were added.

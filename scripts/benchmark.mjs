@@ -1,5 +1,8 @@
 // Repeatable scene graph workload. Does not rasterize or measure browser FPS.
-import { suites } from '../src/campus.js'
+import { bays } from '../src/inventory.js'
+import { cartPose } from '../src/cart.js'
+import { location } from '../src/walk.js'
+import { suites, StaffRoutes } from '../src/campus.js'
 import { approachStop, stops } from '../src/route.js'
 import { kitView } from '../src/kit.js'
 import { vaultCameras } from '../src/feeds.js'
@@ -9,7 +12,7 @@ import { createVault } from '../src/vault.js'
 import { initial, setupWaterScan, setWaterDepth, setupTank, mountChamber, align, measure } from '../src/geometry.js'
 const scene = createVault()
 const equipment = () => ({x:0,y:0,h:31,r:0})
-for (const name of ['idle','orbit','gantry','collimator','couch + arms','MLC','water','loaded','reload','assembly','leveling','detector','pendant','maze','control','rack','rack culled','vault cameras','corridor',...suites.map(r=>r.id),'atrium culled','office culled']) {
+for (const name of ['idle','orbit','gantry','collimator','couch + arms','MLC','water','loaded','reload','assembly','leveling','detector','pendant','maze','control','rack','rack culled','vault cameras','corridor',...suites.map(r=>r.id),'atrium culled','office culled','cart culled','visitor culled']) {
   const s = initial(), eye = new Vector3(-310,140,320)
   const preview = name === 'vault cameras'
   const station = suites.find(r=>r.id===name)
@@ -28,8 +31,18 @@ for (const name of ['idle','orbit','gantry','collimator','couch + arms','MLC','w
   const times = [], geometries = new Set()
   const rack = name.startsWith('rack'), culled = name.endsWith(' culled')
   const frustum = new Frustum()
+  const cart = name==='cart culled', visitor = name==='visitor culled'
+  if (cart) {
+    s.objects={}
+    s.active=null
+    s.carried=Object.fromEntries(Object.keys(bays).map(k=>[k,true]))
+  }
+  if (visitor) monitor.routes=new StaffRoutes()
+  let view
   if (rack || culled) {
-    const view = rack ? kitView('rack',s,1080,686) : {...approachStop(name.split(' ')[0],35.5),y:35.5,fov:72}
+    const stop = cart || visitor ? 'atrium' : name.split(' ')[0]
+    view = rack ? kitView('rack',s,1080,686) : {...approachStop(stop,35.5),y:35.5,fov:72}
+    if (cart) view.pitch=-.69
     eye.copy(view)
     const camera = new PerspectiveCamera(view.fov,1080/686,1,rack?2400:4200)
     camera.position.copy(eye)
@@ -67,7 +80,16 @@ for (const name of ['idle','orbit','gantry','collimator','couch + arms','MLC','w
     const t = performance.now()
     if (name === 'pendant') scene.indicate(measure(s).distance)
     const open = rack || name==='maze' || preview
-    scene.update(s,eye,arms,arms,open,open || name==='control' || name==='corridor' || !!station || culled,monitor,culled?frustum:null)
+    if (visitor) {
+      if (i===-60 || i===0) {
+        monitor.routes.reset()
+        monitor.routes.send('office')
+      }
+      if (monitor.routes.visit?.arrived) monitor.routes.recall()
+      monitor.routes.advanceVisit(eye,i*100)
+    }
+    const spot = cart ? cartPose(view,(x,z)=>location(x,z,s,false)) : null
+    scene.update(s,eye,arms,arms,open,open || name==='control' || name==='corridor' || !!station || culled,monitor,culled?frustum:null,spot)
     scene.root.traverseVisible(o => {
       if (!o.isMesh || (culled && !inView(o,frustum))) return
       count++

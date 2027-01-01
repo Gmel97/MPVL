@@ -54,3 +54,7 @@ The follow-up shift log groups apparatus observations from independent activitie
 ## Atrium and instrument bench
 
 Rechecked [US11043142B2, independent claims 1, 12 and 19](https://patents.google.com/patent/US11043142B2/en#claims) for the proposed exercise. The lounge clock reflects local equipment notes. The bench takes one synthetic charge snapshot, applies invented instrument responses and displays manually collected comparisons. It creates no patient chart, patient plan, treatment record, clinical error assessment or score. The earlier limits on the scope of this review remain in effect.
+
+## Workroom movement and BB projections
+
+Revisited [US11043142B2, claims 1, 12 and 19](https://patents.google.com/patent/US11043142B2/en#claims). The staff visits are triggered by optional apparatus observations. The proposed console exercise uses a physical ball phantom, the existing point projection and four manually requested angles. It records geometric offsets only. There is no virtual patient record, treatment plan, treatment course or assessment of clinical errors. The earlier review limits still apply.

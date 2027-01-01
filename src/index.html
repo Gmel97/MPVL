@@ -34,6 +34,7 @@
         <canvas tabindex="0" id="scene" aria-label="3D LINAC vault. Drag to orbit, scroll to zoom."></canvas>
         <button id="grip" hidden title="Move selected equipment" aria-label="Move equipment with arrows or drag"></button>
         <div id="studio" class="surface" hidden>
+          <button class="border" id="startShift">Start shift in Physics</button>
           <label>Graphics budget<select id="profile">
             <option value="low">Low</option><option value="standard" selected>Standard</option><option value="high">High</option>
           </select></label>
@@ -101,10 +102,13 @@
               <option value="odi">Optical distance</option>
               <option value="bb">BB phantom round trip</option>
               <option value="assembly">Assemble water kit</option>
+              <option value="wl">Winston–Lutz · Four views</option>
               <option value="water">Water exposure</option>
             </select>
             <div class="shiftLinks"><button id="workBoard" class="border">Work board</button>
-              <button id="shiftLog" class="border">Shift log</button></div>
+              <button id="shiftLog" class="border">Shift log</button>
+              <button class="border" id="cartButton" hidden>Cart</button></div>
+            <button id="roomButton" class="border" hidden>Room controls</button>
             <p id="taskHint" role="status"></p>
             <div class="line">
               <button class="border" id="approach">Go to pendant</button>
@@ -118,6 +122,7 @@
           <button class="stationTarget" id="pendantTarget" hidden><kbd>E</kbd><span></span></button>
           <button class="stationTarget" id="doorTarget" hidden><kbd>E</kbd><span></span></button>
           <button class="stationTarget" id="shelfTarget" hidden><kbd>E</kbd><span></span></button>
+          <button class="stationTarget" id="visitorTarget" hidden><kbd>E</kbd><span></span></button>
           <button class="stationTarget" id="staffTarget" hidden><kbd>E</kbd><span></span></button>
           <button class="stationTarget" id="consoleTarget" hidden><kbd>E</kbd><span></span></button>
           <div id="pendant" hidden role="group" aria-label="Couch pendant">
@@ -129,6 +134,7 @@
               <div class="line">ODI <output id="pendantODI"></output></div>
               <div id="hitSurface"></div>
             </div>
+            <div id="pendantStack"></div>
             <label class="line">Couch Z
               <span class="numbers"><input id="pendantZ" type="number" step="0.1"><em>cm</em></span>
             </label>
@@ -141,6 +147,7 @@
               <button data-guide="light" role="switch"><b data-icon="light"></b>Light field</button>
             </div>
             <button data-act="saveODI"><b data-icon="notebook"></b>Record ODI</button>
+            <button id="prepareBall" hidden>Prepare Winston–Lutz</button>
             <button id="waterPreset" hidden>Set up water scan</button>
             <button id="recenterBB" hidden>BB to iso</button>
             <button id="bbTransfer" hidden></button>
@@ -157,6 +164,7 @@
             <div class="line kitCaption"><span id="kitCount"></span>
               <div><button class="border" id="kitUndo">Undo</button> <button class="border" id="kitRedo">Redo</button></div>
             </div>
+            <div id="kitStack"></div>
             <div id="kitList"></div>
             <div id="kitLevel" hidden>
               <div id="kitDepth"></div>
@@ -221,6 +229,11 @@
               </div>
               <div class="line"><span id="doorLabel">Access door</span><button class="border" id="consoleDoor"></button></div>
               <div id="delivery" hidden>
+                <div id="ballControls" hidden>
+                  <label class="line">Gantry<select id="ballAngle"></select></label>
+                  <div id="ballTable" class="gauge"></div>
+                </div>
+                <div id="waterControls">
                 <div class="line">Readout<select id="consoleMode" aria-label="Water measurement">
                   <option value="charge">Electrometer</option><option value="signal">Signal</option>
                   <option value="pair">Reference pair</option><option value="survey">Field survey</option>
@@ -233,6 +246,7 @@
                 <div id="waterGuide" hidden></div>
                 <div id="conditions"></div>
                 <div id="tankMonitor"></div>
+                </div>
                 <div id="equipmentStatus"></div>
                 <p id="exposureStatus" role="status"></p>
                 <div class="row">

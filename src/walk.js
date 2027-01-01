@@ -1,5 +1,7 @@
+import { fittingView } from './fittings.js'
+import { cartPose } from './cart.js'
 import { walkKeys } from './keys.js'
-import { worldAt, suiteById } from './campus.js'
+import { worldAt, suiteAt, suiteById } from './campus.js'
 import { staffPosition } from './feeds.js'
 import { kitView } from './kit.js'
 import { pendantMount, pendantPosition } from './pendant.js'
@@ -227,10 +229,21 @@ export function walkMode(canvas, state, invalidate, monitor = {}) {
     pose.pitch = clamp(pose.pitch+(u-d)*dt*1.2,-1.42,1.42)
     return true
   }
+  function cart() {
+    const s=state()
+    return cartPose(pose,(x,z)=>location(x,z,s,door(),staff(),monitor.routes))
+  }
   return {
+    cart,
+    startShift() {
+      if (inDepartment) return
+      other={...departmentStart(),...approachStop('office',35.5)}
+    },
     get interact() { return mapping().interact },
     get pose() { return active ? pose : null },
     get view() {
+      const panel=inDepartment && $('roomPanel')?.dataset
+      if (panel?.room && canvas.clientWidth>760) return fittingView(panel.room,panel.view)
       if (inDepartment && $('simulationView') && canvas.clientWidth>760) {
         // Close view along the bore, with space for the sectional image.
         const aspect = canvas.clientWidth/canvas.clientHeight
@@ -238,6 +251,12 @@ export function walkMode(canvas, state, invalidate, monitor = {}) {
           pitch:-.14,fov:Math.min(61,76/aspect),department:true}
       }
       if (held === 'rack' || held === 'bench') return kitView(held,state(),canvas.clientWidth,canvas.clientHeight)
+      if (active && inDepartment && !held && Object.keys(state().carried).length) {
+        const spot=cart()
+        if (spot && $('cartContents')) return {...pose,cart:spot,yaw:spot.yaw,
+          y:floor+154,pitch:-.69,fov:65}
+        return {...pose,cart:spot}
+      }
       return held === 'console' ? operator : active ? pose : null
     }, advance, stop, suspend, resume, department,
     get inDoorway() {
@@ -250,6 +269,12 @@ export function walkMode(canvas, state, invalidate, monitor = {}) {
       id = destination(id,pose.x,door())
       const spot = id === 'pendant' ? pendantStop(state(),pose.y,staff()) : approachStop(id,pose.y,pose.x)
       if (!spot) return
+      // Assisted visits open only ordinary workroom doors. The vault
+      // door always uses destination() and its explicit control.
+      if (inDepartment && monitor.routes) {
+        for (const key of [suiteAt(pose.x,pose.z)?.id,id])
+          if (suiteById[key]) monitor.routes.closed.delete(key)
+      }
       stop()
       Object.assign(pose,spot)
       canvas.focus({preventScroll:true})

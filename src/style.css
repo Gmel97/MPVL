@@ -1492,9 +1492,9 @@ dialog:has(#fieldsView) { width:min(625px,95vw) }
 
 .shiftLinks { display:flex; gap:6px }
 #vaultTask #shiftLog { min-height:27px; margin-top:7px; flex:none; color:#ffdf9c }
-#staffTarget { border-color:#f0ca83; color:#ffe6b5; min-height:29px; font-size:12px }
-#staffTarget.near, #staffTarget:hover { color:#312106; background:#ffe3a5 }
-#staffTarget::before, #staffTarget::after { display:none }
+#staffTarget, #visitorTarget { border-color:#f0ca83; color:#ffe6b5; min-height:29px; font-size:12px }
+#staffTarget.near, #staffTarget:hover, #visitorTarget.near, #visitorTarget:hover { color:#312106; background:#ffe3a5 }
+#visitorTarget::before, #visitorTarget::after, #staffTarget::before, #staffTarget::after { display:none }
 #shiftSheet article { display:grid; grid-template-columns:52px 1fr; padding:12px 0; border-top:1px solid #36485b }
 #shiftSheet time { font-size:12px; color:#ffcf88; font-variant-numeric:tabular-nums }
 #shiftSheet article p { margin:3px 0; color:#c3d2e1 }
@@ -1512,8 +1512,8 @@ dialog:has(#fieldsView) { width:min(625px,95vw) }
 #leafRange, #insertArea { font-size:12px; color:#b1cadf }
 #fieldVolume { aspect-ratio:600 / 388; height:auto; width:100% }
 #logField { color:#92e9d6 }
-.talkingRange .stationTarget:not(#staffTarget) kbd { display:none }
-.talkingRange .stationTarget.near:not(#staffTarget):not(:hover) { color:white; background:#101924ed }
+.talkingRange .stationTarget:not(.near#staffTarget,.near#visitorTarget) kbd { display:none }
+.talkingRange .stationTarget.near:not(#staffTarget,#visitorTarget):not(:hover) { color:white; background:#101924ed }
 #fieldsView .geometryStudy > div { min-width:0 }
 #fieldsView #fieldPlane, #fieldsView #volumeAngle { width:0 }
 
@@ -1533,3 +1533,21 @@ dialog:has(#fieldsView) { width:min(625px,95vw) }
 #meterBench table { width:100%; margin:12px 0 }
 #meterBench :is(th,td) { text-align:right; padding:4px }
 #meterBench :is(th,td):first-child { text-align:left }
+
+.stackControl:not([hidden]) { display:flex; align-items:center; gap:8px; margin:8px 0 }
+.stackControl output { flex:1; text-align:center; font-size:13px; color:var(--mint) }
+.stackControl button { min-width:36px; background:#254654 }
+#vaultTask #cartButton { flex:none; margin-top:7px; min-height:27px; color:#a3dcff }
+@media(min-width:761px) {
+  dialog:has(#cartContents) { margin-right:14px; width:min(320px,31vw); padding:16px }
+  dialog:has(#cartContents)::backdrop { backdrop-filter:none; background:none }
+  .department:has(#cartContents) :is(#walkBar,#vaultTask,.stationTarget,#accessStatus) { visibility:hidden }
+}
+#startShift, #roomPanel button, #vaultTask #roomButton { width:100%; margin-top:7px }
+#vaultTask #roomButton { min-height:24px; color:#bcdbe8 }
+#roomPanel button { justify-content:flex-start }
+@media(min-width:761px) {
+  dialog:has(#roomPanel) { margin-right:14px; width:min(287px,31vw); padding:16px }
+  dialog:has(#roomPanel)::backdrop { backdrop-filter:none; background:none }
+  .department:has(#roomPanel) :is(#walkBar,#vaultTask,.stationTarget,#accessStatus) { visibility:hidden }
+}

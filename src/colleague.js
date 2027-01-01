@@ -101,13 +101,13 @@ export function colleague(parent,{group,box,cyl,mesh,batchMarks},x,z,scrubs,yaw=
   // Repose only on an existing camera update. No idle animation timer.
   assistant.userData.lookAtVisitor = (eye,trip)=>{
     const phase = trip?.phase ?? 0
-    const turn = Math.min(1,5*phase,5*(1-phase))
+    const turn = trip?.travel!=null && !trip.arrived ? 1 : Math.min(1,5*phase,5*(1-phase))
     const stride = Math.max(0,Math.min(1,(phase-.2)/.6))
-    const swing = .29*Math.sin(2*Math.PI*stride)
+    const swing = trip?.travel!=null ? (trip.arrived || trip.blocked ? 0 : .29*Math.sin(trip.travel*.056)) : .29*Math.sin(2*Math.PI*stride)
     legs[0].rotation.x = swing
     legs[1].rotation.x = -swing
     const heading = trip && trip.to>trip.from ? 2.06 : -1.08
-    assistant.rotation.y = yaw+turn*(heading-yaw)
+    assistant.rotation.y = trip?.heading ?? yaw+turn*(heading-yaw)
     assistant.position.y = floor-83*(1-Math.cos(swing))
 
     local.copy(eye).sub(assistant.position)

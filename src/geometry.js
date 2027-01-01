@@ -11,6 +11,25 @@ export const items = {
   bb: ['Ball-bearing phantom', 10, 10, 10, 5],
   ruler: ['Ruler', 30, 0.3, 3, 0.3],
 }
+// Count travels with the kit even when it is on the rack or cart.
+export const slabCount = s => s.slabCount ?? 5
+export const refHeight = (s,key) => key==='slabs' ? 2*slabCount(s) : items[key][4]
+export function slabLimit(s) {
+  const base = s.objects.slabs?.h ?? 0
+  const top = base+refHeight(s,'slabs')
+  const supportsTool = ['ruler','chamber'].some(k=>s.objects[k]?.h===top)
+  return Math.min(10,Math.floor(((supportsTool?59:60)-base)/2))
+}
+export function setSlabs(s,count) {
+  if (!s.objects.slabs || !Number.isInteger(count) || count<1 || count>slabLimit(s)) return false
+  const top = s.objects.slabs.h+refHeight(s,'slabs')
+  for (const key of ['ruler','chamber']) {
+    const tool=s.objects[key]
+    if (tool?.h===top) tool.h=s.objects.slabs.h+count*2
+  }
+  s.slabCount=count
+  return true
+}
 // Inner water volume, excluding the rim and the 1 cm tank floor.
 export { waterWidth }
 export const waterDepth = 30
@@ -74,7 +93,7 @@ export const tankExercise = s => s.objects.water?.fill != null
 export const waterFill = s => s.objects.water ? s.objects.water.fill ?? waterDepth : 0
 export function reference(s, key) {
   const frame = equipment(s, key)
-  if (key !== 'water') return v(0, items[key][4], 0).applyMatrix4(frame)
+  if (key !== 'water') return v(0, refHeight(s,key), 0).applyMatrix4(frame)
   const point = v(0, tankFloor, 0).applyMatrix4(frame)
   point.y += tilted(s) ? surfaceRise(s.objects.water) : waterFill(s)
   return point
@@ -91,7 +110,7 @@ export function align(s, key) {
   }
   s.x = -o.x
   s.y = -o.y
-  s.z = -o.h - (key === 'water' ? tankFloor + waterFill(s) : items[key][4])
+  s.z = -o.h - (key === 'water' ? tankFloor + waterFill(s) : refHeight(s,key))
 }
 export function source(s) {
   return v(0, SAD, 0).applyMatrix4(gantry(s))
@@ -122,6 +141,7 @@ export function measure(s) {
   hit(couch(s), v(-26, -5, -62), v(26, 0, 166), 'Couch')
   for (let key in s.objects) {
     let [label, w, h, d] = items[key]
+    if (key==='slabs') h = refHeight(s,key)
     if (key === 'water') {
       h = tankFloor + waterFill(s)
       if (tilted(s)) {

@@ -1,3 +1,4 @@
+import { buildFittings } from './fittings.js'
 import { Box3, Vector3 } from 'three'
 import { buildScanner } from './sections.js'
 import { staffX, staffZ, annexStart, suiteAt, localAt, entrance, roomSpan, suites, west } from './campus.js'
@@ -14,6 +15,7 @@ function workstation(parent,{box,cyl,group,batchMarks,display},{id,color}) {
   box(desk,id==='planning'?steel:id==='dosimetry'?white:wood,579,-50,0,110,7,266)
   for (const z of [-89,89]) {
     for (let j=0;j<3;j++) {
+      if (j===0 && z===89) continue
       box(desk,white,536,-68-j*24,z,4,22,66)
       box(desk,steel,533,-62-j*24,z,3,3,22)
     }
@@ -194,12 +196,15 @@ function buildRoom(root,builders,suite,person) {
   contents.name = suite.id+'-contents'
   planter(contents,builders,607,218)
   landscape(contents,builders,494,38,-281,0,265)
-  const colleague = person(contents,builders,staffX(0),staffZ(0),color,-.91,suite.id)
+  let update
   if (suite.id==='simulation') {
-    const move = buildScanner(contents,builders)
-    return {room,inside,doorway,contents,colleague,update:monitor=>move(monitor.simulation)}
-  }
-  return {room,inside,doorway,contents,colleague,update:workstation(contents,builders,suite)}
+    const move=buildScanner(contents,builders)
+    update=monitor=>move(monitor.simulation)
+  } else update=workstation(contents,builders,suite)
+  const fittings=buildFittings(room,inside,builders,suite)
+  // Keep a traveling colleague out of the home room's dimmer cache.
+  const colleague = person(contents,builders,staffX(0),staffZ(0),color,-.91,suite.id)
+  return {room,inside,doorway,contents,colleague,update,fittings}
 }
 
 export function buildSuites(root,builders,person) {
@@ -227,21 +232,32 @@ export function buildSuites(root,builders,person) {
       (entrance-eye.x)*580 >= (eye.z-annexStart)*(1365-entrance))
     for (let i=0;i<rooms.length;i++) {
       const {u,v} = localAt(suites[i],eye.x,eye.z)
-      const {room,inside,doorway,contents,colleague,update} = rooms[i]
+      const {room,inside,doorway,contents,colleague,update,fittings} = rooms[i]
+      const visit=monitor.routes?.visit
+      const traveling=visit?.home===room.name
+      const parent=traveling ? area : contents
+      if (colleague.parent!==parent) parent.add(colleague)
+      if (traveling) {
+        const where=suiteAt(visit.x,visit.z)
+        colleague.visible=!enclosed || where===here
+        colleague.position.set(visit.x,floor,visit.z)
+        colleague.userData.lookAtVisitor(eye,visit)
+      } else colleague.visible=true
       room.visible = court.visible || here===suites[i]
       if (!room.visible) continue
-      inside.visible = here===suites[i] || !frustum || frustum.intersectsBox(doorway)
+      fittings(monitor.routes)
+      inside.visible = here===suites[i] || (!monitor.routes?.closed.has(room.name) && (!frustum || frustum.intersectsBox(doorway)))
       if (!inside.visible) continue
       // Limit furniture to rays that could pass through the 222 cm
       // doorway. The shells also form the perimeter of the court.
       const reach = 116 + (116+roomSpan/2)*Math.max(0,-u)/250
       contents.visible = Math.abs(v) <= (u>=0 ? roomSpan/2 : reach)
-      if (contents.visible) {
+      if (contents.visible) update?.(monitor)
+      if (contents.visible && !traveling) {
         const t = monitor.routes?.position(room.name) ?? 0
         const trip = monitor.routes?.trip
         colleague.position.set(staffX(t),floor,staffZ(t))
         colleague.userData.lookAtVisitor(visitor.set(u,eye.y,v),trip?.room===room.name ? trip : null)
-        update?.(monitor)
       }
     }
     return enclosed

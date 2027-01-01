@@ -1,4 +1,4 @@
-import { worldAt, suiteById, staffX, staffZ } from './campus.js'
+import { handoff, worldAt, suiteById, staffX, staffZ } from './campus.js'
 import { Vector3 } from 'three'
 
 const schedule = [
@@ -11,7 +11,7 @@ const schedule = [
 ]
 
 const shiftRoom = id=>({profile:'console',meter:'dosimetry'})[id] ?? id
-const people = {
+export const people = {
   control:['Mira','Radiation therapist','I saw a 5 mm gap between the ball and the room lasers.',
     'What did you move?', 'I left the room lasers alone. Check the ball against the mechanical reference before changing anything.',
     'Where do I record it?', 'Start the investigation in Physics. Record each reading at this console with the beam off.'],
@@ -32,6 +32,7 @@ const people = {
 export function speaker(room,routes) {
   const suite = suiteById[room]
   if (!people[room]) return null
+  if (routes.visit?.home===room) return null
   const t = suite ? routes.position(room) : 0
   const {x,z} = suite ? worldAt(suite,staffX(t),staffZ(t)) : {x:1104,z:139}
   return {name:people[room][0], point:new Vector3(x,-15,z)}
@@ -40,12 +41,17 @@ export function speaker(room,routes) {
 export class Shift {
   records = new Map()
   note = ''
-  get time() { return schedule.find(([id])=>!this.records.has(id))?.[1] ?? '17:00' }
+  get nextRound() { return schedule.find(([id])=>!this.records.has(id)) }
+  get time() { return this.nextRound?.[1] ?? '17:00' }
   get minutes() {
     const [h,m]=this.time.split(':').map(Number)
     return h*60+m
   }
-  save(id,text) { this.records.set(id,text) }
+  save(id,text) {
+    const first=!this.records.has(id)
+    this.records.set(id,text)
+    if (first && handoff[id]) this.onHandoff?.(id)
+  }
   reset() { this.records.clear(); this.note='' }
   report() {
     return ['MPVL · Synthetic equipment observations',
@@ -56,13 +62,23 @@ export class Shift {
 
 const el = id=>document.getElementById(id)
 export function shiftPanel(log,modal,workspaces,visit,routes,profile) {
-  function open() {
-    modal('Physics shift',`
+  function open(board=false) {
+    const next=log.nextRound?.[0]
+    const completed=schedule.filter(([id])=>log.records.has(id)).length
+    const roomName=id=>id==='profile'?'Control':suiteById[shiftRoom(id)].name
+    const courier=routes.visit
+    modal(board?'Today’s rounds':'Physics shift',`
       <section class="study" id="shiftSheet">
         <small>Equipment rounds · Lounge clock ${log.time}</small>
-        <p>The clock shows the earliest unsaved round or 17:00 at handoff. Work in any order. Visit a room on foot or open the activity here. A closed door stops travel. Open it and choose Visit again.</p>
+        ${board?`<p role="status">${completed} of ${schedule.length} saved · ${next?'Next up · '+roomName(next):'Ready for handoff'}</p>
+        ${next && !log.onHandoff?`<button class="action" id="beginRounds">${completed?'Resume':'Start'} shift</button>
+          <p>Stay at the board and enable staff visits. Walk to your first task or choose Visit below.</p>`:''}`:`<p>The clock shows the earliest unsaved round or 17:00 at handoff. Work in any order. Visit a room on foot or open the activity here. At a closed vault door, open it and choose Visit again. Assisted travel opens workroom doors.</p>`}
+        <label><input type="checkbox" id="autoVisits" ${log.onHandoff?'checked':''}> Send staff to the next workroom after a first saved room observation</label>
+        ${courier?`<p>${people[courier.home][0]} · ${courier.blocked || (courier.returning?'Returning to '+suiteById[courier.home].name:
+          (courier.arrived?'Visiting ':'Walking to ')+suiteById[handoff[courier.home]].name)}</p>
+          ${courier.returning?'':'<button class="border" id="recallStaff">Return to home room</button>'}`:''}
         ${schedule.map(([id,time,title,hint])=>`<article>
-          <time>${time}</time><div><b>${title}</b>
+          <time>${time}</time><div><small>${roomName(id)} · ${log.records.has(id)?'Saved':id===next?'Next up':'Pending'}</small><br><b>${title}</b>
           <p>${hint}</p><output data-entry="${id}"></output>
           <div class="row"><button class="border" data-visit="${id}">Visit ${id==='profile'?'03':suiteById[shiftRoom(id)].number}</button>
           <button class="border" data-open="${id}">${id==='profile'?'Profile guide':'Open activity'}</button></div></div>
@@ -71,6 +87,16 @@ export function shiftPanel(log,modal,workspaces,visit,routes,profile) {
         <button class="action" id="saveShift">Download handoff · TXT</button>
         <p class="muted">The latest saved observation for each activity stays here until you reset or reload the lab. Times are illustrative.</p>
       </section>`)
+    if (el('beginRounds')) el('beginRounds').onclick=()=>{
+      log.onHandoff=id=>routes.send(id)
+      open(true)
+    }
+    el('autoVisits').onchange=e=>{
+      log.onHandoff=e.target.checked ? id=>routes.send(id) : null
+      if (!log.onHandoff) routes.queue.length=0
+      if (board) open(true)
+    }
+    if (el('recallStaff')) el('recallStaff').onclick=()=>{routes.recall();el('dialog').close()}
     el('shiftNotes').value = log.note
     el('shiftNotes').oninput = e=>{ log.note=e.target.value }
     for (const label of el('shiftSheet').querySelectorAll('output')) label.textContent = log.records.get(label.dataset.entry) ?? ''
@@ -96,19 +122,21 @@ export function shiftPanel(log,modal,workspaces,visit,routes,profile) {
       <output id="staffResult"></output>
       <details><summary>${q1}</summary><p>${a1}</p></details>
       <details><summary>${q2}</summary><p>${a2}</p></details>
-      ${suiteById[room] ? '<button class="border" id="staffMove">'+(routes.position(room)<.5?'Walk over to the equipment':'Step back from the equipment')+'</button>' : ''}
+      ${suiteById[room] && !routes.visit ? '<button class="border" id="sendStaff">Walk to '+suiteById[handoff[room]].name+'</button>':''}
+      ${suiteById[room] && routes.visit?.home!==room ? '<button class="border" id="staffMove">'+(routes.position(room)<.5?'Walk over to the equipment':'Step back from the equipment')+'</button>' : ''}
       ${room==='dosimetry'?'<button class="border" id="staffMeter">Investigate a meter offset</button>':''}
       <div class="row"><button class="action" id="staffTask">${suiteById[id].action}</button>
       <button class="border" id="staffShift">Shift log</button></div>
     </section>`)
     el('staffResult').textContent = log.records.has(id)?'Your last entry · '+log.records.get(id):''
+    if (el('sendStaff')) el('sendStaff').onclick=()=>{routes.send(room);el('dialog').close()}
     if (el('staffMove')) el('staffMove').onclick = ()=>{
       routes.start(room)
       el('dialog').close()
     }
     if (el('staffMeter')) el('staffMeter').onclick=workspaces.meter
     el('staffTask').onclick = workspaces[id]
-    el('staffShift').onclick = open
+    el('staffShift').onclick = ()=>open()
   }
-  return {open,talk}
+  return {open:()=>open(),board:()=>open(true),talk}
 }

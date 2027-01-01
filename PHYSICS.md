@@ -40,7 +40,7 @@ For a parallel plane a distance d from the source, similar triangles give **widt
 
 | Item | Modeled reference | Height above base |
 | --- | --- | ---: |
-| Solid water | Top center of five 2 cm slabs | 10 cm |
+| Solid water | Top center of 1–10 plates, each 2 cm thick | 2 cm × count, initially 10 cm |
 | Water phantom | Surface above the inner floor center, or floor center when empty | 1 cm + fill when level |
 | Ball-bearing phantom | Ball center | 5 cm |
 | Farmer-type chamber | Nominal cavity center | 0.4 cm |
@@ -186,6 +186,10 @@ The positioning handle unprojects a pointer ray to the plane through the current
 The ten non-laser QA stations use the existing hidden fault models. Each starts at its default setpoints. For zero-based station i the initial positive integer state is the set number plus 1,000,000 × i. Each draw multiplies the state by 48,271 modulo 2,147,483,647 and divides by that modulus. Skip the first draw, then use three draws to choose fault, integer magnitude from 1 through the control maximum and sign. The log identifies the set and station. The number reproduces the initial fault, not later edits. This is a deterministic teaching sequence with no clinical scoring or statistical interpretation.
 
 ### Department equipment
+
+Changing the plate count keeps the couch and stack base fixed. A loose chamber or ruler at the previous top height follows the new surface. With a centered stack at base height zero, gantry 0°, couch Z = −10 cm and no tool in the ray, ODI = 100 − (−10 + 2 × count) cm. Six plates give 98 cm. Align moves the couch to put the top back at isocenter. The count travels with the kit and appears in the optical log.
+
+Department uses the same Winston–Lutz point projection as Laboratory. Each completed console sample captures one angle and the actual BB center. The live table uses the most recent result per cardinal angle at matching coordinates. For BB XYZ = (+3, +1, −2) mm the four (U, V) numerators in mm are (3, 1), (2, 1), (−3, 1) and (−2, 1). Multiply each pair by 1000 divided by its source distance along the axis in mm (1002, 997, 998 and 1003 respectively). The largest projected radius rounds to 3.17 mm at 180°. The ±5 mm input range and display precision are exercise choices.
 
 Manual assembly uses the same water column, mounting, leveling and alignment tests as Laboratory. The cart represents carried items without a mass or transport model. The optional thermometer and barometer start at 21.4 °C and 99.8 kPa. The configurable ranges of 10–35 °C and 50–110 kPa in steps of 0.1 are invented exercise limits. Each change invalidates only the corresponding observation. Temperature belongs to the current fill. Neither instrument changes charge, signal or reference ratios. No equilibrium, correction factor or calibration protocol is modeled.
 

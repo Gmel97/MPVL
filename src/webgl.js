@@ -1,3 +1,4 @@
+import { suiteById } from './campus.js'
 import { indoorShader } from './lighting.js'
 // WebGL 2 consumes the same Three.js meshes and transforms as the software renderer.
 // No scene pixels are read back. The only offscreen pass masks the optical field.
@@ -311,6 +312,8 @@ export function webglRenderer(gl, scene, tags, stats) {
     gl.uniform1f(u.sad, SAD)
     gl.uniform1f(u.floorY, floor)
     gl.uniform1f(u.roomLight, stats.lighting)
+    const visitor=stats.visitor
+    gl.uniform3f(u.visitor,visitor?.x??0,visitor?.z??0,visitor?suiteById[visitor.home].index:-1)
     if (stats.steps) gl.uniform4fv(u.staffSteps,stats.steps)
     gl.uniform3fv(u.laser, laserIntersection(s).toArray())
     gl.uniform1i(u.lasersOn, s.laser)

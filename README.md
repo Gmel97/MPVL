@@ -45,15 +45,27 @@ Drag to orbit, right-drag to pan and scroll to zoom. For precise changes, type a
 3. Select **Record ODI** at 100.0 cm. Press **−1 cm** five times or enter **−15** for **Couch Z** and press Enter. Record again at 105.0 cm. Did the source-to-axis distance (SAD) change?
 4. Press **Esc** to put down the pendant. Open **Notes** to compare readings or download a CSV. Switch to **Laboratory → Couch** to check the same setup, add a reading or open the same notes. Switch back at any time.
 
+**Try changing the stack instead.** Start with five 2 cm slabs and the couch at −10 cm. Leave the couch fixed and use **+** on the pendant. The top rises by 2 cm and the ODI falls from 100.0 to 98.0 cm. Check the plate count in **Notes** after recording. The 100 to 105 cm couch exercise requires the same stack for both readings. You can also set the count in **Laboratory → Equipment** or use **Undo** at the manual assembly station.
+
 **Mouse look.** If you selected **Lock mouse**, a station frees the pointer while you use its controls. Click the close button or press the interaction key again (default **E**) to resume mouse look. After **Esc**, your browser may need a movement key to restore the lock. Press **Esc** while walking to unlock intentionally. Drag mode stays in drag mode.
 
 Entering Department pauses an automated scan. Resume or stop it in Laboratory. During a paused scan or temporary QA station you can look around the vault, but the pendant stays unavailable. Resetting or reloading clears the notebook. Save a CSV first to keep a copy.
 
-**Storage** opens the full equipment rack in every activity. Browsing keeps your current task. Taking a case starts manual setup, except that taking the BB outside manual setup selects the BB round trip.
+**Storage** opens the full equipment rack in every activity. Browsing keeps your current task. Taking a case starts manual setup. Taking the BB keeps an active manual setup or Winston–Lutz exercise and otherwise selects the BB round trip.
+
+When carrying equipment, look down to see the loaded cart or select **Cart** to inspect its contents and bay numbers. The cart follows you, shifts to the side near obstacles and disappears from view in tight spaces and at stations. Use the rack or couch controls to move items.
 
 ### Try a physics shift
 
+In **Department**, walk to the board beside the lounge clock or choose **Map → Lounge · Rounds board**. Press **E** or click **Today’s rounds**. Review the six tasks and choose **Start shift** to enable staff visits while staying at the board. Walk to the indicated room or use **Visit**. Return to see which observations are saved and what comes next.
+
+**Studio → Start shift in Physics** takes you to room 04 with automatic staff visits enabled. It works in either mode and keeps existing observations. If you already entered the vault, assisted travel stops at a closed vault door. Open it and choose the shortcut again. The regular **Department** button starts in the vault. You can also reach the office using **Map** and turn visits on or off in **Shift log**.
+
 Open **Department → Shift log** or use **Map → Lounge · Rounds board** and press **E**. The lounge clock points to the earliest round without a saved observation and shows 17:00 once all rounds have entries. Each entry has a room shortcut and an activity. The suggested times are optional. Walk up to Jo, Lea, Eli, Sam or Mira and click **Talk to** for hints. With mouse lock, aim at the person until the interaction key appears on their prompt. In rooms 04–07 you can ask the colleague to walk to the equipment and back. Step aside if you block their path.
+
+- In rooms 04–07, try **Room controls** to dim the lights, open a cabinet or close the door. Physics, Planning and Dosimetry also have a working desk drawer. Step clear of the threshold first. From the atrium, approach a closed door to open it. Map travel opens workroom doors automatically. The vault door always needs a separate action.
+- Try **Talk to Jo → Walk to Simulation room** and follow Jo across the atrium. With automatic visits enabled, saving the first observation for each workroom sends its colleague to the next room in the table, with Dosimetry returning to Physics. The last two rounds have no staff trips. Visits run one at a time while you explore the atrium and workrooms. Staff wait at closed doors.
+- Use **Shift log → Return to home room** to call a visitor back. The clock and skylight follow your saved rounds. Taking a break does not advance them.
 
 | Round | How to save an observation |
 | --- | --- |
@@ -72,12 +84,19 @@ Use **Department → Work board** or **Map → 04 · Physics office**. Choose **
 
 ### Take a phantom to the vault
 
-Choose **Department → BB phantom round trip**. Follow the floor markings on foot or use **Map** and the **Go to** buttons. Assisted travel stops at a closed door. Face it and press **E** or click **Open door**, then continue. Step clear of the doorway before closing it.
+Choose **Department → BB phantom round trip**. Follow the floor markings on foot or use **Map** and the **Go to** buttons. Assisted travel stops at the closed vault door. Face it and press **E** or click **Open door**, then continue. Step clear of the doorway before closing it.
 
 1. At **02 · Storage**, select **Open rack**, take the ball-bearing phantom from **BB 01** and close the rack. The shelf empties and the Laboratory equipment tray shows that you are carrying it.
 2. Return to the vault through the maze. Use the pendant and choose **Place BB on couch**. Confirm replacement of the couch setup. This centers the ball and preserves any existing laser offsets. Turn the room lasers on if needed.
 3. With zero laser offsets, lower the couch **1 mm** for a visible example. Put down the pendant and go to **03 · Control**. Use the console to compare the laser cross with the ball. Expect a vertical difference of **+1.0 mm**. Choose **Record laser check**. This geometric exercise keeps the simulated beam off.
 4. **QA log** and **Laboratory → QA → Log** share the same readings and CSV. Return to the pendant, collect the BB and put it back on the shelf.
+
+### Capture four Winston–Lutz views
+
+1. Choose **Department → Winston–Lutz · Four views**. Take the BB from Storage and go to the couch pendant. Choose **Prepare Winston–Lutz**. Keep the example offsets of +3, +1 and −2 mm and select **Prepare four views**. This replaces the couch setup, resets angles, sets a 2 × 2 cm field and starts an empty series.
+2. Leave the vault and use **03 · Control**. Close the vault door, inspect cameras A and B and select **Confirm room clear**.
+3. Choose **0°**, **Enable beam** and **Start simulated beam**. Repeat separately at **90°**, **180°** and **270°**. Only a completed sample adds a row. Look for a maximum projected miss of **3.17 mm**. Open **Review** to download the shared QA log as CSV.
+4. Try again with three zero offsets. Expect zero miss in all four views. Preparing a new series preserves earlier QA records. These are geometric projections with no image processing, dose calculation or pass threshold.
 
 ### Assemble a water kit by hand
 

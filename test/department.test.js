@@ -61,10 +61,15 @@ test('The optical distance task uses saved solid-water records, not transient di
   rows.push(odiReading(s))
   assert.equal(distanceExercise(rows),2)
   assert.equal(distanceExercise(rows.slice(1)),0)
+  assert.equal(distanceExercise(rows.slice(0,1),6),0)
+  assert.equal(distanceExercise(rows.slice(0,1),5),1)
+  const sixPlates = {...rows[0],slabs:6,z:-12}
+  assert.equal(distanceExercise([sixPlates,rows.at(-1)],6),1)
+  assert.equal(distanceExercise([rows[0],sixPlates,rows.at(-1)],5),2)
   assert.equal(distanceExercise([{...rows[0],gantry:90}]),0)
   const csv = odiCsv(rows)
-  assert.match(csv,/1,Solid water,0,0,0,0,-10,100.0000\r\n/)
-  assert.match(csv,/3,Solid water,360,0,0,0,-15,105.0000\r\n/)
+  assert.match(csv,/1,Solid water,0,0,0,0,-10,100.0000,5\r\n/)
+  assert.match(csv,/3,Solid water,360,0,0,0,-15,105.0000,5\r\n/)
   setupWaterScan(s)
   assert.equal(distanceExercise([odiReading(s)]),0)
   s.x = 30

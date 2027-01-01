@@ -25,12 +25,16 @@ export function suiteAt(x,z) {
 export const suiteById = Object.fromEntries(suites.map(item=>[item.id,item]))
 
 export function annexObstacle(x,z,routes) {
+  const visitor=routes?.visit
+  if (visitor && Math.hypot(x-visitor.x,z-visitor.z)<52) return 'Staff'
   // Crossing the perimeter requires a doorway. Include the approach
   // to each jamb from the atrium as well as the inner wall clearance.
   for (const room of suites) {
     const {u,v} = localAt(room,x,z)
-    if (u < -28 || Math.abs(v)>roomSpan/2) continue
+    // Overlap the 30 cm atrium perimeter so even sub-centimeter steps cross.
+    if (u < -32 || Math.abs(v)>roomSpan/2) continue
     if (u>650 || Math.abs(v)>roomSpan/2-28 || (u<=28 && Math.abs(v)>84)) return 'Wall'
+    if (u<=28 && routes?.closed.has(room.id)) return 'Workroom door closed'
     return suiteObstacle(room,u,v,routes)
   }
   if (x<west+30 || x>2495 || z< -1875 || (x<1395 && z< -1295) ||
@@ -43,7 +47,7 @@ export function annexObstacle(x,z,routes) {
 
 function suiteObstacle(room,u,v,routes) {
   const t = routes?.position(room.id) ?? 0
-  if (Math.hypot(u-staffX(t),v-staffZ(t))<52) return 'Staff'
+  if (routes?.visit?.home!==room.id && Math.hypot(u-staffX(t),v-staffZ(t))<52) return 'Staff'
   if (Math.hypot(u-607,v-218)<58) return 'Planter'
   if (room.id==='simulation' && ((u>282 && u<550 && Math.abs(v)<60) ||
       (u>405 && u<550 && Math.abs(v)<130))) return 'Scanner'
@@ -52,20 +56,110 @@ function suiteObstacle(room,u,v,routes) {
   return ''
 }
 
-// Short staff routes live entirely inside the four public workrooms.
-// Movement and collision use the same normalized location along each line.
+// Local workstation movements and optional handoffs between suites.
 export const staffX = t=>372+90*t
 export const staffZ = t=>-132-48*t
+export const handoff = {office:'simulation',simulation:'planning',planning:'dosimetry',dosimetry:'office'}
+
+// Keep the path on the north side of the tree. Leave the assisted stops
+// clear in both directions, including the narrow approach beside the scanner.
+function visitPath(home,t) {
+  const from=suiteById[home], to=suiteById[handoff[home]]
+  const exit=worldAt(from,-130,-70), entry=worldAt(to,-130,65)
+  return [
+    worldAt(from,staffX(t),staffZ(t)),worldAt(from,222,-140),worldAt(from,148,-80),
+    worldAt(from,0,-70),exit,
+    {x:from.dx===1?2250:exit.x,z:-1615},
+    {x:to.dx===1?2250:entry.x,z:-1615},entry,
+    worldAt(to,0,65),worldAt(to,180,100),worldAt(to,376,95),
+  ]
+}
 export class StaffRoutes {
+  closed = new Set()
+  dim = new Set()
+  drawers = new Set()
+  cabinets = new Set()
+  visit = null
+  queue = []
+  toggleDoor(id,eye) {
+    if (this.closed.delete(id)) return true
+    for (const p of [eye,this.visit]) {
+      if (!p) continue
+      const {u,v}=localAt(suiteById[id],p.x,p.z)
+      if (Math.abs(u)<42 && Math.abs(v)<140) return false
+    }
+    this.closed.add(id)
+    return true
+  }
+  send(home) {
+    if (!handoff[home]) return
+    if (this.visit) {
+      if (!this.queue.includes(home)) this.queue.push(home)
+      if (this.visit.arrived) this.recall()
+      return
+    }
+    this.trip=null
+    const path=visitPath(home,this.position(home))
+    this.visit={home,path,...path[0],index:1,heading:0,travel:0}
+  }
+  recall() {
+    const v=this.visit
+    if (!v || v.returning) return
+    v.returning=true
+    v.arrived=false
+    v.index=Math.min(v.index-1,v.path.length-2)
+    v.last=null
+  }
+  advanceVisit(eye,time) {
+    const v=this.visit
+    if (!v || v.arrived) return false
+    const dt=v.last==null ? 0 : Math.max(0,Math.min(100,time-v.last))
+    v.last=time
+    const target=v.path[v.index]
+    const dx=target.x-v.x, dz=target.z-v.z, length=Math.hypot(dx,dz)
+    const stride=Math.min(length,dt*.115)
+    const x=v.x+dx*(stride/(length||1)), z=v.z+dz*(stride/(length||1))
+    v.blocked=''
+    if (Math.hypot(x-eye.x,z-eye.z)<55) v.blocked='Waiting for you to step aside'
+    for (const id of this.closed) {
+      const local=localAt(suiteById[id],x,z)
+      if (Math.abs(local.u)<40 && Math.abs(local.v)<120) v.blocked='Waiting at '+suiteById[id].name
+    }
+    if (v.blocked) return false
+    if (length) v.heading=Math.atan2(dx,dz)
+    v.x=x
+    v.z=z
+    v.travel+=stride
+    if (stride<length) return true
+    v.index+=v.returning?-1:1
+    if (v.index<0) {
+      this.visit=null
+      if (this.queue.length) this.send(this.queue.shift())
+      return !!this.visit
+    }
+    if (v.index===v.path.length) {
+      v.arrived=true
+      const room=suiteById[handoff[v.home]]
+      v.heading=Math.atan2(-room.dx+.6*room.dz,-room.dz-.6*room.dx)
+      if (this.queue.length) this.recall()
+    }
+    return !v.arrived
+  }
   positions = new Float32Array(suites.length)
   trip = null
   reset() {
+    this.closed.clear()
+    this.dim.clear()
+    this.drawers.clear()
+    this.cabinets.clear()
+    this.visit=null
+    this.queue.length=0
     this.positions.fill(0)
     this.trip = null
   }
   position(room) { return this.positions[suiteById[room].index] }
   start(room) {
-    if (!suiteById[room]) return
+    if (!suiteById[room] || this.visit?.home===room) return
     const from = this.position(room)
     this.trip = {room,from,to:from<.5?1:0,phase:0}
   }

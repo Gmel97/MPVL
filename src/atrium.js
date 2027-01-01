@@ -124,7 +124,17 @@ export function buildAtrium(area,lounge,court,builders) {
   batchMarks(shell,0)
   batchMarks(upper,0)
   tree(court,builders)
-  return roundsBoard(lounge,builders)
+  const clock=roundsBoard(lounge,builders)
+  const glazing=upper.children.filter(o=>[0xc6eaf9,0xb7e4fb,0xe0f4fb].includes(o.userData.c))
+  const colors=glazing.map(o=>o.userData.c)
+  return (minutes=480)=>{
+    clock(minutes)
+    const evening=minutes>=930, early=minutes<570
+    glazing.forEach((o,i)=>{
+      const sky=colors[i]===0xc6eaf9
+      o.userData.c=evening ? (sky?0xffcc9e:0xfdd8c2) : early ? (sky?0xf6e5cb:0xc3def0) : colors[i]
+    })
+  }
 }
 
 // The hands show the next open round, with no wall-clock timer or idle frames.

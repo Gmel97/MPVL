@@ -317,7 +317,7 @@ export function renderer(canvas, onLoss, feedScene) {
             0.14 / (1 + (u * u + v * v * 0.1) * 0.00032)
           light *= 1 - 0.10 * sat((X * X + Z * Z) / 120000)
           if (tag === 1) {
-            light *= interiorLight(X,Z,render.monitor.routes?.positions)
+            light *= interiorLight(X,Z,render.monitor.routes?.positions,render.monitor.routes?.visit)
             let grid = Math.min(
               Math.abs(X - Math.round(X / 60) * 60),
               Math.abs(Z - Math.round(Z / 60) * 60),
@@ -602,7 +602,8 @@ export function renderer(canvas, onLoss, feedScene) {
     frustum.setFromProjectionMatrix(projectionView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     world = camera.matrixWorld.elements
     stats.steps = render.monitor.routes?.positions
-    scene.update(s, eye, m, k, stats.door, walk?.department, render.monitor, frustum)
+    stats.visitor = render.monitor.routes?.visit
+    scene.update(s, eye, m, k, stats.door, walk?.department, render.monitor, frustum, walk?.cart)
     // Suppress beam and laser overlays beyond the outer access door.
     const outside = walk?.department && eye.x >= doorX
     if (outside) s = {...s, light:false, laser:false}

@@ -1,3 +1,4 @@
+import { buildCart } from './cart.js'
 import { lettering } from './signs.js'
 import { landscape } from './interior.js'
 import { buildMaze, buildWing, buildSafety } from './wing.js'
@@ -21,7 +22,7 @@ import {
 import { tankFloor, tilted, wetFootprint, tankSlope, vialCenter } from './level.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { floor, pairs, gantry, beamFrame, couch, equipment, rad, items, railSlots, waterDepth, waterWidth, tankExercise, waterFill } from './geometry.js'
+import { floor, pairs, gantry, beamFrame, couch, equipment, rad, items, slabCount, railSlots, waterDepth, waterWidth, tankExercise, waterFill } from './geometry.js'
 const white = 0xe5ecf2,
   silver = 0x9baebb,
   gray = 0x647582,
@@ -655,10 +656,13 @@ function equipmentModels(root) {
   let models = {}
   for (let key in items) models[key] = group(root)
   let { slabs, bb, chamber, water, ruler } = models
-  for (let j = 0; j < 5; j++) {
-    box(slabs, j % 2 ? 0xc6d9e2 : 0xe8eef1, 0, 1 + j * 2, 0, 30, 1.99, 30, 0.19, 'target')
-    box(slabs, teal, 0, 1 + j * 2, 15, 0.3, 1.8, 0.08)
-  }
+  const layers = Array.from({length:10},(_,j)=>{
+    const layer=group(slabs)
+    layer.name="slab-"+(j+1)
+    box(layer, j % 2 ? 0xc6d9e2 : 0xe8eef1, 0, 1 + j * 2, 0, 30, 1.99, 30, 0.19, 'target')
+    box(layer, teal, 0, 1 + j * 2, 15, 0.3, 1.8, 0.08)
+    return layer
+  })
   phantom(bb)
   const base = box(water, white, 0, 0.5, 0, 42, 1, 42)
   const updateLevel = levelingHardware(water)
@@ -684,6 +688,7 @@ function equipmentModels(root) {
   batchMarks(ruler, 1)
   return s => {
     const fill = waterFill(s)
+    layers.forEach((layer,j)=>{layer.visible=j<slabCount(s)})
     base.scale.y = tankExercise(s) ? 0.55 : 1
     base.position.y = tankFloor - base.scale.y / 2
     updateLevel(s)
@@ -702,6 +707,7 @@ function equipmentModels(root) {
 export function createVault() {
   const root = new Group(), vault = group(root)
   const builders = {group,box,cyl,mesh,batchMarks,phantom,display:pendantDisplay}
+  const updateCart = buildCart(root,builders)
   const extension = group(root)
   const updateSafety = buildSafety(vault,builders)
   const updateMaze = buildMaze(extension,builders)
@@ -720,7 +726,8 @@ export function createVault() {
     root,
     setup,
     indicate,
-    update(s, eye, m, k, open = false, department = false, monitor = {}, frustum) {
+    update(s, eye, m, k, open = false, department = false, monitor = {}, frustum, cart) {
+      updateCart(department && cart,monitor.inventory ?? s)
       const inside = eye.x < doorX
       const across = department && open && throughMaze(eye)
       vault.visible = !department || inside || across

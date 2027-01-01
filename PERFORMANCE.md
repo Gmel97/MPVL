@@ -214,3 +214,33 @@ Studio diagnostics in offline headless Chromium used Standard at 900 × 665. The
 | Atrium turn | 101.6 / 150.0 / 383.4 | 172.2 / 233.3 / 233.4 |
 
 These short software runs include settling frames. The earlier turn was in a smaller room. GPU timer queries were unavailable. Physical integrated graphics, power consumption, sustained performance and process memory remain unmeasured.
+
+## Workroom visits and equipment
+
+On the Intel i7-8750H, Node 24.12.0 ran the full scene traversal benchmark before and after the changes. The original 25 scenarios use the same 60 warmup and 360 timed updates. Two additional cases use the atrium stop. The downward cart view carries all nine items and tests placement on each frame. The visitor case follows the office to Simulation route and return at 100 ms steps. Counts are peak visible meshes and triangles. The traversal timings exclude rasterization.
+
+| Selected scenario | Meshes before → after | Triangles after | Previous median / P95 ms | Current median / P95 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Vault idle | 332 → 332 | 43,522 | 0.131 / 0.227 | 0.141 / 0.221 |
+| Manual assembly | 423 → 423 | 46,558 | 0.133 / 0.197 | 0.135 / 0.193 |
+| Maze | 771 → 803 | 114,668 | 0.219 / 0.364 | 0.221 / 0.333 |
+| Rack after culling | 75 → 75 | 5,250 | 0.060 / 0.133 | 0.059 / 0.117 |
+| Vault cameras | 441 → 441 | 50,808 | 0.137 / 0.172 | 0.145 / 0.188 |
+| Corridor to court | 499 → 531 | 78,128 | 0.088 / 0.145 | 0.092 / 0.181 |
+| Atrium after culling | 204 → 225 | 43,934 | 0.131 / 0.200 | 0.161 / 0.221 |
+| Office after culling | 63 → 68 | 9,378 | 0.032 / 0.047 | 0.035 / 0.041 |
+| Cart after culling | — → 208 | 41,774 | — | 0.170 / 0.268 |
+| Visitor after culling | — → 246 | 48,358 | — | 0.191 / 0.514 |
+
+For the browser comparison, run the preceding atrium procedure in offline headless Chromium with a 900 × 665 viewport, Standard budget and a 1170 × 741 resting buffer. Compare the previous commit and this batch in one session. Each tour visits Physics, Simulation, Planning, Dosimetry and the atrium. Wait for idle, check the counters again after 650 ms and repeat three times. Reopen diagnostics before holding the left arrow for 3.4 seconds. Each cell below gives mean / P95 / P99 frame interval in milliseconds.
+
+| Action | Previous build | Workroom build |
+| --- | ---: | ---: |
+| Site CPU, office walk | 65.5 / 83.4 / 116.5 | 66.1 / 66.8 / 100.0 |
+| Site CPU, atrium turn | 106.0 / 333.2 / 400.0 | 103.7 / 150.0 / 383.3 |
+| Standalone software WebGL, office walk | 162.3 / 216.6 / 216.6 | 147.4 / 166.6 / 166.6 |
+| Standalone software WebGL, atrium turn | 199.1 / 366.7 / 366.7 | 242.2 / 333.3 / 333.3 |
+
+The new atrium view added 21 visible meshes and 456 triangles. Both renderers returned to 229 visible meshes, 44,120 triangles and 862 total geometries after each tour. The previous build had 783 geometries. Neither build advanced the frame counter during the idle checks. CPU used zero textures. Software WebGL reported one texture and an estimated 7.0 MiB for mesh buffers and the depth mask after each tour, rising to 7.3 MiB after turning.
+
+The software WebGL turn took longer on average. This short test samples different headings at low frame rates. Its final views differed substantially in visible geometry. Use a fixed sequence of camera poses on the target hardware before drawing conclusions about a GPU slowdown. No physical GPU timing, power or process memory measurements were available.

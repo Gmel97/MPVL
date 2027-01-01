@@ -56,7 +56,7 @@ import {
   Trash2,
 } from 'lucide'
 import {
-  items,
+  items, slabCount, setSlabs, slabLimit, refHeight,
   initial,
   pairs,
   aperture,
@@ -251,9 +251,9 @@ const department = departmentMode({
     audio.equipment(s,action)
     show()
   },
-  record() {
+  record(entry) {
     if (bench || unknownShift || scanner.active) return
-    const row = saveQA()
+    const row = saveQA(entry)
     if (row) audio.consoleReading()
     return row
   },
@@ -262,6 +262,10 @@ const department = departmentMode({
     if (key === 'width' || key === 'position') return editSurvey(key,value)
     if (Object.hasOwn(environment,key)) {
       setCondition(s,key,value)
+      return sync()
+    }
+    if (key === 'slabs') {
+      if (setSlabs(s,value)) audio.placement(s)
       return sync()
     }
     if (key === 'index') {
@@ -481,6 +485,8 @@ function sync(quick = false) {
   for (let el of all('[data-key]')) {
     let key = el.dataset.key,
       v = get(key)
+    if (key === 'slabs') el.max = slabLimit(s)
+    if (key === 'o.h' && s.active==='slabs') el.max = 60-refHeight(s,'slabs')
     if (key === 'depth') el.max = waterFill(s) || waterDepth
     if (el.type === 'range') {
       el.value = v
@@ -518,6 +524,7 @@ function sync(quick = false) {
   invalidate(quick)
 }
 function get(key) {
+  if (key==='slabs') return slabCount(s)
   if (key.startsWith('ref.')) return (s.objects.water.detector ?? detectorHome)[key.slice(4)]
   if (key === 'riseX' || key === 'riseY') return s.objects.water[key]
   if (key === 'fill') return waterFill(s)
@@ -534,7 +541,8 @@ function change(key, v) {
   scanner.reset()
   v = Math.round(v * 10) / 10
   if (key.startsWith('o.')) placement.reset()
-  if (key === 'mu') mu = Math.round(v)
+  if (key === 'slabs') setSlabs(s,Math.round(v))
+  else if (key === 'mu') mu = Math.round(v)
   else if (key.startsWith('test.')) {
     const name = key.slice(5)
     bench.values[name] = checks[bench.id].inputs[name].step === 1 ? Math.round(v) : v
@@ -976,8 +984,8 @@ function practicePanel() {
       'Record the result before leaving this station.'}
   </div>`
 }
-function saveQA() {
-  const record = bench ? snapshot(bench) : laserRecord(s)
+function saveQA(entry) {
+  const record = entry ?? (bench ? snapshot(bench) : laserRecord(s))
   if (!record) return
   qaLog.push(record)
   const button = $('[data-act="logQA"]')
@@ -1175,9 +1183,10 @@ function show() {
                 btn('center', 'Center'),
                 btn('remove', icon('remove') + 'Remove'),
               ) +
+              (key==='slabs' ? slider('slabs','Solid water · 2 cm each',1,slabLimit(s),'slabs',false,1) : '') +
               slider('o.x', 'Lateral offset', -25, 25) +
               slider('o.y', 'Longitudinal offset', -100, 50) +
-              slider('o.h', 'Base above couch', 0, 60 - items[key][4]) +
+              slider('o.h', 'Base above couch', 0, 60 - refHeight(s,key)) +
               slider('o.r', 'Rotation', -180, 180, '°') +
               btn('iso', 'Inspect isocenter', 'action'),
           )
@@ -1207,6 +1216,8 @@ function modal(title, html) {
   dialog.scrollTop = 0
 }
 dialog.onclose = () => {
+  // The browser can deliver an earlier close after another panel has opened.
+  if (dialog.open) return
   $('#content').innerHTML = ''
   walk.resume()
   sync()
@@ -1572,10 +1583,13 @@ $('#help').onclick = () =>
 <p>Laboratory opens with the camera menu and full controls. Choose Department for a first-person view of the same experiment. Walk up to the couch pendant or select Go to pendant. Click Use pendant or press E. Record the initial optical distance (ODI), then lower the couch 5 cm with the buttons or enter −15 cm for Couch Z. Record again. How does ODI compare with the source-to-axis distance (SAD)?</p>
 <p>Click the close button or press E again to put the pendant down. If the mouse was locked, it locks again when you leave. After Escape, a movement key may be needed to resume mouse look. Open Notes here or under Laboratory → Couch to compare readings and download a CSV. Switching modes keeps your setup and notes. A running scan pauses until you resume it in Laboratory. Temporary QA stations are view-only in Department.</p>
 <h3>Explore the department</h3>
-<p>Choose BB phantom round trip in the activity list. Follow the maze to the door. Click its prompt or press E to open it, then follow the signs to Storage. Map and Go to offer assisted travel. If stopped at a closed door, open it and choose your destination again.</p>
+<p>Choose BB phantom round trip in the activity list. Follow the maze to the door. Click its prompt or press E to open it, then follow the signs to Storage. Map and Go to offer assisted travel. If stopped at the closed vault door, open it and choose your destination again.</p>
 <p>Take the BB from its shelf and place it using the couch pendant. Compare the ball center with the room lasers at the control console and record the difference in the QA log. The beam stays off. Collect the phantom at the pendant and return it to storage.</p>
+<p>When carrying equipment, look down or open Cart to check the load. With solid water on the couch, use the pendant to add a 2 cm slab at fixed couch height. At the default setup the ODI drops from 100 to 98 cm.</p>
+<p>For Winston–Lutz · Four views, take the BB and choose Prepare Winston–Lutz at the pendant. In Control, close the door, inspect both feeds and confirm room clearance. At each cardinal angle enable and start a separate simulated exposure. Compare the U and V offsets in mm. Review opens the shared QA log.</p>
 <h3>Follow a physics shift</h3>
-<p>Open Department → Shift log or use the lounge board for six optional rounds. Its clock points to the first unsaved round. Click Talk to or face a colleague and use the indicated interaction key. In workrooms you can ask staff to step over to the equipment. Give them room to walk.</p>
+<p>Studio → Start shift in Physics opens the office from either mode with staff visits enabled. If stopped at the vault door, open it and repeat the shortcut. In rooms 04–07, use Room controls to try the lights, storage and door. Staff will wait at a closed door. Shift log shows the visitor and lets you recall them.</p>
+<p>At the lounge board, press E and choose Start shift. Review the six tasks, then walk to the next room or select Visit. Department → Shift log shows the same observations. Its clock points to the first unsaved round. Click Talk to or face a colleague and use the indicated interaction key. In workrooms you can ask staff to step over to the equipment. Give them room to walk.</p>
 <p>Hand off the laser comparison, save a section in Simulation and save the field comparison in Planning. Finish the water review, investigate a meter offset and save a profile from Field survey → Review. Download the shift notes before reset or reload.</p>
 <h3>Visit the staff wing</h3>
 <p>Walk past Storage and turn right into the atrium or select a room on the Map. At 04 · Physics office, choose Start investigation on the Work board. Record the laser mismatch, use BB to iso at the pendant and repeat the measurement. Return the BB and compare the signed offsets before handing off.</p>
