@@ -1,3 +1,4 @@
+import { conversationView } from './conversation.js'
 import { fittingView } from './fittings.js'
 import { cartPose } from './cart.js'
 import { walkKeys } from './keys.js'
@@ -72,7 +73,7 @@ export function pendantStop(s, eyeY, staffInside = false) {
 const labStart = () => ({ x:-205, z:240, yaw:0.707, pitch:-0.12 })
 const departmentStart = () => ({ x:-279, z:315, yaw:0.79, pitch:-0.19, department:true })
 
-export function walkMode(canvas, state, invalidate, monitor = {}) {
+export function walkMode(canvas, state, invalidate, monitor = {}, walking) {
   const $ = id => document.getElementById(id)
   const keys = new Set()
   // Temporary operator view toward the outer maze door. Exit restores the
@@ -205,7 +206,10 @@ export function walkMode(canvas, state, invalidate, monitor = {}) {
   document.addEventListener('visibilitychange',loseFocus)
   document.addEventListener('focusin',e=>{ if (e.target.matches?.('input,select')) stop() })
   function move(side, forward) {
-    const obstacle = step(pose,state(),side,forward,door(),staff(),monitor.routes)
+    const {x,z}=pose, s=state()
+    const obstacle = step(pose,s,side,forward,door(),staff(),monitor.routes)
+    const distance=Math.hypot(x-pose.x,z-pose.z)
+    if (distance) walking?.(distance,pose,inDepartment && !monitor.routes?.parked && Object.keys(s.carried).length>0)
     $('walkInfo').textContent = obstacle || Math.round(pose.y-floor)+' cm · '+pose.fov+'°'
   }
   for (const b of document.querySelectorAll('[data-step]')) b.onclick = () => {
@@ -252,6 +256,9 @@ export function walkMode(canvas, state, invalidate, monitor = {}) {
     get interact() { return mapping().interact },
     get pose() { return active ? pose : null },
     get view() {
+      const speaker=inDepartment && monitor.routes?.greeting?.id
+      if (speaker && canvas.clientWidth>760)
+        return conversationView(speaker,monitor.routes,pose,canvas.clientWidth,canvas.clientHeight)
       const panel=inDepartment && $('roomPanel')?.dataset
       if (panel?.room && canvas.clientWidth>760) return fittingView(panel.room,panel.view)
       if (inDepartment && $('simulationView') && canvas.clientWidth>760) {

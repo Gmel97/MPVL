@@ -62,3 +62,7 @@ Revisited [US11043142B2, claims 1, 12 and 19](https://patents.google.com/patent/
 ## Department pattern studies and staff routines
 
 Reviewed [US11043142B2, claims 1, 12 and 19](https://patents.google.com/patent/US11043142B2/en#claims) again for these extensions. Optional tasks collect individual synthetic aperture projections, chamber ratios and the learner’s equipment observations. Seeded examples change an apparatus parameter. Staff routines operate on room geometry and exploration time. No patient chart, electronic treatment record, treatment course, plan comparison or trainee scoring is involved. The review limits above still apply.
+
+## Rotating equipment requests
+
+Revisited [US11043142B2, claims 1, 12 and 19](https://patents.google.com/patent/US11043142B2/en#claims) for the dated requests. These pair existing geometric apparatus checks with learner-written comparisons. There is no patient record, clinical plan, course of treatment, follow-up simulation, automated diagnosis or assessment. Existing scope limits remain in effect. This review does not establish legal clearance.

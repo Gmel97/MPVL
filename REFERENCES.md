@@ -54,3 +54,7 @@ The plate-count example uses the existing geometric distance model. The Departme
 ### Optional equipment rounds and controller input
 
 The Department exercises reuse the geometric checks and invented field survey documented in [PHYSICS.md](PHYSICS.md#optional-equipment-rounds). The example faults and schedules are original teaching choices. The controller follows the [W3C standard gamepad layout](https://www.w3.org/TR/gamepad/#remapping) and [MDN browser discovery guidance](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_API/Using_the_Gamepad_API). [Mozilla’s controller mapping](https://github.com/mozilla-firefox/firefox/blob/main/dom/gamepad/GamepadRemapping.cpp) identifies supported DualShock 4 models. No browser source code is bundled.
+
+### Daily comparisons
+
+The daily equipment requests pair the same synthetic [geometric checks](PHYSICS.md#optional-equipment-rounds) with a baseline. Dates, task rotation and staff dialogue are original teaching choices. No clinical parameters or scoring criteria were introduced.

@@ -9,6 +9,7 @@ export function section({x,y,z,slice}) {
 
 export function buildScanner(parent,{box,cyl,mesh,group,batchMarks}) {
   const scanner = group(parent)
+  scanner.userData.shadowArea='simulation'
   const base = group(scanner)
   for (const [r,t,color,d] of [[73,30,0xe6ebed,0],[73,29,0x629caa,-16],[48,4,0x168a94,14],[48,2,0x64ede2,19]]) {
     mesh(base,'torus',[r,t,12,64],color,0,0,d)

@@ -1,4 +1,4 @@
-import { entrance, annexStart, annexObstacle, suiteAt, suites, worldAt } from './campus.js'
+import { controlStaff, entrance, annexStart, annexObstacle, suiteAt, suites, worldAt } from './campus.js'
 // All floor positions use renderer X/Z in cm.
 import { Vector3 } from 'three'
 import { removeFromCouch, transfer, whereabouts } from './inventory.js'
@@ -64,7 +64,8 @@ export function wingObstacle(x,z,open,routes) {
   }
   if (z < annexStart) return annexObstacle(x,z,routes)
   if (z < annexStart+31 && x>partitionX-28) return 'Wall'
-  if (Math.hypot(x-wingX-844,z-wingZ-469)<52) return 'Staff'
+  const mira=controlStaff(routes?.control)
+  if (Math.hypot(x-mira.x,z-mira.z)<52) return 'Staff'
   if (x > wingX+1270 || z > wingZ+603) return 'Wall'
   if (z>wingZ+544 && x>partitionX) return 'Worktop'
   if (Math.hypot(x-wingX-476,z-wingZ-570)<56 || Math.hypot(x-wingX-1243,z-wingZ-558)<56 ||
@@ -86,7 +87,8 @@ export function destination(id,x,open) {
 export function approachStop(id, eyeY, fromX) {
   const [x,z] = id === 'door' && fromX >= doorX ? [doorX+117,stations.door.z] : stops[id]
   const target = id === 'hall' ? new Vector3(partitionX,18,wingZ+41) : id === 'maze' ? stations.door : stations[id]
-  return {x,z, yaw:Math.atan2(target.x-x,z-target.z),
+  // Frame the operator and the adjacent staff aisle together.
+  return {x,z, yaw:Math.atan2(target.x-x,z-target.z)-(id==='console' ? .22 : 0),
     pitch:Math.atan2(target.y-eyeY, Math.hypot(target.x-x,target.z-z))}
 }
 

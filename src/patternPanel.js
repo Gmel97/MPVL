@@ -28,9 +28,12 @@ export function patternPanel({modal,shift,state,refresh,rebuild,log,activity,rea
   el('preparePattern').onclick=()=>{
     const run=current()
     if (!run || !ready('pendant')) return
+    const job=shift.days.current
+    const assigned=job.started && job.task===run.id && job.next!==undefined
     modal(run.spec.title+' · Setup',`<section class="study">
       <small>01 · Solid water</small>
       <p>Place the stack, align its top at isocenter and reset the field. This replaces the couch setup and starts this pattern again. Previous QA log entries stay available.</p>
+      ${assigned?'<p class="briefing">Daily investigation · '+job.date+' · '+job.stage+'. Save the complete composite to add this observation.</p>':''}
       <form id="patternSetup">
       ${['X','Y'].map(k=>`<label class="line">Stack ${k} on couch (cm)<input type="number" required min="-10" max="10" step=".1" value="0"></label>`).join('')}
       <label class="line">Exercise<select id="patternMode"><option value="baseline">Baseline</option><option value="fault">Hidden fault</option></select></label>
@@ -38,12 +41,21 @@ export function patternPanel({modal,shift,state,refresh,rebuild,log,activity,rea
       <p>Use the same set number to repeat a fault. Inspect the pattern before revealing the setting.</p>
       <button class="action">Place and align</button></form></section>`)
     const form=el('patternSetup'), [x,y,seed]=form.querySelectorAll('input')
-    el('patternMode').onchange=e=>{seed.disabled=e.target.value==='baseline'}
+    el('patternMode').onchange=()=>{seed.disabled=el('patternMode').value==='baseline'}
+    if (assigned) {
+      el('patternMode').value=job.next?'fault':'baseline'
+      el('patternMode').onchange()
+      seed.value=job.seed
+    }
     form.onsubmit=e=>{
       e.preventDefault()
       if (!ready('pendant') || run!==current()) return
       const fresh=new Pattern(run.id,seed.disabled?0:seed.valueAsNumber)
       if (!fresh.prepare(state(),x.valueAsNumber,y.valueAsNumber)) return
+      if (assigned && fresh.seed===job.next) {
+        fresh.brief=job
+        if (run.id==='fence') fresh.pair=job.pair
+      }
       series.set(run.id,fresh)
       el('dialog').close()
       disarm()
@@ -89,8 +101,15 @@ export function patternPanel({modal,shift,state,refresh,rebuild,log,activity,rea
     note.oninput=()=>{run.note=note.value}
     if (run.seed) el('revealPattern').onclick=()=>{el('patternAnswer').textContent=run.explanation()}
     el('savePattern').onclick=()=>{
-      shift.save(run.id,[run.label,run.id==='fence'?'Pair '+run.pair:'',run.inspect(log).summary,note.value].filter(Boolean).join(' · '))
-      el('savePattern').textContent='Saved to shift'
+      const text=[run.label,run.id==='fence'?'Pair '+run.pair:'',run.inspect(log).summary,note.value].filter(Boolean).join(' · ')
+      shift.save(run.id,text)
+      const job=run.brief
+      if (job && !job.sent) {
+        if (run.slot===undefined && job.add(run.id,run.seed,text)) run.slot=job.samples.length-1
+        if (run.slot!==undefined) job.samples[run.slot]=text
+      }
+      el('savePattern').textContent=run.slot===undefined?'Saved to shift':
+        job.samples.length===1?'Saved · Prepare the fault at the pendant':'Saved · Compare in Shift log'
     }
   }
   function sync(s,on) {
@@ -111,5 +130,17 @@ export function patternPanel({modal,shift,state,refresh,rebuild,log,activity,rea
     el('inspectPattern').disabled=on || !rows.length
     el('inspectPattern').textContent='Inspect composite · '+rows.length+' / '+run.spec.views.length
   }
-  return {current,sync,reset:()=>series.clear()}
+  function guide(s) {
+    const run=current()
+    if (!run) return
+    const job=shift.days.current
+    if (run.brief===job && run.slot!==undefined && !job.sent) {
+      if (job.samples.length===2)
+        return ['Handoff','Compare both observations in Shift log or with the requesting colleague.','compare']
+      if (s.objects.slabs || s.carried.slabs)
+        return ['Repeat','Prepare the assigned fault at the pendant for the second run.','pendant']
+    }
+    return run.next(s,log)
+  }
+  return {current,sync,guide,reset:()=>series.clear()}
 }

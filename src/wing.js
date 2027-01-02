@@ -1,5 +1,5 @@
 import { colleague } from './colleague.js'
-import { annexStart, west, suiteAt } from './campus.js'
+import { controlStaff, annexStart, west, suiteAt } from './campus.js'
 import { buildSuites } from './suites.js'
 // Original procedural scenery. Dimensions and travel coordinates in route.js
 // share the vault frame. Rack contents follow the shared inventory.
@@ -26,7 +26,8 @@ export function buildWing(root, builders) {
   const shell = group(wing)
   box(shell,0xe5efef,855,202,110.5,900,8,1051)
   const extension = buildSuites(root,builders,colleague)
-  const therapist = colleague(wing,builders,844,469,0x576da6,-2.85)
+  const start = controlStaff()
+  const therapist = colleague(wing,builders,start.x-wingX,start.z-wingZ,0x576da6,-2.85,'control')
   const visitor = new Vector3()
   box(shell,wall,1085,35,-415,680,330,8)
   box(shell,0x95b8ba,1085,-89,-415,680,81,12)
@@ -185,6 +186,7 @@ export function buildWing(root, builders) {
   const desk = group(wing,1880,0,600)
   desk.rotation.y = Math.PI
   const furniture = group(desk)
+  furniture.userData.shadowArea='control'
   box(furniture,navy,980,-57,deskZ,105,8,218)
   box(furniture,white,978,-52,deskZ,106,4,220)
   for (const side of [-1,1]) {
@@ -235,7 +237,10 @@ export function buildWing(root, builders) {
     wing.visible = !enclosed && suiteAt(eye.x,eye.z)?.id!=='office' &&
       (eye.x<=1365 || (eye.x-west)*580 >= (annexStart-eye.z)*(1365-west))
     if (!wing.visible) return
-    therapist.userData.lookAtVisitor(visitor.copy(eye).sub(wing.position))
+    const mira=controlStaff(monitor.routes?.control)
+    therapist.position.set(mira.x-wingX,floor,mira.z-wingZ)
+    const trip=monitor.routes?.trip
+    therapist.userData.lookAtVisitor(visitor.copy(eye).sub(wing.position),trip?.room==='control'?trip:null,monitor.routes?.greeting)
     for (const key in cases) cases[key].visible = whereabouts(s,key) === 'shelf'
     lamp.userData.c = open ? amber : mint
     beam.userData.c = monitor.beamOn ? 0xff4839 : monitor.enabled ? amber : trim

@@ -129,7 +129,10 @@ export function roomPanel(id,routes,eye,modal,refresh) {
     el('roomMessage').textContent=''
     if (part==='door') {
       if (!routes.slide(id,eye)) el('roomMessage').textContent='Clear the doorway first.'
-    } else if (!set.delete(id)) set.add(id)
+    } else {
+      if (!set.delete(id)) set.add(id)
+      routes.onFitting?.(id,part)
+    }
     sync()
   }
   sync()

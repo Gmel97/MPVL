@@ -300,3 +300,36 @@ test('Turning back to an open doorway reveals the atrium without changing the me
   }
   assert.deepEqual(s,initial())
 })
+
+import { Box3 } from 'three'
+
+test('Mira stays clear of the desk, follows the control aisle and gives way to the learner',()=>{
+  const scene=createVault(), s=initial(), routes=new StaffRoutes()
+  const mira=scene.root.getObjectByName('staff-control')
+  const stop=approachStop('console',35.5)
+  const eye=new Vector3(stop.x,35.5,stop.z)
+  assert.equal(location(1104,139,s,true,false,routes),'Control desk')
+  for (const end of [1,0]) {
+    routes.start('control')
+    for (let time=0;time<=2000;time+=50) {
+      routes.advance('control',eye,time)
+      scene.update(s,eye,0,0,false,true,{routes})
+      const p=speaker('control',routes).point
+      const pos=mira.getWorldPosition(new Vector3())
+      assert.deepEqual([pos.x,pos.z],[p.x,p.z])
+      const bounds=new Box3().setFromObject(mira,true)
+      assert.ok(bounds.min.x>1215 && bounds.max.z<244)
+      assert.equal(location(p.x,p.z,s,true,false,routes),'Staff')
+      assert.equal(location(stop.x,stop.z,s,true,false,routes),'')
+      assert.ok(interiorLight(p.x,p.z,null,null,routes.control)<.8)
+    }
+    assert.equal(routes.control,end)
+  }
+  routes.start('control')
+  for (let i=0;i<25;i++) routes.advance('control',{x:1362,z:183},i*100)
+  assert.ok(routes.trip.blocked && routes.control>0 && routes.control<1)
+  routes.reset()
+  assert.equal(routes.control,0)
+  assert.equal(routes.trip,null)
+  assert.deepEqual(s,initial())
+})

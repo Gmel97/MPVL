@@ -29,3 +29,9 @@ The staff atrium in `src/atrium.js` uses original procedural seating, a planted 
 The three-shelf cart, cargo, plate layers, workroom doors, cabinet fronts, desk drawers and wall switches are original Three.js primitives in cart.js, vault.js and fittings.js. Staff visits reuse the articulated figures. The skylight and window colors follow the rounds clock. No new external assets or sounds were added.
 
 The desk chairs, mice, notebooks, cable paths and light-field marks use original procedural geometry. The composite views reuse the local QA diagram code. Controller labels use text. No external models, controller artwork or audio samples were added.
+
+Movement and room effects in `src/foley.js` use original damped tones and filtered noise generated locally at 22,050 samples per second. The shoe, caster, brake, switch, drawer, cabinet, door slide, latch and vault effects reuse short mono buffers. No recordings or new dependencies are required.
+
+The atrium tree uses original seeded branches and clusters of two-sided leaves merged into four foliage batches. Equipment trim, service buttons, timber wall panels, pendant lamps, task boards, furniture and desk accessories use locally constructed geometry. Wood grain, fabric detail and reflected light are procedural. No image maps, external models or lighting captures are required.
+
+The five colleagues and separate vault assistant are original parametric Three.js figures. Face contours, hair, glasses, uniforms, pocket details, shoes, gait and greetings are generated in `src/portrait.js` and `src/colleague.js`. The clouds, ridgelines, skyline and skylight patterns are original shader functions. They use no external images, likenesses, motion captures or hosted assets.

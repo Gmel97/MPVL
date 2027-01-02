@@ -1,3 +1,4 @@
+import { finishFor } from './finishes.js'
 import { buildCart } from './cart.js'
 import { lettering } from './signs.js'
 import { landscape } from './interior.js'
@@ -55,7 +56,7 @@ function mesh(p, kind, params, c, x, y, z, tag) {
               : new TorusGeometry(...params),
     )
   let o = new Mesh(cache.get(key), null)
-  o.userData = { c, tag }
+  o.userData = { c, tag:tag ?? finishFor(c) }
   p.add(o)
   o.position.set(x, y, z)
   return o
@@ -140,6 +141,21 @@ function room(root) {
         box(w, dark, x, 55, -d + 1, 6, 142, 2)
         box(w, 0xe0faff, x, 56, -d + 2.1, 2.8, 136, 0.4, 0, 'lit')
       }
+    }
+    // A ribbed timber recess frames the gantry against the end wall.
+    if (i===0) {
+      box(w,dark,0,14,-d+5,316,302,6)
+      for (let j=-13;j<=13;j++) {
+        box(w,j%3?0xc5936b:0xd3a579,j*11,16,-d+10,8,293,6)
+      }
+      for (const side of [-1,1]) {
+        box(w,white,side*153,13,-d+10,6,298,6)
+        box(w,0xfff3d9,side*148,13,-d+13,3,293,3,0,'fixture')
+      }
+      box(w,dark,0,146,-d+14,180,23,4)
+      const name=group(w,0,146,-d+17)
+      name.rotation.y=half
+      lettering(name,[['01  VAULT',0,0,0,2.35]])
     }
     // A recessed linear fixture above the wall panels.
     box(w,dark,0,184,-d+5,1160,10,8)
@@ -227,6 +243,7 @@ function accelerator(root) {
     for (let i = 0; i < 12; i++) box(back, dark, sign * 83, -90 + i * 3, -160, 1, 1.2, 49)
   }
   cyl(back, dark, 0, 0, -132, 105, 31, 'z')
+  batchMarks(back,0)
   let g = group(root)
   cyl(g, gray, 0, 0, -111, 112, 30, 'z', 115)
   cyl(g, white, 0, 0, -93, 115, 9, 'z', 114)
@@ -250,6 +267,8 @@ function accelerator(root) {
   box(g, white, 0, -84, -70, 67, 35, 28, 8)
   box(g, gray, 0, -85, -55, 45, 12, 3, 1)
   for (let k = -1; k <= 1; k++) box(g, black, 0, -85 + k * 3, -53, 39, 1, 1)
+  batchMarks(g,0)
+  const housingStart=g.children.length
   // Overhead arm with separate treatment head and an independently rotating lower collimator
   box(g, silver, 0, 73, -60, 78, 81, 52, 15)
   box(g, white, 0, 93, -38, 80, 53, 130, 15)
@@ -269,6 +288,20 @@ function accelerator(root) {
     for (let j = 0; j < 10; j++) box(g, gray, s * 40, 96, -47 + j * 2, 0.7, 11, 0.85)
     cyl(g, dark, s * 30, 84, 40, 2, 2, 'z')
   }
+  // Paired service panels and inset control pads on the rotating shroud.
+  for (const side of [-1,1]) {
+    const x=side*30
+    box(g,gray,x,91,39.8,9,16,2)
+    box(g,dark,x,91,41,8,15,1)
+    for (const y of [89,94]) {
+      cyl(g,silver,x,y,42,1.65,1,'z')
+      cyl(g,y===94?aqua:teal,x,y,42.6,1.18,.4,'z',1.18,'lit')
+    }
+    box(g,gray,side*40,105,-21,1,2,72)
+    box(g,teal,side*40.6,103,-21,1,1,72)
+    for (let j=0;j<5;j++) box(g,dark,side*22,116,-40+j*5,10,2,1.6)
+  }
+  batchMarks(g,housingStart)
   // Live gantry and collimator readouts on the rotating head.
   const angles = [-10.4,10.4].map(x=>{
     const dial = group(g,x,80,41)
@@ -285,7 +318,7 @@ function accelerator(root) {
   }
   cyl(g, dark, 0, 67, 0, 34, 8, 'y', 38)
   cyl(g, silver, 0, 63, 0, 33, 4)
-  let housing = g.children.slice(g.children.findIndex((a) => a.position.y === 73))
+  const housing = g.children.slice(housingStart)
   let col = group(root)
   cyl(col, white, 0, 58, 0, 30, 8, 'y', 33)
   cyl(col, gray, 0, 53, 0, 28, 3)
@@ -349,6 +382,7 @@ function accelerator(root) {
       for (let set of [...jaws, ...leaves]) set(s)
     }
   }
+  for (const part of [back,g,col]) part.userData.shadowArea='vault'
   return { g, col, lamp, cut }
 }
 function imager(g, kind) {
@@ -740,6 +774,7 @@ export function createVault() {
   let setup = group(vault),
     { updateTable, indicate } = table(setup),
     updateEquipment = equipmentModels(setup)
+  setup.userData.shadowArea='vault'
   return {
     root,
     setup,

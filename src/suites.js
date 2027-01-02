@@ -11,6 +11,7 @@ const white=0xe6efef, navy=0x21364b, wood=0xe2b98b, steel=0x799198, ink=0x0e2637
 function workstation(parent,{box,cyl,group,batchMarks,display},{id,color}) {
   let update
   const desk = group(parent)
+  desk.userData.shadowArea=id
   box(desk,navy,585,-87,0,96,84,256)
   box(desk,id==='planning'?steel:id==='dosimetry'?white:wood,579,-50,0,110,7,266)
   for (const z of [-89,89]) {
@@ -86,7 +87,7 @@ function workstation(parent,{box,cyl,group,batchMarks,display},{id,color}) {
   if (id==='office') {
     // Incoming and outgoing document trays on the shared desk.
     for (const side of [-1,1]) {
-      const tray = group(desk,548,-43,50*side)
+      const tray = group(desk,548,-43,side<0?-49:69)
       tray.rotation.y = side*.12
       box(tray,navy,0,0,0,27,6,32)
       box(tray,white,0,3,0,24,2,29)
@@ -107,6 +108,16 @@ function workstation(parent,{box,cyl,group,batchMarks,display},{id,color}) {
       for (let j=0;j<4;j++) cyl(desk,j%2?ink:color,580,y,-19+j*8,2,5,'x')
     }
   }
+  // Steel rail below the top, cable grommets, pen cup and chair arms.
+  box(desk,steel,525,-54,0,3,3,259)
+  for (const side of [-1,1]) {
+    cyl(desk,ink,622,-46,side*109,4,1)
+    box(desk,steel,506,-75,-45+side*24,4,19,3)
+    box(desk,navy,511,-65,-45+side*24,27,4,6)
+  }
+  cyl(desk,color,589,-40,110,5,13)
+  for (let i=-1;i<=1;i++)
+    box(desk,i?navy:white,589,-31,110+i*2,1,16,1).rotation.x=.18*i
   batchMarks(desk,0)
   return update
 }
@@ -146,6 +157,13 @@ function buildRoom(root,builders,suite,person) {
   box(front,white,0,154,0,10,91,222)
   box(front,navy,0,107,0,19,10,231)
   box(front,color,0,132,0,15,33,230)
+  // Hood and downlight over each entrance leave the sliding leaves clear.
+  box(front,navy,-16,156,0,28,6,252)
+  box(front,0xffefd3,-20,152,0,11,2,210,0,'fixture')
+  for (const side of [-1,1]) {
+    box(front,navy,-7,-42,side*202,5,8,168)
+    box(front,color,-9,-41,side*202,4,4,164)
+  }
   batchMarks(front,0)
   for (const x of [110,340,570]) for (const z of [-175,0,175]) {
     box(shell,steel,x,196,z,115,4,58)
@@ -161,12 +179,12 @@ function buildRoom(root,builders,suite,person) {
     for (const side of [-1,1]) {
       const z = side*223
       box(shell,steel,673,44,z,7,196,89)
-      box(shell,0xcceafa,668,44,z,4,188,82,0,'fixture')
-      box(shell,0xeaf6f7,666,2,z,2,104,82,0,'fixture')
+      box(shell,0xcceafa,668,44,z,4,188,82,0,'daylight')
+      box(shell,0xeaf6f7,666,2,z,2,104,82,0,'daylight')
       // A stylized city silhouette behind the frosted lower panels.
       for (let j=0;j<7;j++) {
         const h=19+(j*19+side*7+17)%46
-        box(shell,j%2 ? 0xadcbdc : 0xc1d9e2,664,-49+h/2,z-34+j*11,2,h,11,0,'fixture')
+        box(shell,j%2 ? 0xadcbdc : 0xc1d9e2,664,-49+h/2,z-34+j*11,2,h,11,0,'daylight')
       }
       box(shell,white,662,53,z,3,4,83)
       box(shell,white,661,42,z,4,185,3)
@@ -174,6 +192,18 @@ function buildRoom(root,builders,suite,person) {
       box(shell,wood,661,-53,z,25,6,94)
     }
   }
+  // A cork rail with pinned sheets and a marker tray on the inner wall.
+  box(shell,wood,331,31,278,201,110,5)
+  box(shell,navy,331,31,274,194,103,4)
+  for (let i=0;i<4;i++) {
+    const x=262+i*46,y=31+(i%2)*8
+    box(shell,white,x,y,271,39,57,1)
+    box(shell,color,x,y+21,270,31,5,1)
+    for (let line=0;line<4;line++)
+      box(shell,steel,x-line,y+9-line*7,270,29-line*2,1.5,1)
+    box(shell,wood,x,y+28,269,9,5,2)
+  }
+  box(shell,steel,331,-25,273,205,4,13)
   const titleHeight = suite.id==='simulation' || suite.id==='dosimetry' ? 154 : 107
   if (suite.id==='planning') {
     box(shell,navy,672,30,0,6,320,350)
@@ -266,7 +296,7 @@ export function buildSuites(root,builders,person) {
         const where=suiteAt(visit.x,visit.z)
         colleague.visible=!enclosed || where===here
         colleague.position.set(visit.x,floor,visit.z)
-        colleague.userData.lookAtVisitor(eye,visit)
+        colleague.userData.lookAtVisitor(eye,visit,monitor.routes?.greeting)
       } else colleague.visible=true
       room.visible = court.visible || here===suites[i]
       if (!room.visible) continue
@@ -283,7 +313,7 @@ export function buildSuites(root,builders,person) {
         const t = monitor.routes?.position(room.name) ?? 0
         const trip = monitor.routes?.trip
         colleague.position.set(staffX(t),floor,staffZ(t))
-        colleague.userData.lookAtVisitor(visitor.set(u,eye.y,v),trip?.room===room.name ? trip : null)
+        colleague.userData.lookAtVisitor(visitor.set(u,eye.y,v),trip?.room===room.name ? trip : null,monitor.routes?.greeting)
       }
     }
     return enclosed

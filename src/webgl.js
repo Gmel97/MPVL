@@ -1,7 +1,9 @@
-import { suiteById } from './campus.js'
+import { surfaceShadows, castShader } from './shadows.js'
+import { controlStaff, suiteById } from './campus.js'
+import { finishShader } from './finishes.js'
 import { indoorShader } from './lighting.js'
 // WebGL 2 consumes the same Three.js meshes and transforms as the software renderer.
-// No scene pixels are read back. The only offscreen pass masks the optical field.
+// No scene pixels are read back. Optics and scenery have separate depth buffers.
 import { inView } from './display.js'
 import { Matrix4, DynamicDrawUsage } from 'three'
 import { beamFrame, floor, laserIntersection, rad, SAD } from './geometry.js'
@@ -11,12 +13,19 @@ layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
 uniform mat4 model, projectionView;
 out vec3 world;
+out vec3 surfaceNormal;
+out vec3 objectPoint;
 out float shade;
 void main() {
   vec4 p = model * vec4(position, 1.);
   gl_Position = projectionView * p;
   world = p.xyz;
-  vec3 n = normalize(mat3(model) * normal);
+  objectPoint=position;
+  mat3 axes=mat3(model);
+  // Correct nonuniform scales on the animated scene's orthogonal axes.
+  vec3 lengths=vec3(dot(axes[0],axes[0]),dot(axes[1],axes[1]),dot(axes[2],axes[2]));
+  vec3 n=normalize(axes*(normal/max(lengths,vec3(.000001))));
+  surfaceNormal=n;
   float key = max(0., dot(n, vec3(-.45,.81,.37)));
   float rim = max(0., dot(n, vec3(.7,.44,-.55)));
   float spec = max(0., dot(n, vec3(-.65,.62,.44)));
@@ -30,7 +39,7 @@ in vec3 world;
 in float shade;
 uniform vec4 material;
 uniform vec3 laser;
-uniform bool lasersOn, lightOn;
+uniform bool lasersOn, lightOn, surfaceDetail;
 uniform mat4 inverseBeam;
 uniform vec4 jaws;
 uniform vec2 tips[60];
@@ -40,6 +49,8 @@ uniform float focal, sad, floorY, roomLight;
 out vec4 pixel;
 
 ${indoorShader}
+${castShader}
+${finishShader}
 bool illuminated(vec2 uv, float depth) {
   if (uv.x < jaws.x || uv.x > jaws.y || uv.y < jaws.z || uv.y > jaws.w) return false;
   float v = uv.y;
@@ -70,9 +81,21 @@ void main() {
       light *= 1. - .095*max(0.,1.-min(grid.x,grid.y)/(.25+.9*unit));
     }
   }
-  if (tag == 6.) light = roomLight;
+  if (tag == 6. || tag == 14.) light = roomLight;
   else if (world.y > 148. && world.y < 212.) light += .21*roomLight*smoothstep(148.,185.,world.y);
   vec3 rgb = material.rgb * (tag == 2. ? 1. : light);
+  if (surfaceDetail && (tag<=1. || tag>=7.)) {
+    rgb=finish(rgb,tag,unit);
+    if (tag!=14.) {
+      float visibility=exposureAt(world,normalize(surfaceNormal));
+      rgb*=mix(vec3(.65,.70,.77),vec3(1.),visibility);
+    }
+  }
+  // Roll off bright diffuse surfaces before optical and laser overlays.
+  if (surfaceDetail && tag!=2. && tag!=6.) {
+    vec3 high=max(vec3(0.),rgb-205.);
+    rgb=rgb-high+high/(1.+high*.019);
+  }
   if (tag == 3. || tag == 4.) rgb += vec3(74.,36.,42.)*(tag == 3. ? .56 : .65);
   if (lightOn) {
     vec3 b = (inverseBeam * vec4(world,1.)).xyz;
@@ -85,8 +108,9 @@ void main() {
       }
     }
   }
+  if (!lasersOn) {pixel=vec4(rgb/255.,1.); return;}
   vec3 face = abs(cross(dFdx(world),dFdy(world)));
-  if (lasersOn && world.x <= 405. && world.y > floorY + 2. && tag != 2.) {
+  if (world.x <= 405. && world.y > floorY + 2. && tag != 2.) {
     vec3 gap = abs(world - laser);
     if (face.x > 100.*(face.y+face.z)) gap.x = 1000.;
     if (face.y > 100.*(face.x+face.z)) gap.y = 1000.;
@@ -254,38 +278,48 @@ export function webglRenderer(gl, scene, tags, stats) {
   gl.enable(gl.CULL_FACE)
   gl.clearColor(38 / 255, 51 / 255, 69 / 255, 1)
 
+  // Let furniture and equipment occlude the large, reflective floor
+  // planes. Keep all other drawing and optical depth order stable.
+  const floors=[]
   function draw(root, uniforms, frustum) {
     root.traverseVisible(o => {
       if (!o.isMesh || (frustum && !inView(o,frustum))) return
-      const { geometry, userData } = o
-      if (!meshes.has(geometry)) {
-        meshes.set(geometry, upload(gl, geometry))
-        bytes += geometry.attributes.position.array.byteLength + geometry.attributes.normal.array.byteLength
-          + (geometry.index?.array.byteLength ?? 0)
-      }
-      const mesh = meshes.get(geometry)
-      for (const attr of mesh.dynamic) {
-        if (attr.version === attr.data.version) continue
-        gl.bindBuffer(gl.ARRAY_BUFFER, attr.buffer)
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, attr.data.array)
-        attr.version = attr.data.version
-      }
-      stats.calls++
-      stats.triangles += mesh.count / 3
-      if (uniforms.material) stats.visible++
-      gl.bindVertexArray(mesh.vao)
-      gl.uniformMatrix4fv(uniforms.model, false, o.matrixWorld.elements)
-      if (uniforms.material) {
-        const color = userData.c
-        gl.uniform4f(uniforms.material, color >> 16, (color >> 8) & 255, color & 255, tags[userData.tag] || 0)
-      }
-      if (mesh.type) gl.drawElements(gl.TRIANGLES, mesh.count, mesh.type, 0)
-      else gl.drawArrays(gl.TRIANGLES, 0, mesh.count)
+      if (uniforms.material && o.userData.tag==='floor') floors.push(o)
+      else submit(o,uniforms)
     })
+    for (const floor of floors) submit(floor,uniforms)
+    floors.length=0
+  }
+  function submit(o,uniforms) {
+    const { geometry, userData } = o
+    if (!meshes.has(geometry)) {
+      meshes.set(geometry, upload(gl, geometry))
+      bytes += geometry.attributes.position.array.byteLength + geometry.attributes.normal.array.byteLength
+        + (geometry.index?.array.byteLength ?? 0)
+    }
+    const mesh = meshes.get(geometry)
+    for (const attr of mesh.dynamic) {
+      if (attr.version === attr.data.version) continue
+      gl.bindBuffer(gl.ARRAY_BUFFER, attr.buffer)
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, attr.data.array)
+      attr.version = attr.data.version
+    }
+    stats.calls++
+    stats.triangles += mesh.count / 3
+    if (uniforms.material) stats.visible++
+    gl.bindVertexArray(mesh.vao)
+    gl.uniformMatrix4fv(uniforms.model, false, o.matrixWorld.elements)
+    if (uniforms.material) {
+      const color = userData.c
+      gl.uniform4f(uniforms.material, color >> 16, (color >> 8) & 255, color & 255, tags[userData.tag] || 0)
+    }
+    if (mesh.type) gl.drawElements(gl.TRIANGLES, mesh.count, mesh.type, 0)
+    else gl.drawArrays(gl.TRIANGLES, 0, mesh.count)
   }
 
+  const shadows=surfaceShadows(gl,scene.root,depth,draw)
   let lastMask
-  function render(s, camera, focal, maskKey, sourceView, frustum) {
+  function render(s, camera, focal, maskKey, sourceView, frustum, area) {
     begin()
     const { width, height } = gl.canvas
     if (s.light && lastMask !== maskKey) {
@@ -298,11 +332,14 @@ export function webglRenderer(gl, scene, tags, stats) {
       draw(scene.setup, depth.uniforms)
       lastMask = maskKey
     }
+    const sun=area && shadows.update(area)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.viewport(0, 0, width, height)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     gl.useProgram(main.handle)
     const u = main.uniforms
+    gl.uniform1i(u.surfaceDepth,1)
+    if (sun) gl.uniformMatrix4fv(u.sunProjection,false,sun.elements)
     projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     gl.uniformMatrix4fv(u.projectionView, false, projection.elements)
     gl.uniformMatrix4fv(u.inverseBeam, false, beamFrame(s).invert().elements)
@@ -311,11 +348,16 @@ export function webglRenderer(gl, scene, tags, stats) {
     gl.uniform1f(u.focal, focal)
     gl.uniform1f(u.sad, SAD)
     gl.uniform1f(u.floorY, floor)
+    gl.uniform1f(u.daylight,stats.shiftMinutes>=930?1:0)
     gl.uniform1f(u.roomLight, stats.lighting)
+    gl.uniform3f(u.viewer,camera.position.x,camera.position.y,camera.position.z)
+    const mira=controlStaff(stats.control)
+    gl.uniform2f(u.therapist,mira.x,mira.z)
     const visitor=stats.visitor
     gl.uniform3f(u.visitor,visitor?.x??0,visitor?.z??0,visitor?suiteById[visitor.home].index:-1)
     if (stats.steps) gl.uniform4fv(u.staffSteps,stats.steps)
     gl.uniform3fv(u.laser, laserIntersection(s).toArray())
+    gl.uniform1i(u.surfaceDetail,stats.detail!==false)
     gl.uniform1i(u.lasersOn, s.laser)
     gl.uniform1i(u.lightOn, s.light)
     gl.uniform4f(u.jaws, s.x1, s.x2, s.y1, s.y2)
@@ -325,7 +367,7 @@ export function webglRenderer(gl, scene, tags, stats) {
   }
   function flush() {
     guides.flush()
-    stats.bytes = bytes + resolution * resolution * 4
+    stats.bytes = bytes + shadows.bytes + resolution * resolution * 4
     if (sampling) gl.endQuery(timer.TIME_ELAPSED_EXT)
     sampling = false
   }

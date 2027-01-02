@@ -61,11 +61,12 @@ In **Department**, walk to the board beside the lounge clock or choose **Map →
 
 **Studio → Start shift in Physics** takes you to room 04 with automatic staff visits enabled. It works in either mode and keeps existing observations. If you already entered the vault, assisted travel stops at a closed vault door. Open it and choose the shortcut again. The regular **Department** button starts in the vault. You can also reach the office using **Map** and turn visits on or off in **Shift log**.
 
-Open **Department → Shift log** or use **Map → Lounge · Rounds board** and press **E**. The lounge clock points to the earliest round without a saved observation and shows 17:00 once all rounds have entries. Each entry has a room shortcut and an activity. The suggested times are optional. Walk up to Jo, Lea, Eli, Sam or Mira and click **Talk to** for hints. With mouse lock, aim at the person until the interaction key appears on their prompt. In rooms 04–07 you can ask the colleague to walk to the equipment and back. Step aside if you block their path.
+Open **Department → Shift log** or use **Map → Lounge · Rounds board** and press **E**. The lounge clock points to the earliest round without a saved observation and shows 17:00 once all rounds have entries. Each entry has a room shortcut and an activity. The suggested times are optional. Walk up to Jo, Lea, Eli, Sam or Mira and click **Talk to** for hints. With mouse lock, aim at the person until the interaction key appears on their prompt. On wider screens, a conversation frames the speaker beside the dialogue. Close it to return to your view. The chevron beside the room name collapses the activity panel while you explore.
 
 - In rooms 04–07, try **Room controls** to dim the lights, open a cabinet or close the door. Physics, Planning and Dosimetry also have a working desk drawer. Step clear of the threshold first. From the atrium, approach a closed door to open it. Wait for the door to finish sliding before crossing. Just inside a doorway, face the wall switch and press **E** to change the lighting. Map travel opens workroom doors automatically. The vault door always needs a separate action.
-- Try **Talk to Jo → Walk to Simulation room** and follow Jo across the atrium. With automatic visits enabled, saving the first observation for each workroom sends its colleague to the next room in the table, with Dosimetry returning to Physics. The last two rounds have no staff trips. Visits run one at a time while you explore the atrium and workrooms. Staff wait at closed doors.
-- Use **Shift log → Return to home room** to call a visitor back. Enable **Independent staff rounds while exploring** for optional visits between workrooms even before saving a round. Ask a colleague about equipment QA to choose an extra exercise. The clock and skylight follow your saved rounds. Taking a break does not advance them.
+- Colleagues move between nearby work areas on their own. In **03 · Control**, Mira uses the aisle between the console and the counter. Staff wait if you block their path. Step aside to let them pass.
+- **Automatic handoffs** trigger a visit when you save the first observation in each of rooms 04–07. Select **Independent staff rounds while exploring** in the Shift log to allow visits between rooms even before saving work. The shift log shows who’s visiting. Guests return on their own. Visits pause at closed doors and while you’re away from the workroom wing.
+- Ask a colleague about equipment QA to choose an extra exercise. The clock and skylight follow your saved rounds. Taking a break does not advance them.
 
 | Round | How to save an observation |
 | --- | --- |
@@ -77,6 +78,16 @@ Open **Department → Shift log** or use **Map → Lounge · Rounds board** and 
 | 15:30 · Control | Measure the field edges, open **Review** and save the 10 cm profile. |
 
 Open **Shift log** again to add equipment notes and **Download handoff · TXT**. Saving replaces only that round’s previous entry. The log is local to this session. Reset and reload clear it. Use fictional equipment observations only.
+
+### Try the daily investigation
+
+Choose **Department → Shift log** or visit the lounge rounds board. The daily investigation rotates between Lea’s field outlines, Jo’s slit alignment and Eli’s leaf positions. The date comes from your computer when the session starts. **Previous day**, **Today** and **Next day** let you revisit requests. Switching dates keeps saved observations in this session. The six scheduled rounds and their clock stay independent.
+
+1. Start the request. At the vault pendant choose **Prepare pattern** and keep the suggested baseline. Use the steps below to collect all views and **Save to shift**.
+2. Return to the pendant. Prepare the same pattern with the suggested hidden fault and set number. Keep the suggested pair for the picket comparison. Repeat the acquisition and save the second composite.
+3. Select **Compare runs**, open **Shift log** or talk to the requesting colleague. Enter your own comparison and choose **Hand off**. This saves a local note without grading. Use **Download handoff · TXT** before resetting or reloading to keep the records for all started dates.
+
+Conversations change with the colleague’s location and your saved observations. A visiting colleague can still discuss their own work.
 
 ### Add equipment QA to the shift
 
@@ -176,7 +187,7 @@ At the outside console, use **Readout** to choose the experiment. Changing a set
 - **Field survey** uses 5 cm depth, 100 cm SSD, retracted leaves, zero couch and collimator angles and square jaws. Record a 10 × 10 cm center point at X = 0. Select 20 × 20 and record at X = 0, −10.5 and +10.5 cm. Expect 233.20 a.u. at the center and half that at each edge in this invented model. Review the profile and the central output factor of 1.0600.
 - The field selector moves the jaws. Changing X translates the couch under the beam. Return to X = 0 and 10 × 10 cm before resuming the ordinary depth scan. **Laboratory → Equipment → Profiles & output factors** shares the field log. Reference pairs also appear under **Reference detector**.
 
-These are fictional equipment exercises. The brief delay, room layout, signs and door logic are educational simplifications. They do not validate shielding, room clearance or clinical operating procedures. Laboratory retains direct sampling and automated scans. Its **Beam path** display is a geometric guide. Only the Department water console has the simulated beam-on sequence.
+These are fictional equipment exercises. The brief delay, room layout, signs and door logic are educational simplifications. They do not validate shielding, room clearance or clinical operating procedures. Laboratory retains direct sampling and automated scans. Its **Beam path** display is a geometric guide. Simulated beam-on activities use the external Department console.
 
 ### Measure field width and penumbra
 
@@ -189,6 +200,8 @@ Use **Shift log → Profile guide** or select **Water exposure**. Keep the exist
 The same gauge works on manually recorded profiles under **Laboratory → Equipment → Profiles & output factors**.
 
 ### Rendering and performance
+
+WebGL 2 adds surface finishes, highlights on equipment, a sky and city view through the windows, cast shadows and blurred reflections on the floor. These are visual approximations. Toggle **Studio → WebGL surface detail** to compare them at the same resolution. The setting starts on. CPU mode uses simpler shading and also renders the simulated vault camera previews. Both paths share the experiment and readings.
 
 Choose a renderer in the desktop footer. The status beside the menu shows the active renderer. Switching preserves your camera, setup and recorded readings. Reloading returns to **Auto**. On narrow screens the footer is hidden.
 
@@ -395,5 +408,7 @@ Open **QA → Repeatable QA practice**. Enter a whole set number from 1 to 99999
 ## Spatial sound
 
 Sound starts enabled on each page load. Click in the lab or press a key once to let the browser start audio. To check the output, open **Studio → Spatial sound**. Compare **Speaker test** with **Test at isocenter** to check distance attenuation. Both use the Instruments slider. Adjust equipment and instrument levels separately. Connect a cable, fill the tank, try the intercom or start a simulated exposure at the console. Short cues and captions follow the equipment state. A closed vault door muffles sounds from the other side. Each room has a different short reflection.
+
+**Movement & doors** adjusts footsteps, rolling wheels, the parking brake, doors, cabinets, drawers and switches. Footsteps follow distance walked. Try walking with a loaded cart and then parking it. Nearby staff footsteps come from their positions in the room. Set this slider to zero to keep instrument cues without movement sounds.
 
 **Ventilation** adds a quiet filtered room sound. It defaults to zero so audio can suspend between actions. Uncheck **Enable sound** for master mute. All sounds and beam indicators are fictional teaching cues.

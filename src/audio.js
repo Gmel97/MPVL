@@ -1,3 +1,4 @@
+import { effectsBus, Footfalls } from './foley.js'
 import { doorX, roomAt, stations } from './route.js'
 import { pendantPosition } from './pendant.js'
 // Original procedural equipment cues. Audio observes movement, never drives it.
@@ -66,6 +67,7 @@ export function behindDoor(listener,point,open) {
 export function audioPanel() {
   const el = id => document.getElementById(id)
   const enabled = el('sound'), note = el('soundStatus')
+  let effects, steps=new Footfalls(), variation=0
   let ctx, master, previous, last, hide, suspend
   let spatial = false, department = false, room = 'vault'
   const air = el('airLevel')
@@ -141,6 +143,7 @@ export function audioPanel() {
     clearTimeout(suspend)
     clearTimeout(hide)
     previous = null
+    effects?.stop()
     if (ctx) {
       for (const {gain} of voices.values()) {
         gain.gain.cancelScheduledValues(0)
@@ -224,7 +227,7 @@ export function audioPanel() {
         build('Head drive','triangle',87,'motorLevel')
         build('Couch drive','triangle',66,'motorLevel')
         build('Imager drive','triangle',112,'motorLevel')
-        build('Door','triangle',55,'motorLevel')
+        effects=effectsBus(ctx,master,spatial,position)
         build('Connector','triangle',345,'instrumentLevel')
         build('Pump','triangle',96,'motorLevel')
         build('Placement','sine',175,'motorLevel')
@@ -291,10 +294,28 @@ export function audioPanel() {
       new Vector3(0,0,-65)
     sound(event.name,pos,event.speed)
   }
-  return { frame, forget() { previous = null },
+  function effect(name,point,volume=1,pitch=1) {
+    if (!enabled.checked || !ctx || document.hidden) return
+    const level=volume*+el('movementLevel').value/100
+    if (!level) return
+    const shadow=point && (muffled(eye,point) || (department && behindDoor(eye,point,el('door').checked)))
+    if (ctx.state!=='running') ctx.resume().catch(unavailable)
+    effects.play(name,point,level*(shadow ? .23 : 1),pitch)
+    scheduleIdle()
+  }
+  function walking(distance,pose,cart) {
+    const {foot,wheel}=steps.advance(distance,cart)
+    if (foot) {
+      const soft=['office','planning'].includes(room)
+      variation=(variation+1)%5
+      effect('step',null,(pose.crouch ? .4 : .84)*(soft ? .7 : 1),1+foot*.045-variation*.014-(soft ? .09 : 0))
+    }
+    if (wheel) effect('wheel',null,.8,.94+variation*.03)
+  }
+  return { frame, effect, walking, forget() { previous = null; steps=new Footfalls() },
     odi: s => sound('Reading',pendantPosition(s)),
     reading: s => sound('Reading',reference(s,'chamber')),
-    door: () => sound('Door',stations.door),
+    door: () => effect('vault',stations.door),
     equipment(s,action) {
       if (action === 'take' || action === 'return') return sound('Placement',stations.shelf)
       const pos = s.objects.water ? reference(s,'water') : new Vector3()

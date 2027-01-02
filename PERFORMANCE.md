@@ -268,3 +268,61 @@ Repeated the preceding three-tour browser check. Both builds settled at 262 visi
 | Standalone software WebGL | 206.1 / 283.3 / 283.3 | 220.6 / 283.2 / 283.2 |
 
 The added furnishings increased mesh counts, while several views submitted fewer triangles. Frame times varied by view and renderer. These software runs do not establish a speedup on integrated graphics. Hardware timing, power and process memory remain unmeasured.
+
+## Daily investigations and WebGL finishes
+
+Repeated all 27 scenarios in `node scripts/benchmark.mjs` on an i7-8750H with Node 24.12. The previous equipment release and final scene use 60 warm-up steps and 360 measured steps per case. The numbers below cover scene updates and traversal. They exclude browser rasterization.
+
+| View | Visible meshes before → after | Triangles before → after | Median / P95 before (ms) | Median / P95 after (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Idle | 332 → 264 | 43,522 → 44,952 | .138 / .256 | .174 / .451 |
+| Assembly | 425 → 357 | 46,582 → 48,012 | .132 / .193 | .126 / .210 |
+| Maze | 841 → 779 | 112,532 → 111,610 | .220 / .378 | .195 / .387 |
+| Corridor | 572 → 578 | 76,988 → 73,996 | .100 / .178 | .102 / .171 |
+| Atrium, culled | 258 → 263 | 42,902 → 43,378 | .180 / .276 | .176 / .399 |
+| Office, culled | 71 → 72 | 9,126 → 8,954 | .037 / .047 | .039 / .073 |
+| Visitor, culled | 279 → 284 | 47,326 → 46,778 | .203 / .348 | .198 / .370 |
+
+Batching fixed trim removed 68 meshes from the idle vault. The branched tree and new furnishings raised some triangle counts. CPU tail times increased in several scenarios. The WebGL shader uses the existing color pass with no extra render target or external material maps. A trial ordering all meshes by camera distance gave a similar average turn time to the first material pass. Only the floor planes are deferred in the final version.
+
+In offline Chromium, Standard at 900 × 665 CSS pixels (1170 × 741 drawing buffer), take the map through rooms 04–07 and back to the atrium three times. Wait for Idle and check again after 650 ms on every return. Reset diagnostics and hold Left Arrow for 3.4 seconds. The comparison below starts after the first scene improvements, before the WebGL finishes and foliage. Times are mean / P95 / P99 in ms.
+
+| Atrium turn | Before finishes | With finishes |
+| --- | ---: | ---: |
+| Site, software WebGL 2 | 211.1 / 300.0 / 300.0 | 400.0 / 466.7 / 466.7 |
+| Standalone, CPU | 99.6 / 116.7 / 383.3 | 113.1 / 316.6 / 400.0 |
+
+The frame counter stopped at rest. Each return had 267 meshes, 43,564 triangles and 911 geometries. The software WebGL estimate settled at 7.4 MiB for buffers and the depth mask, rising to 7.5 MiB after turning. WebGL reported one texture and CPU reported zero. The nine movement and fitting samples consume about 275 KiB of mono sample data once all are cached.
+
+The turn slowed down in this software environment. Timed turns sample different headings because movement time steps are capped. Studio excludes gaps of 500 ms or longer. No physical GPU timings, process memory or power measurements were available.
+
+For a second comparison in the standalone WebGL build, start at the atrium stop and rotate left in 24 steps of 15 degrees, one per animation callback. Skip four startup steps each time. Repeat with detail on, off, off and on. Across 40 intervals per setting, mean / P95 / P99 in milliseconds was **470.0 / 700 / 933** with surface detail and **483.4 / 850 / 950** without. This check includes gaps over 500 ms. Both settings showed large variation with viewing direction. These software figures do not predict physical GPU performance.
+
+## Staff portraits and directional shadows
+
+The scene comparison uses the same i7-8750H WSL environment, Node 24.12 and all 27 scenarios in `node scripts/benchmark.mjs`. Each case has 60 warm-up and 360 timed updates. These are scene traversal and update times in milliseconds. They exclude drawing pixels, the WebGL shadow pass and browser presentation. The baseline includes the preceding movement sounds, tree and surface finishes.
+
+| Scene | Peak meshes before → after | Peak triangles before → after | Median / P95 before | Median / P95 after |
+| --- | ---: | ---: | ---: | ---: |
+| Idle vault | 264 → 264 | 44,952 → 44,952 | 0.126 / 0.266 | 0.128 / 0.279 |
+| Maze | 779 → 715 | 111,610 → 102,334 | 0.237 / 0.425 | 0.281 / 0.698 |
+| Control | 181 → 195 | 15,972 → 22,292 | 0.032 / 0.062 | 0.041 / 0.092 |
+| Corridor | 578 → 497 | 73,996 → 62,332 | 0.107 / 0.232 | 0.108 / 0.241 |
+| Atrium, culled | 263 → 231 | 43,378 → 38,674 | 0.170 / 0.287 | 0.171 / 0.348 |
+| Office, culled | 72 → 86 | 8,954 → 15,530 | 0.038 / 0.064 | 0.050 / 0.099 |
+| Visitor, culled | 284 → 264 | 46,778 → 47,670 | 0.183 / 0.320 | 0.206 / 0.423 |
+
+The first portrait build submitted 283 meshes and 54,074 triangles in the culled atrium. Using a simpler figure for distant stationary staff reduced that count to 231 meshes and 38,674 triangles. Nearby staff retain articulated legs, face details and separate eye movement. Some traversal times increased even where the mesh count fell.
+
+WebGL reserves a second 1024 × 1024 depth texture for the visible space. The memory estimate allows 4 MiB for that texture. Changes to equipment geometry or the active space refresh the projection. Camera movement alone within the space reuses it. Disabling surface detail skips the draw and shader comparisons while retaining the allocation.
+
+Offline Chromium used Standard at 900 × 665 CSS pixels with a 1170 × 741 drawing buffer. Open a conversation in Physics, close it, then follow the preceding three-tour route through 04–07 and back to the atrium. Each idle count was stable over a 650 ms check. Reset diagnostics before holding Arrow Left for 3.4 seconds. Studio reported the following mean / P95 / P99 frame intervals in milliseconds.
+
+| Atrium turn | Before | With portraits and shadows |
+| --- | ---: | ---: |
+| Site, software WebGL 2 | 400.0 / 466.7 / 466.7 | 466.6 / 483.3 / 483.3 |
+| Standalone, CPU | 113.1 / 316.6 / 400.0 | 98.0 / 116.7 / 383.3 |
+
+The three returns in each renderer held at 235 visible meshes and 1,022 scene geometries. On arrival, software WebGL submitted 244 calls and 46,116 triangles including the shadow refresh. Two textures and uploaded buffers accounted for an estimated 12.0 MiB, rising to 12.1 MiB after turning. The CPU view reported 38,860 triangles and zero textures. Separate checks covered the opposite renderer on each build, a 30° gantry turn, both sides of the access door, all five staff conversations and the 100.0 cm reading after reset.
+
+The software WebGL turn was slower. Its short sample ended at eight reported frames. The timed turn can cover different angles at different speeds and Studio omits gaps of 500 ms or longer. These observations do not establish a hardware speedup or slowdown. Physical GPU times, power and total process memory remain unmeasured.

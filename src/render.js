@@ -1,3 +1,5 @@
+import { shadowArea } from './shadows.js'
+import { surfaceTags as tags } from './finishes.js'
 import { interiorLight } from './lighting.js'
 import { VaultFeeds } from './feeds.js'
 import { detectorPosition } from './detector.js'
@@ -23,7 +25,6 @@ import { webglRenderer } from './webgl.js'
 import { inView, clipFace, clipGuide, displaySize, lightMaskKey } from './display.js'
 import { createVault } from './vault.js'
 const vec = (...p) => new Vector3(...p)
-const tags = { floor: 1, lit: 2, water: 3, glass: 4, target: 5, fixture: 6 }
 const sat = (x) => Math.max(0, Math.min(1, x))
 export function renderer(canvas, onLoss, feedScene) {
   const ctx = canvas.getContext('2d'),
@@ -317,7 +318,7 @@ export function renderer(canvas, onLoss, feedScene) {
             0.14 / (1 + (u * u + v * v * 0.1) * 0.00032)
           light *= 1 - 0.10 * sat((X * X + Z * Z) / 120000)
           if (tag === 1) {
-            light *= interiorLight(X,Z,render.monitor.routes?.positions,render.monitor.routes?.visit)
+            light *= interiorLight(X,Z,render.monitor.routes?.positions,render.monitor.routes?.visit,render.monitor.routes?.control)
             let grid = Math.min(
               Math.abs(X - Math.round(X / 60) * 60),
               Math.abs(Z - Math.round(Z / 60) * 60),
@@ -327,7 +328,7 @@ export function renderer(canvas, onLoss, feedScene) {
         }
         let edge = rx * rx + ry * ry
         light *= 1 - Math.min(.13, .065 * edge)
-        if (tag === 6) light = stats.lighting
+        if (tag === 6 || tag === 14) light = stats.lighting
         else if (Y>148 && Y<212) {
           const a = sat((Y-148)/37)
           light += .21*stats.lighting*a*a*(3-2*a)
@@ -580,7 +581,7 @@ export function renderer(canvas, onLoss, feedScene) {
   function render(s, cam, m, k, quick, walk) {
     let { clientWidth: w, clientHeight: h } = canvas
     stats.calls = stats.triangles = stats.visible = 0
-    stats.textures = layer.hidden ? 0 : 1
+    stats.textures = layer.hidden ? 0 : 2
     const { width, height, scale } = feedScene ? canvas :
       displaySize(w, h, devicePixelRatio, quick, !layer.hidden, stats.profile)
     size(width, height)
@@ -601,6 +602,8 @@ export function renderer(canvas, onLoss, feedScene) {
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(projectionView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     world = camera.matrixWorld.elements
+    stats.shiftMinutes = render.monitor.shiftMinutes
+    stats.control = render.monitor.routes?.control
     stats.steps = render.monitor.routes?.positions
     stats.visitor = render.monitor.routes?.visit
     scene.update(s, eye, m, k, stats.door, walk?.department, render.monitor, frustum, walk?.cart)
@@ -621,7 +624,8 @@ export function renderer(canvas, onLoss, feedScene) {
       paint(s, quick)
     } else {
       ctx.clearRect(0, 0, W, H)
-      gpu.render(s, camera, f, maskKey, sourceView, frustum)
+      const area=stats.detail===false ? null : shadowArea(eye,outside,s,m,k,render.monitor)
+      gpu.render(s, camera, f, maskKey, sourceView, frustum, area)
     }
     if (feedScene) return
     if (!walk?.department) overlay(s,scale)

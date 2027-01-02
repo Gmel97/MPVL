@@ -50,6 +50,7 @@
           <label>Graphics budget<select id="profile">
             <option value="low">Low</option><option value="standard" selected>Standard</option><option value="high">High</option>
           </select></label>
+          <label>WebGL surface detail<input type="checkbox" id="surfaceDetail" checked autocomplete="off"></label>
           <label>Room lighting<select id="lighting"><option value="1">Work lights</option><option value="0.65">Soft</option><option value="0.32">Laser setup</option></select></label>
           <label>Slide vault door open<input type="checkbox" id="door"></label>
           <label>Movement<select id="layout"><option value="adws">WASD</option><option value="qdzs">ZQSD</option><option value="custom">Custom</option></select></label>
@@ -69,6 +70,7 @@
             <label>Enable sound<input type="checkbox" id="sound" checked autocomplete="off"></label>
             <label>Equipment<input type="range" id="motorLevel" min="0" max="100" value="45"></label>
             <label>Instruments<input type="range" id="instrumentLevel" min="0" max="100" value="30"></label>
+            <label>Movement &amp; doors<input type="range" id="movementLevel" min="0" max="100" value="42"></label>
             <label>Ventilation<input type="range" id="airLevel" min="0" max="100" value="0"></label>
             <div class="row"><button class="border" id="speakerTest">Speaker test</button>
               <button class="border" id="testSound">Test at isocenter</button></div>
@@ -108,7 +110,8 @@
         </div>
         <div id="departmentHud" hidden>
           <div class="surface" id="vaultTask">
-            <div class="line"><span class="zone">LINAC vault</span><span id="taskStage"></span></div>
+            <div class="line"><span class="zone">LINAC vault</span><span id="taskStage"></span>
+              <button class="border" id="foldTask" aria-expanded="true" aria-label="Collapse activity panel" title="Collapse activity panel"><b data-icon="down"></b></button></div>
             <select id="activity" aria-label="Department activity">
               <option value="odi">Optical distance</option>
               <option value="bb">BB phantom round trip</option>
@@ -122,8 +125,8 @@
             </select>
             <div class="shiftLinks"><button id="workBoard" class="border">Work board</button>
               <button id="shiftLog" class="border">Shift log</button>
-              <button class="border" id="cartButton" hidden>Cart</button></div>
-            <button id="roomButton" class="border" hidden>Room controls</button>
+              <button class="border" id="cartButton" hidden>Cart</button>
+              <button id="roomButton" class="border" hidden>Room controls</button></div>
             <p id="taskHint" role="status"></p>
             <div class="line">
               <button class="border" id="approach">Go to pendant</button>

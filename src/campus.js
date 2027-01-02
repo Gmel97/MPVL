@@ -60,6 +60,8 @@ function suiteObstacle(room,u,v,routes) {
 // Local workstation movements and optional handoffs between suites.
 export const staffX = t=>372+90*t
 export const staffZ = t=>-132-48*t
+// Mira stays on the aisle side of the desk (east edge x=1215).
+export const controlStaff = (t=0)=>({x:1274+88*t,z:138+45*t})
 export const handoff = {office:'simulation',simulation:'planning',planning:'dosimetry',dosimetry:'office'}
 
 // Keep the path on the north side of the tree. Leave the assisted stops
@@ -88,6 +90,7 @@ export class StaffRoutes {
     const from=this.doorFraction(id)
     if (!this.toggleDoor(id,eye)) return false
     this.sliding.set(id,{fraction:from})
+    this.onFitting?.(id,'slide')
     return true
   }
   doorFraction(id) {
@@ -98,7 +101,10 @@ export class StaffRoutes {
       const dt=Math.max(0,time-(motion.last??time))
       motion.last=time
       motion.fraction+=(this.closed.has(id)?-1:1)*dt/520
-      if (dt && (motion.fraction<=0 || motion.fraction>=1)) this.sliding.delete(id)
+      if (dt && (motion.fraction<=0 || motion.fraction>=1)) {
+        this.sliding.delete(id)
+        this.onFitting?.(id,'latch')
+      }
     }
     return !!this.sliding.size
   }
@@ -148,7 +154,12 @@ export class StaffRoutes {
       if (Math.abs(local.u)<40 && Math.abs(local.v)<120) v.blocked='Waiting at '+suiteById[id].name
     }
     if (v.blocked) return false
-    if (length) v.heading=Math.atan2(dx,dz)
+    if (length) {
+      const targetHeading=Math.atan2(dx,dz)
+      const delta=targetHeading-v.heading
+      const turn=Math.atan2(Math.sin(delta),Math.cos(delta))
+      v.heading=v.travel ? v.heading+Math.sign(turn)*Math.min(Math.abs(turn),dt*.007) : targetHeading
+    }
     v.x=x
     v.z=z
     v.travel+=stride
@@ -173,22 +184,36 @@ export class StaffRoutes {
   elapsed=0
   nextErrand=15000
   worker=0
-  advanceRoutine(time) {
-    if (!this.routines) { this.lastTick=null; return }
+  nextDesk=6500
+  advanceRoutine(time,room) {
     const dt=time-(this.lastTick??time)
     this.lastTick=time
-    if (dt>0 && dt<500) this.elapsed+=dt
+    const active=dt>0 && dt<500 ? dt : 0
+    this.elapsed+=active
+    // A saved handoff and an independent errand both end on their own.
+    // Only time exploring the workroom wing counts towards a return.
     const v=this.visit
-    if (v?.routine && v.arrived) {
-      v.arrival??=this.elapsed
-      if (this.elapsed-v.arrival>=12000) this.recall()
+    if (v?.arrived && room!=='control') {
+      v.dwell=(v.dwell??0)+active
+      if (v.dwell>=12000) this.recall()
     }
-    if (this.elapsed<this.nextErrand || this.visit || this.trip) return
-    this.send(suites[this.worker].id)
-    this.visit.routine=true
-    this.worker=(this.worker+1)%suites.length
-    this.nextErrand=this.elapsed+60000
+    if (this.trip && this.trip.room!==room) this.trip=null
+    if (this.trip) return
+    const errand=this.routines && room!=='control' && !this.visit
+    if (errand && this.elapsed>=this.nextErrand) {
+      this.send(suites[this.worker].id)
+      this.worker=(this.worker+1)%suites.length
+      this.nextErrand=this.elapsed+60000
+      return
+    }
+    // Staff move around their own work area even outside a shift.
+    if ((suiteById[room] || room==='control') && this.elapsed>=this.nextDesk &&
+        this.visit?.home!==room && (!errand || this.elapsed+2000<this.nextErrand)) {
+      this.start(room)
+      this.nextDesk=this.elapsed+18000
+    }
   }
+  control = 0
   positions = new Float32Array(suites.length)
   trip = null
   reset() {
@@ -197,6 +222,7 @@ export class StaffRoutes {
     this.elapsed=this.worker=0
     this.lastTick=null
     this.nextErrand=15000
+    this.nextDesk=6500
     this.parked=null
     this.closed.clear()
     this.dim.clear()
@@ -204,14 +230,19 @@ export class StaffRoutes {
     this.cabinets.clear()
     this.visit=null
     this.queue.length=0
+    this.greeting=null
+    this.control = 0
     this.positions.fill(0)
     this.trip = null
   }
-  position(room) { return this.positions[suiteById[room].index] }
+  position(room) { return room==='control' ? this.control : this.positions[suiteById[room].index] }
   start(room) {
-    if (!suiteById[room] || this.visit?.home===room) return
+    if ((!suiteById[room] && room!=='control') || this.visit?.home===room) return
     const from = this.position(room)
-    this.trip = {room,from,to:from<.5?1:0,phase:0}
+    const to=from<.5?1:0
+    const local=t=>room==='control'?controlStaff(t):{x:staffX(t),z:staffZ(t)}
+    const a=local(from), b=local(to)
+    this.trip={room,from,to,phase:0,heading:Math.atan2(b.x-a.x,b.z-a.z)}
   }
   advance(room,eye,time) {
     const trip = this.trip
@@ -220,14 +251,17 @@ export class StaffRoutes {
     trip.last = time
     const phase = Math.min(1,trip.phase+dt/1850)
     const progress = Math.min(1,Math.max(0,(phase-.2)/.6))
-    const next = Math.fround(trip.from+(trip.to-trip.from)*progress)
+    const ease=progress*progress*(3-2*progress)
+    const next = Math.fround(trip.from+(trip.to-trip.from)*ease)
     const suite = suiteById[room]
-    const {u,v} = localAt(suite,eye.x,eye.z)
-    const dx = u-staffX(next), dz = v-staffZ(next)
+    const target = suite ? worldAt(suite,staffX(next),staffZ(next)) : controlStaff(next)
+    const dx = eye.x-target.x, dz = eye.z-target.z
     // The 3 cm margin covers the maximum step chord. Resume only after
     // another user action invalidates the scene (e.g. stepping aside).
-    if (dx*dx+dz*dz<55*55) return false
-    this.positions[suite.index] = next
+    trip.blocked=dx*dx+dz*dz<55*55
+    if (trip.blocked) return false
+    if (suite) this.positions[suite.index] = next
+    else this.control = next
     trip.phase = phase
     if (phase===1) this.trip = null
     return !!this.trip

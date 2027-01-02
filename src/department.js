@@ -4,6 +4,7 @@ import { patternPanel, assignments, factorSummary } from './patternPanel.js'
 import { BallSeries, angles, ballIssue, ballSetup, prepareBall } from './cardinal.js'
 import { roomPanel, nearEntrance } from './fittings.js'
 import { Vector3 } from 'three'
+import { greeting } from './conversation.js'
 import { speaker, shiftPanel, people } from './shift.js'
 import { nextProfileStop } from './survey.js'
 import { waterStudy, WaterStudy } from './waterStudy.js'
@@ -135,7 +136,19 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
     activity.value=id
     activity.onchange()
   }
+  const fold=el('foldTask')
+  function foldTask(small) {
+    el('vaultTask').classList.toggle('folded',small)
+    fold.setAttribute('aria-expanded',String(!small))
+    fold.title=small?'Expand activity panel':'Collapse activity panel'
+    fold.setAttribute('aria-label',fold.title)
+  }
+  fold.onclick=()=>foldTask(fold.getAttribute('aria-expanded')==='true')
   const routes = new StaffRoutes()
+  routes.onFitting=(id,part)=>{
+    const [u,v]={cabinet:[225,-219],drawer:[536,89],light:[8,143]}[part]??[0,0]
+    audio.effect(part,{...worldAt(suiteById[id],u,v),y:-22})
+  }
   const rounds = shiftPanel(shift,modal,workspaces,id=>walk.approach(id),routes,()=>{
     modal('Afternoon · Measure a field profile',`
       <section class="study"><small>Sam · Dosimetry lab</small>
@@ -169,6 +182,7 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
     el('parkCart').onclick=()=>{
       if (!canMove) return
       routes.parked=parked?null:pad
+      audio.effect('brake',null,1,parked?1.15:.94)
       el('dialog').close()
       refresh()
     }
@@ -180,6 +194,7 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
     const id=currentRoom()
     if (!active || held || blocked || !suiteById[id] || wallKey.hidden) return
     if (!routes.dim.delete(id)) routes.dim.add(id)
+    routes.onFitting(id,'light')
     refresh()
   }
   guest.onclick=()=>{
@@ -474,6 +489,7 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
   el('labMode').onclick = () => select(false)
   el('departmentMode').onclick = () => select(true)
   el('approach').onclick = () => {
+    if (next==='compare') return rounds.open()
     if (available === 'door' && destination(next,walk.pose.x,door.checked) === 'door') toggleDoor()
     else walk.approach(next)
   }
@@ -654,7 +670,7 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
     el('cartButton').hidden=!!held || !!blocked || (!cartCount && !routes.parked)
     el('cartButton').textContent=routes.parked?'Parked · '+cartCount:'Cart · '+cartCount
     el('shiftLog').hidden = el('workBoard').hidden = !!held || !!blocked
-    const [progress,hint,goal] = pattern()?.next(s,log) || (factors() && setup && ['Factors','At Control, sample 10, 5, 15 and 20 cm fields at X = 0. Save the ratios.','console']) || (wl() && ball.next(s,log)) || (job && job.next(s)) || manual || (waterTask() ? waterStep : trip ? tripStep(loc,lastRecord,returned,s.laser) :
+    const [progress,hint,goal] = patterns.guide(s) || (factors() && setup && ['Factors','At Control, sample 10, 5, 15 and 20 cm fields at X = 0. Save the ratios.','console']) || (wl() && ball.next(s,log)) || (job && job.next(s)) || manual || (waterTask() ? waterStep : trip ? tripStep(loc,lastRecord,returned,s.laser) :
       [exercise ? ['1 of 2','2 of 2','Recorded'][stage] : 'Explore',
        exercise ? instruction(stage,distance) : 'Explore this setup or select solid water with the gantry overhead in Laboratory.', 'pendant'])
     next = goal
@@ -783,6 +799,7 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
     }
     wallKey.classList.toggle('near',available==='switch')
     el('departmentHud').classList.toggle('talkingRange',available==='staff' || available==='visitor')
+    if (next==='compare') return write(el('approach'),'Compare runs')
     const stop = destination(next,pose.x,door.checked)
     write(el('approach'),stop === 'door' && available === 'door' ? 'Open door' : 'Go to ' + (assembly() && stop==='pendant' ? 'couch' : names[stop]))
   }
@@ -791,6 +808,7 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
     control.reset()
     ball.reset()
     patterns.reset()
+    foldTask(false)
     routes.reset()
     shift.reset()
     shift.onHandoff=null
@@ -809,12 +827,30 @@ export function departmentMode({ shift, audio, walk, state, pause, refresh, rebu
   function advanceStaff(time) {
     if (!active || document.hidden) return false
     const doors=routes.advanceDoors(time)
-    if (held || el('dialog').open) { routes.lastTick=null; return doors }
+    const id=el('dialog').open && el('dialog').querySelector('.staffChat')?.dataset.speaker
+    routes.greeting=greeting(routes.greeting,id,time,id && matchMedia('(prefers-reduced-motion: reduce)').matches)
+    if (held || el('dialog').open) {
+      routes.lastTick=null
+      return doors || routes.greeting?.progress<1
+    }
     const room=currentRoom()
-    if (suiteById[room] || room==='atrium') routes.advanceRoutine(time)
+    if (suiteById[room] || room==='atrium' || room==='control') routes.advanceRoutine(time,room)
     else routes.lastTick=null
+    const trip=routes.trip
     const walking=routes.advance(room,walk.pose,time)
+    if (trip?.room===room) {
+      const step=Math.floor(Math.abs(trip.from-routes.position(room))*2.1)
+      if (step>(trip.step??0)) {
+        const person=speaker(room,routes)
+        if (person) audio.effect('step',{...person.point,y:-120},.38,1.04)
+        trip.step=step
+      }
+    }
+    const visitor=routes.visit, previousTravel=visitor?.travel
     const handoff=(suiteById[room] || room==='atrium') && routes.advanceVisit(walk.pose,time)
+    if (visitor && Math.floor(visitor.travel/57)>Math.floor(previousTravel/57) &&
+        Math.hypot(visitor.x-walk.pose.x,visitor.z-walk.pose.z)<750)
+      audio.effect('step',{x:visitor.x,y:-120,z:visitor.z},.45,1.09)
     return doors || walking || handoff
   }
   return {

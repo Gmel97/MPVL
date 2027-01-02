@@ -24,6 +24,7 @@ export function diagnostics(scene, stats, invalidate) {
     el('tools').setAttribute('aria-expanded', !panel.hidden)
     reset()
   }
+  el('surfaceDetail').onchange=e=>{ stats.detail=e.target.checked; reset() }
   el('profile').onchange = e => { stats.profile = e.target.value; reset() }
   el('diagnostics').onchange = reset
   el('rendererMode').addEventListener('change', reset)
@@ -44,7 +45,7 @@ export function diagnostics(scene, stats, invalidate) {
         stats.visible + ' meshes · ' + stats.geometries + ' geometries',
         stats.textures + ' textures' + (hardware ? ' · ~' + (stats.bytes / 1048576).toFixed(1) + ' MiB GPU*' : ''),
         ...(stats.feedFrames ? ['Vault cameras · '+stats.feedFrames+' views drawn (CPU)'] : []),
-        ...(hardware ? ['* Mesh buffers + depth mask'] : []),
+        ...(hardware ? ['* Mesh buffers + depth maps'] : []),
       ].join('\n')
     }
     if (!last || t - last > 200) { paint('Active'); last = t }

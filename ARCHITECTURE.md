@@ -80,7 +80,7 @@ bench.js copies one saved exposure into a BenchRun. The bench only accepts a sto
 
 ## Workroom visits and carried equipment
 
-StaffRoutes also owns a single cross-room visitor, a queue and the four sets of workroom controls. First saves in rooms 04–07 can enqueue a visit. Explicit requests use the same waypoints. The visitor travels in world coordinates under the staff wing, then returns to the home room’s local frame. Floor shading, prompts and collisions consume the same pose. Visits advance on viewer frames in the atrium or a suite. Blocked paths, dialogs and stations pause progress. No separate timer runs.
+StaffRoutes also owns a single cross-room visitor, a queue and the four sets of workroom controls. First saves in rooms 04–07 can enqueue a visit. Independent visits use the same waypoints. The visitor heads back after twelve seconds of active exploration at the destination or sooner if another handoff is queued. The visitor travels in world coordinates under the staff wing, then returns to the home room’s local frame. Floor shading, prompts and collisions consume the same pose. Visits advance on viewer frames in the atrium or a suite. Blocked paths, dialogs and stations pause progress. No separate timer runs.
 
 fittings.js builds independent workroom doors, dimmers, cabinet fronts and drawers. The walking camera can borrow an inspection view without moving the operator. Assisted travel opens workroom doors along its route. The vault entrance retains its own door and interlocks.
 
@@ -95,3 +95,25 @@ cardinal.js validates the live BB setup before a console acquisition and reuses 
 Workroom door travel takes 520 ms and can reverse. The walker and visiting staff wait for full opening. Assisted travel clears pending door motion. Independent errands reuse the visitor route and start after 15 seconds of active exploration. The next departure waits at least 60 seconds and requires a free route. Idle gaps of 500 ms or more do not advance that clock. No timer keeps the scene drawing between errands.
 
 `gamepad.js` polls only when enabled, visible and focused. It stops on disconnect and resumes on discovery. The first sample establishes button state without activating a control. A radial dead zone and unit length cap feed the same collision routine as the keyboard. Controller polling alone does not invalidate the scene. Input test mode displays readings and suppresses actions. The audio context starts on a trusted gesture when enabled. The speaker test stays explicit.
+
+## Daily investigations and staff
+
+`briefing.js` holds one optional request per local calendar date. The date selects an existing geometric check and reproducible fault set. The board and conversations share the same session. Preparing a matching run binds it to that date. A user save copies the completed summary into the baseline or fault slot. Editing and saving that run again updates its own slot. Changing the date leaves the previous report intact. Completing the comparison needs an explicit handoff. The text is rendered with DOM value and text properties and included in the existing local text download.
+
+`StaffRoutes` reuses the existing collision checks for short workstation visits, initially after 6.5 seconds of active exploration and then at least 18 seconds apart. Shared errands retain their own departure cadence. Existing scene frames drive motion, including eased workstation steps, turning and arm swing. No additional idle animation timer runs.
+
+## Movement audio and WebGL surfaces
+
+The walker passes the distance actually covered after obstacle checks to `audio.js`. Assisted travel bypasses this path. `foley.js` counts distance, caches mono buffers and limits simultaneous one-shot effects to twelve. The master mix and room reflections are shared with the equipment cues. Door start and latch events follow accepted motion and its endpoint. Muting or hiding the page stops the voices.
+
+`finishes.js` maps construction colors to persistent surface tags and supplies WebGL shading. The existing material uniform carries the tag. Explicit optical and display tags take precedence. The shader uses object coordinates for grain and world coordinates for daylight and view-dependent highlights. The WebGL color pass defers the floor planes until after furniture so the depth buffer can reject covered pixels. Studio can disable the finish calculations without changing pixel budgets. The CPU preview and fallback retain the original material colors. Optical masking, field edges and lasers remain separate from the new finish calculations.
+
+## Staff movement and camera framing
+
+Local movement runs in rooms 03–07 without a shift. Optional cross-room errands and handoffs use the existing queue. The conversation and shift panels report activity and contain no routing commands. Mira’s aisle coordinates come from `controlStaff` in `campus.js`. The model, approach check, prompt and two floor shading paths read that same position. The separate vault assistant and room-clearance exercise continue to use the explicit occupancy flag.
+
+`portrait.js` supplies head contours, eye pivots, individual builds and facial details. `colleague.js` uses the route heading and distance to pose each leg, with separate thigh, calf and shoe transforms. Beyond 6.4 m, stationary residents use a simpler silhouette. Geometry is built once and reused. `conversation.js` computes a temporary camera pose for views wider than 760 CSS pixels. A visiting colleague remains on the original line of sight. A greeting ends after 900 ms or immediately with reduced motion enabled. Closing the dialogue restores the saved walking view.
+
+## Directional shadows
+
+`shadows.js` selects caster groups for the occupied space. It uses a 1024 × 1024 depth texture on texture unit 1. Unit 0 remains dedicated to the optical mask. Only scene meshes marked with a shadow area participate in the directional pass. The map follows the hardware transforms, including moving imager arms and the simulation table. Looking around a single space reuses the last projection. Staff retain contact shading. The atrium window and roof patterns are analytical. The surface detail switch bypasses the directional pass and extra shading. Both depth buffers belong to the WebGL context and are released with it.
